@@ -182,7 +182,6 @@
     "stockTitle": "Stanje zaliha",
     "orderedQuantity": "Naručeno",
     "createdAt": "Dodano",
-    "notAvailable": "Ovaj proizvod trenutno nije dostupan za narudžbu.",
     "store": "Prodavnica",
     "availableQuantity": "Dostupna količina",
     "totalQuantity": "Ukupna količina"
@@ -1974,7 +1973,6 @@
     "keepButton": "Odustani",
     "actionError": "Greška prilikom akcije.",
     "pickupHours": "Vrijeme preuzimanja",
-    "viewStore": "Pogledaj prodavnicu",
     "seller": "Prodavač",
     "tabs": {
       "active": "Aktivne",
@@ -2976,5 +2974,34 @@
       "phone": "Telefon",
       "page": "Stranica prodavnice"
     }
+  },
+  "productPage": {
+    "expiresToday": "Ističe danas",
+    "expiresTomorrow": "Ističe sutra",
+    "expiresInDays_one": "Ističe za {{count}} dan",
+    "expiresInDays_few": "Ističe za {{count}} dana",
+    "expiresInDays_other": "Ističe za {{count}} dana",
+    "addToCart": "Dodaj u korpu · {{total}}",
+    "updateCart": "Ažuriraj korpu · {{total}}",
+    "maxNote": "Najviše {{amount}}. Ništa nije rezervisano dok ne pošaljete narudžbu.",
+    "quantityField": "Količina za korpu: {{name}} ({{unit}})",
+    "stepperLabel": "Količina za korpu: {{name}}",
+    "productUnavailable": "Proizvod više nije dostupan",
+    "storeUnavailable": "Prodavnica trenutno ne prima narudžbe",
+    "cartSaved": "{{name}} je u korpi.",
+    "productDetails": "Detalji proizvoda",
+    "aboutStore": "O prodavnici",
+    "available": "Dostupno",
+    "orderLess": "Možete naručiti i manje",
+    "expiryDate": "Rok trajanja",
+    "packaging": "Pakovanje",
+    "added": "Dodano",
+    "todayHours": "Danas {{hours}}",
+    "callStore": "Pozovi prodavnicu {{name}}",
+    "distanceFromYou": "{{distance}} od vas",
+    "allStoreOffers": "Sve ponude prodavnice ({{count}})",
+    "moreFromStore": "Još iz prodavnice {{store}}",
+    "allOffers": "Sve ({{count}})",
+    "allOffersLabel": "Sve ({{count}}): sve ponude prodavnice {{store}}"
   }
 }

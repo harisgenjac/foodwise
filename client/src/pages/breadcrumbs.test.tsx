@@ -32,7 +32,12 @@ const renderProduct = (user: User, { state, product = PRODUCT }: { state?: unkno
     path: "/products/:id",
     user,
     state,
-    get: { "/products/10": product instanceof Error ? product : { product } },
+    get: {
+      "/products/10": product instanceof Error ? product : { product },
+      // The restaurant's view also loads the store and its other offers.
+      "/users/stores/2": { store: STORE },
+      "/products": { products: [], total: 0 },
+    },
   });
 
 describe("Product details breadcrumbs", () => {

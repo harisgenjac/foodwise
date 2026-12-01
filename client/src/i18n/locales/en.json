@@ -178,7 +178,6 @@
     "stockTitle": "Stock",
     "orderedQuantity": "Ordered",
     "createdAt": "Added",
-    "notAvailable": "This product is currently not available to order.",
     "productNotFoundTitle": "Product not found.",
     "store": "Store",
     "availableQuantity": "Available Quantity",
@@ -1927,7 +1926,6 @@
     "keepButton": "Go back",
     "actionError": "Error performing action.",
     "pickupHours": "Pickup hours",
-    "viewStore": "View store",
     "seller": "Seller",
     "tabs": {
       "active": "Active",
@@ -2907,5 +2905,33 @@
       "phone": "Phone",
       "page": "Store page"
     }
+  },
+  "productPage": {
+    "expiresToday": "Expires today",
+    "expiresTomorrow": "Expires tomorrow",
+    "expiresInDays_one": "Expires in {{count}} day",
+    "expiresInDays_other": "Expires in {{count}} days",
+    "addToCart": "Add to cart · {{total}}",
+    "updateCart": "Update cart · {{total}}",
+    "maxNote": "Up to {{amount}}. Nothing is reserved until you send the order.",
+    "quantityField": "Amount for the cart: {{name}} ({{unit}})",
+    "stepperLabel": "Amount for the cart: {{name}}",
+    "productUnavailable": "This product is no longer available",
+    "storeUnavailable": "The store is not taking orders right now",
+    "cartSaved": "{{name}} is in your cart.",
+    "productDetails": "Product details",
+    "aboutStore": "About the store",
+    "available": "Available",
+    "orderLess": "You can order less",
+    "expiryDate": "Best before",
+    "packaging": "Packaging",
+    "added": "Added",
+    "todayHours": "Today {{hours}}",
+    "callStore": "Call {{name}}",
+    "distanceFromYou": "{{distance}} from you",
+    "allStoreOffers": "All the store's offers ({{count}})",
+    "moreFromStore": "More from {{store}}",
+    "allOffers": "All ({{count}})",
+    "allOffersLabel": "All ({{count}}): all offers of {{store}}"
   }
 }

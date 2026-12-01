@@ -97,7 +97,7 @@ describe("OrderDetailsPage", () => {
     renderPage(STORE);
     expect(await screen.findByText("Ferhadija 2, Sarajevo")).toBeInTheDocument();
     expect(screen.queryByText("Titova 1, Sarajevo")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: t("orders.viewStore") })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/stores/"))).toEqual([]);
   });
 
   it("lets the store hand over an accepted order", async () => {

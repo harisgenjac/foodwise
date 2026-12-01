@@ -13,8 +13,9 @@ type CartProduct = Pick<Product, "id" | "name">;
 // The + button and the quantity stepper on product cards (store page, Search): every change goes
 // straight to the server cart (PUT /cart/items/:id, DELETE at 0), which answers the whole cart.
 // A product of another store than the cart's asks "Empty the cart?" first, as "Add to cart" does;
-// render `confirmDialog` once on the page.
-export function useAddToCart() {
+// render `confirmDialog` once on the page. `onSaved` runs after every saved change, also one
+// confirmed in that dialog (the product page confirms its own add with a toast).
+export function useAddToCart({ onSaved }: { onSaved?: (product: CartProduct, quantity: number) => void } = {}) {
   const { t } = useTranslation();
   const { cart, setCart, refresh } = useCart();
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -35,6 +36,7 @@ export function useAddToCart() {
           : await api.put(`/cart/items/${product.id}`, { quantity, ...(replace && { replace: true }) });
       setCart(response.data.cart);
       setPending(null);
+      onSaved?.(product, quantity);
     } catch (err) {
       console.error(err);
       const data = axios.isAxiosError(err) ? err.response?.data : null;

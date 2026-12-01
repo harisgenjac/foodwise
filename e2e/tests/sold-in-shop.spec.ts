@@ -32,7 +32,8 @@ test("a store records a sale in its shop and restaurants see less available", as
 
   await test.step("Restoran vidi samo 6 kg dostupno", async () => {
     await open(restaurant, `/products/${product.id}`);
-    await expect(restaurant.getByText("6 kilogram (kg)").first()).toBeVisible();
+    // The hero's max note: what is free after the shop's sale.
+    await expect(restaurant.getByTestId("product-hero")).toContainText("Najviše 6 kg.");
     await expect(restaurant.getByText("Prodano u vašoj radnji")).toHaveCount(0);
   });
 

@@ -94,6 +94,9 @@ describe("Sold in shop on the product page", () => {
         "/products/10/shop-sales": {
           sales: [{ id: 1, quantity: "10", created_at: "2030-01-01T09:00:00.000Z", created_by_email: "s@test.com" }],
         },
+        // A restaurant's view also loads the store and its other offers.
+        "/users/stores/2": { store: makeUser({ id: 2, role: "STORE" }) },
+        "/products": { products: [], total: 0 },
       },
     });
 
