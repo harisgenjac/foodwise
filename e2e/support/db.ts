@@ -17,11 +17,11 @@ const withClient = async <T>(work: (client: pg.Client) => Promise<T>) => {
   }
 };
 
-// Moves an order's pickup to two days ago at the same time, so an accepted order is overdue
+// Moves an order's pickup (today: the API takes only today) to two days ago at the same time, so an accepted order is overdue
 // (Confirmed and its whole pickup day has passed).
 export const makePickupOverdue = (orderId: number) =>
   withClient(async (client) => {
-    const result = await client.query("UPDATE orders SET pickup_at = pickup_at - INTERVAL '3 days' WHERE id = $1", [orderId]);
+    const result = await client.query("UPDATE orders SET pickup_at = pickup_at - INTERVAL '2 days' WHERE id = $1", [orderId]);
     if (result.rowCount !== 1) throw new Error(`Order ${orderId} not found.`);
   });
 

@@ -35,12 +35,16 @@ export const loginViaForm = async (page: Page, email: string, password: string) 
   await expect(page).toHaveURL(/\/dashboard$/);
 };
 
-// A restaurant's or store's My profile: opens a section of the accordion by its title.
+// A restaurant's or store's My profile: opens a section of the accordion by its title. The page
+// also opens the section a URL hash names (#location) once its data has loaded, so a click made
+// just before that closes it again: check, click and check again until it stays open.
 export const openProfileSection = async (page: Page, title: string | RegExp) => {
   const header = page.locator("[data-testid^=profile-section-] h2").getByRole("button", { name: title }).first();
   await expect(header).toBeVisible();
-  if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
-  await expect(header).toHaveAttribute("aria-expanded", "true");
+  await expect(async () => {
+    if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
+    await expect(header).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
+  }).toPass();
 };
 
 // Saves a restaurant's or store's My profile with the button at the bottom (the round one at the

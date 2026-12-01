@@ -148,13 +148,19 @@ describe("sending a delivery order", () => {
 
     const store_ = (await store.get(`/api/orders/${order.id}`)).body.order;
     expect(store_).toMatchObject({ delivery_mode: "SCHEDULED" });
+    const readyAt = new Date(Date.now() + 5 * 60 * 1000);
     const accepted = await store
       .post(`/api/orders/${order.id}/decision`)
-      .send({ items: [{ item_id: order.items[0].id, action: "ACCEPT" }], ready_at: new Date(Date.now() + 5 * 60 * 1000).toISOString() });
+      .send({ items: [{ item_id: order.items[0].id, action: "ACCEPT" }], ready_at: readyAt.toISOString() });
     expect(accepted.status).toBe(200);
     const booked = (await restaurant.get(`/api/orders/${order.id}`)).body.order;
-    expect(new Date(booked.delivery.estimated_delivery_at).getTime()).toBe(deliveryTime);
-    expect(new Date(booked.delivery.estimated_pickup_at).getTime()).toBe(deliveryTime - 31 * 60 * 1000);
+    // Booked for the chosen time, or (late in the evening, when the route cannot make 23:59) for
+    // the earliest arrival: the courier 5 minutes after ready, then the 31-minute route. The
+    // courier leaves the store the route's length before the arrival.
+    const arrival = new Date(booked.delivery.estimated_delivery_at).getTime();
+    const earliest = readyAt.getTime() + (5 + 31) * 60 * 1000;
+    expect(Math.abs(arrival - Math.max(deliveryTime, earliest))).toBeLessThan(2000);
+    expect(arrival - new Date(booked.delivery.estimated_pickup_at).getTime()).toBe(31 * 60 * 1000);
   });
 
   it("takes a scheduled time only today, later than now, within the store's pickup hours", async () => {

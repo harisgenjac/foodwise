@@ -452,7 +452,7 @@ e2e/
 │   │                     cart, one product added, checkout; returns the code and the slot), storeOrderCard, pickupCard, credits)
 │   ├── seed.ts           the e2e seed
 │   ├── db.ts             direct database changes, only for a state the API cannot make: makePickupOverdue(orderId)
-│   │                     (the API takes pickups from today on); guarded like the seed (a *_e2e_db database)
+│   │                     (the API takes pickups only for today); guarded like the seed (a *_e2e_db database)
 │   ├── dates.ts          sarajevoDate(days) → dd/mm/yyyy (UI), isoDate(days) → yyyy-mm-dd (API), sarajevoMinutesNow() (minutes since midnight), all in Europe/Sarajevo
 │   └── mailpit.ts        MAILPIT_URL, waitForEmail(query): polls Mailpit's search API until exactly one email matches, returns it in full; countEmails(query)
 └── tests/
