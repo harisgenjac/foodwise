@@ -62,8 +62,8 @@ export default defineConfig({
       name: "backend",
       cwd: "../server",
       command: "npm run build && npx node-pg-migrate up && node dist/server.js",
-      // Its uploads stay apart from the dev server's files (see server/src/services/storage.ts).
-      env: { UPLOADS_DIR: "uploads-e2e" },
+      // Its uploads and reports stay apart from the dev server's files (see server/src/services/storage.ts).
+      env: { UPLOADS_DIR: "uploads-e2e", REPORTS_DIR: "reports-e2e" },
       // An unauthenticated 401 counts as up.
       url: `${API_URL}/api/cities`,
       reuseExistingServer: false,

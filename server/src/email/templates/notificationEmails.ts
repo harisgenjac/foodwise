@@ -361,6 +361,12 @@ const COPY: Record<EmailLanguage, Record<NotificationType, CopyFn>> = {
       intro: ["Lozinka vašeg računa na platformi Još vrijedi je upravo promijenjena putem linka za novu lozinku. Sve prijave na drugim uređajima su odjavljene."],
       outro: ["Ako to niste bili vi, odmah zatražite novu lozinku na stranici za prijavu (Zaboravili ste lozinku?) i javite se administratoru."],
     }),
+    REPORT_READY: () => ({
+      subject: "Vaš izvještaj je spreman",
+      heading: "Izvještaj je spreman",
+      intro: ["Izvještaj koji ste zatražili je spreman. Preuzmite ga na stranici Izvještaji kao CSV za Excel."],
+      outro: ["Fajl je dostupan 7 dana."],
+    }),
   },
   en: {
     ORDER_CREATED: (v) => ({
@@ -660,6 +666,12 @@ const COPY: Record<EmailLanguage, Record<NotificationType, CopyFn>> = {
       intro: ["The password of your Još vrijedi account was just changed with a password reset link. Every session on other devices was signed out."],
       outro: ["If this was not you, ask for a new password on the login page (Forgot password?) right away and contact an administrator."],
     }),
+    REPORT_READY: () => ({
+      subject: "Your report is ready",
+      heading: "Your report is ready",
+      intro: ["The report you requested is ready. Download it on the Reports page as a CSV for Excel."],
+      outro: ["The file is available for 7 days."],
+    }),
   },
 };
 
@@ -678,11 +690,13 @@ type LinkKind =
   | "branch"
   | "profile"
   | "problems"
+  | "reports"
   | "list";
 
 export const notificationLink = (type: NotificationType, d: NotificationEmailData): { path: string; kind: LinkKind } => {
   if (type === "BRANCH_TOPUP_REQUESTED") return { path: "/company/credits", kind: "credits" };
   if (type === "PASSWORD_CHANGED") return { path: "/my-profile", kind: "profile" };
+  if (type === "REPORT_READY") return { path: "/reports", kind: "reports" };
   if (d.recipientRole === "COMPANY" && d.branchId !== null) {
     return { path: `/company/branches/${d.branchId}`, kind: "branch" };
   }
@@ -721,6 +735,7 @@ const BUTTONS: Record<EmailLanguage, Record<LinkKind, string>> = {
     branch: "Otvori poslovnicu",
     profile: "Otvori profil",
     problems: "Otvori prijave problema",
+    reports: "Otvori izvještaje",
     list: "Otvori narudžbe",
   },
   en: {
@@ -733,6 +748,7 @@ const BUTTONS: Record<EmailLanguage, Record<LinkKind, string>> = {
     branch: "Open branch",
     profile: "Open profile",
     problems: "Open problem reports",
+    reports: "Open reports",
     list: "Open orders",
   },
 };

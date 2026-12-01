@@ -312,7 +312,8 @@
       "ORDER_CANCELLED_DELIVERY_FAILED": "{{restaurant}} cancelled order {{code}} after the delivery failed.",
       "ORDER_PROBLEM_REPORTED": "{{restaurant}} reported a problem with order {{code}}.",
       "ORDER_PROBLEM_REPLIED": "The administrator replied to your problem report for order {{code}}.",
-      "ORDER_PROBLEM_RESOLVED": "Your problem report for order {{code}} was resolved."
+      "ORDER_PROBLEM_RESOLVED": "Your problem report for order {{code}} was resolved.",
+      "REPORT_READY": "Your report is ready."
     },
     "reason": "Reason: {{reason}}",
     "credits": {
@@ -663,7 +664,7 @@
   },
   "reports": {
     "title": "Reports",
-    "subtitle": "Download reports for the selected period as a CSV file for Excel.",
+    "subtitle": "Request a report for a period. When it is ready, download it as a CSV for Excel.",
     "periodTitle": "Period",
     "periodDescription": "Reports cover picked-up orders, at most one year at a time.",
     "presets": {
@@ -677,19 +678,9 @@
     "to": "To",
     "download": "Download",
     "downloading": "Downloading...",
-    "invalidPeriod": "The \"from\" date must be before the \"to\" date.",
+    "invalidPeriod": "The \"to\" date cannot be before the \"from\" date, and a period can be at most one year.",
     "downloadError": "The report could not be downloaded.",
     "note": "More reports are coming. Need a specific report? Let us know.",
-    "fileNames": {
-      "sales": {
-        "store": "sales",
-        "restaurant": "purchases"
-      },
-      "impact": {
-        "store": "impact",
-        "restaurant": "impact"
-      }
-    },
     "items": {
       "sales": {
         "store": {
@@ -721,6 +712,55 @@
       "columns": "Columns",
       "format": "Format",
       "action": "Download"
+    },
+    "moreReports": "Need a different report?",
+    "contactUs": "Let us know",
+    "available": {
+      "title": "Available reports",
+      "name": "Name",
+      "format": "Format",
+      "request": "Request",
+      "requestButton": "Request",
+      "requestLabel": "Request: {{report}}",
+      "info": "Description: {{report}}",
+      "columns": "Columns"
+    },
+    "requested": {
+      "title": "Requested reports",
+      "hint": "Last 25 · files are available for 7 days",
+      "name": "Name",
+      "period": "Period",
+      "requestedAt": "Requested",
+      "status": "Status",
+      "remaining": "Time left",
+      "download": "Download",
+      "statuses": {
+        "READY": "Ready",
+        "FAILED": "Failed",
+        "EXPIRED": "Expired"
+      },
+      "progressLabel": "Progress: {{report}}",
+      "today": "Today {{time}}",
+      "secondsLeft_one": "~ {{count}} s",
+      "secondsLeft_other": "~ {{count}} s",
+      "minutesLeft_one": "~ {{count}} min",
+      "minutesLeft_other": "~ {{count}} min",
+      "noTimeLeft": "No estimate",
+      "downloadButton": "Download",
+      "downloadLabel": "Download: {{report}}, {{period}}",
+      "retry": "Retry",
+      "retryLabel": "Retry: {{report}}, {{period}}",
+      "empty": "You have not requested any reports yet."
+    },
+    "dialog": {
+      "title": "Request a report",
+      "close": "Close",
+      "period": "Period",
+      "summary": "{{period}} · picked-up orders only, at most one year.",
+      "rules": "Picked-up orders only, at most one year.",
+      "cancel": "Cancel",
+      "submit": "Request report",
+      "error": "The report could not be requested."
     }
   },
   "donations": {
@@ -2741,7 +2781,20 @@
       "cashPaid": "Paid the courier {{cash}} in cash."
     },
     "history": {
-      "monthsShort": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
+      "monthsShort": [
+        "JAN",
+        "FEB",
+        "MAR",
+        "APR",
+        "MAY",
+        "JUN",
+        "JUL",
+        "AUG",
+        "SEP",
+        "OCT",
+        "NOV",
+        "DEC"
+      ],
       "table": "Order history",
       "order": "Order",
       "store": "Store",

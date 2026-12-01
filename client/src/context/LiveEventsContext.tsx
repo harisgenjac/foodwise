@@ -5,9 +5,14 @@ import { API_ORIGIN } from "../api/axios.js";
 // changed; a page that shows it loads it again through the API.
 // - order: an order of the user (its items or its delivery) changed
 // - notification: the user got a new notification
+// - report: a report the user requested is ready or failed
 // - resync: events may have been missed (the stream just opened or reconnected), so reload what
 //   is shown
-export type LiveEvent = { kind: "order"; order_id: number } | { kind: "notification" } | { kind: "resync" };
+export type LiveEvent =
+  | { kind: "order"; order_id: number }
+  | { kind: "notification" }
+  | { kind: "report"; report_id: number }
+  | { kind: "resync" };
 
 type Listener = (event: LiveEvent) => void;
 
@@ -17,7 +22,7 @@ interface LiveEventsContextType {
 
 const LiveEventsContext = createContext<LiveEventsContextType | null>(null);
 
-const KINDS = ["order", "notification", "resync"] as const;
+const KINDS = ["order", "notification", "report", "resync"] as const;
 // The browser reconnects a dropped stream by itself (after the server's `retry`); a refused one
 // (an expired login, the server down at the start) is tried again after this.
 export const LIVE_RETRY_MS = 30000;

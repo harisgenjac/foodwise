@@ -2,7 +2,8 @@ import type { Request, Response } from "express";
 import pool from "../config/db.js";
 import { isValidDate } from "../utils/dates.js";
 import type { CsvCell } from "../utils/csv.js";
-import { type ReportLanguage, categoryLabel, totalLabel } from "../utils/reportLabels.js";
+import { type ReportLanguage, categoryLabel, impactHeaders, salesHeaders, totalLabel } from "../utils/reportLabels.js";
+import type { Role } from "../types/auth.js";
 import { formatOrderCode } from "./orders/codes.js";
 
 // The report queries and helpers shared by a store's or restaurant's own reports (/api/reports)
@@ -27,11 +28,51 @@ export const parsePeriod = (query: Request["query"]): Period | null => {
   return { from, to };
 };
 
+// The download name of a report: "<name>-<from>-<to>.csv".
+export const csvFileName = (name: string, period: Period) => `${name}-${period.from}-${period.to}.csv`;
+
+export const csvHeaders = (fileName: string) => ({
+  "Content-Type": "text/csv; charset=utf-8",
+  "Content-Disposition": `attachment; filename="${fileName}"`,
+});
+
 export const sendCsv = (res: Response, name: string, period: Period, csv: string) => {
-  res.setHeader("Content-Type", "text/csv; charset=utf-8");
-  res.setHeader("Content-Disposition", `attachment; filename="${name}-${period.from}-${period.to}.csv"`);
+  res.set(csvHeaders(csvFileName(name, period)));
   return res.status(200).send(csv);
 };
+
+// The reports of a store or restaurant (/api/reports): the same two for both roles today, each
+// covering only the caller's own pickups. A new report adds its id here, its rows in ownReportRows
+// and its file name in ownReportName (and an entry in the client's REPORTS list).
+export const REPORT_TYPES = ["sales", "impact"] as const;
+export type ReportType = (typeof REPORT_TYPES)[number];
+
+const REPORTS_BY_ROLE: Partial<Record<Role, readonly ReportType[]>> = {
+  STORE: REPORT_TYPES,
+  RESTAURANT: REPORT_TYPES,
+};
+
+export const isReportType = (role: Role, value: unknown): value is ReportType =>
+  (REPORTS_BY_ROLE[role] ?? []).includes(value as ReportType);
+
+// The file name's first part: a store's sales are "prodaja"/"sales", a restaurant's "kupovine"/"purchases".
+export const ownReportName = (type: ReportType, role: Role, lang: ReportLanguage) => {
+  if (type === "impact") return lang === "en" ? "impact" : "uticaj";
+  if (role === "STORE") return lang === "en" ? "sales" : "prodaja";
+  return lang === "en" ? "purchases" : "kupovine";
+};
+
+// The headers and rows of one of the caller's own reports. The last row is always the totals row.
+export const ownReportRows = async (
+  type: ReportType,
+  role: Role,
+  userId: number,
+  period: Period,
+  lang: ReportLanguage,
+): Promise<{ headers: string[]; rows: CsvCell[][] }> =>
+  type === "sales"
+    ? { headers: salesHeaders(lang, role), rows: await salesRows(pickupOwnership(role), userId, period, lang) }
+    : { headers: impactHeaders(lang, role), rows: await impactRows(pickupOwnership(role), userId, period, lang) };
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 

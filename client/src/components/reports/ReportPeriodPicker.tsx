@@ -3,17 +3,18 @@ import { useTranslation } from "react-i18next";
 import { CalendarRange } from "lucide-react";
 import FormSection from "../form/FormSection.js";
 import DateInput from "../form/DateInput.js";
-import { PRESETS, presetPeriod, type Preset } from "../../utils/reportPeriods.js";
+import { PRESETS, isValidPeriod, presetPeriod, type Preset } from "../../utils/reportPeriods.js";
 
 interface ReportPeriod {
   from: string;
   to: string;
 }
 
-// The chosen period of a reports page: a preset (this month by default) or custom dates.
-export const useReportPeriod = () => {
-  const [preset, setPreset] = useState<Preset>("thisMonth");
-  const [period, setPeriod] = useState<ReportPeriod>(() => presetPeriod("thisMonth"));
+// The chosen period of a reports page or dialog: a preset (this month unless `initial` says
+// otherwise) or custom dates.
+export const useReportPeriod = (initial: Exclude<Preset, "custom"> = "thisMonth") => {
+  const [preset, setPreset] = useState<Preset>(initial);
+  const [period, setPeriod] = useState<ReportPeriod>(() => presetPeriod(initial));
 
   const choosePreset = (next: Preset) => {
     setPreset(next);
@@ -25,8 +26,8 @@ export const useReportPeriod = () => {
     setPeriod((current) => ({ ...current, [field]: value }));
   };
 
-  // Only an empty or reversed period is caught here; the server also limits it to one year.
-  const valid = Boolean(period.from && period.to && period.from <= period.to);
+  // Both dates, `to` not before `from` and at most one year, like the server.
+  const valid = isValidPeriod(period);
 
   return { preset, period, choosePreset, changeDate, valid };
 };

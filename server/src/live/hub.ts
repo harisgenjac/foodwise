@@ -4,8 +4,13 @@ import type { Response } from "express";
 // that through the API, which checks access as usual.
 // - order: an order, one of its items or its delivery changed (to the order's store and restaurant)
 // - notification: the user got a new notification
+// - report: a report the user requested changed status (ready or failed)
 // - resync: events may have been missed (the database listener reconnected), so reload everything
-export type LiveEvent = { kind: "order"; order_id: number } | { kind: "notification" } | { kind: "resync" };
+export type LiveEvent =
+  | { kind: "order"; order_id: number }
+  | { kind: "notification" }
+  | { kind: "report"; report_id: number }
+  | { kind: "resync" };
 
 // A user's tabs each hold one stream; past this many the oldest is closed (the browser of a closed
 // tab that never said goodbye, or a misbehaving client).

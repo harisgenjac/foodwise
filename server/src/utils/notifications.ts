@@ -77,7 +77,9 @@ export type NotificationType =
   | "CREDIT_TOPUP_COMPANY_REJECTED"
   // To the user, when they reset their password with an emailed link. Its email is a system email
   // (sent even with email notifications off).
-  | "PASSWORD_CHANGED";
+  | "PASSWORD_CHANGED"
+  // To a store or restaurant when a report it requested is ready to download (services/reportRequests.ts).
+  | "REPORT_READY";
 
 interface NewNotification {
   userId: number;

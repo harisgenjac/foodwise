@@ -415,5 +415,15 @@
   "The comment can be at most {{max}} characters long.": "Komentar može imati najviše {{max}} znakova.",
   "Only the courier of a delivered order can be rated.": "Može se ocijeniti samo kurir dostavljene narudžbe.",
   "The courier can be rated within {{days}} days of the delivery.": "Kurir se može ocijeniti u roku od {{days}} dana od dostave.",
-  "The courier of this order has already been rated.": "Kurir ove narudžbe je već ocijenjen."
+  "The courier of this order has already been rated.": "Kurir ove narudžbe je već ocijenjen.",
+  "Report type is not valid.": "Vrsta izvještaja nije ispravna.",
+  "Report requested.": "Izvještaj je zatražen.",
+  "You have too many reports in progress. Wait until one is ready.": "Previše izvještaja se upravo izrađuje. Sačekajte da neki bude spreman.",
+  "An error occurred while requesting the report.": "Greška prilikom traženja izvještaja.",
+  "An error occurred while fetching reports.": "Greška prilikom učitavanja izvještaja.",
+  "Report not found.": "Izvještaj nije pronađen.",
+  "This report has expired. Request it again.": "Ovaj izvještaj je istekao. Zatražite ga ponovo.",
+  "This report is not ready yet.": "Ovaj izvještaj još nije spreman.",
+  "An error occurred while downloading the report.": "Greška prilikom preuzimanja izvještaja.",
+  "Only a failed report can be requested again.": "Ponovo se može zatražiti samo izvještaj koji nije uspio."
 }
