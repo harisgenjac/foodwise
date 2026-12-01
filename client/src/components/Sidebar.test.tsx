@@ -101,7 +101,7 @@ describe("Sidebar", () => {
     expect(screen.queryByTestId("sidebar-badge")).not.toBeInTheDocument();
   });
 
-  it("ends with My profile (avatar, name, role) and the language toggle, for every role", async () => {
+  it("ends with the My profile button and the language button, for every role", async () => {
     for (const user of [
       makeUser({ role: "STORE", business_name: "Market" }),
       makeUser({ role: "RESTAURANT", business_name: "Ukus" }),
@@ -109,53 +109,69 @@ describe("Sidebar", () => {
       makeUser({ role: "COMPANY", company_id: 3, phone: "035 000 111" }),
     ]) {
       const { unmount } = renderSidebar(user);
-      const profile = await within(account()).findByRole("link", { name: `${t("sidebar.myProfile")}: Amir Hodžić` });
+      const profile = await within(account()).findByRole("link", { name: "Moj profil" });
       expect(profile).toHaveAttribute("href", "/my-profile");
-      expect(within(profile).getByText("AH")).toBeInTheDocument();
-      expect(within(account()).getByRole("group", { name: t("sidebar.language") })).toBeInTheDocument();
+      expect(profile).toHaveAttribute("title", "Moj profil");
+      // Only the icon: no name, role or avatar.
+      expect(within(account()).queryByText("Amir Hodžić")).not.toBeInTheDocument();
+      const language = within(account()).getByRole("button", { name: "Jezik: Bosanski" });
+      expect(language).toHaveAttribute("title", "Jezik");
+      expect(language).toHaveTextContent("BS");
       unmount();
     }
-    renderSidebar(makeUser({ role: "STORE", business_name: "Market" }));
-    expect(await within(account()).findByText(t("auth.storeRole"))).toBeInTheDocument();
   });
 
   it("marks My profile as the current page on /my-profile", async () => {
     renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { route: "/my-profile" });
-    expect(await within(account()).findByRole("link", { name: /Amir Hodžić/ })).toHaveAttribute("aria-current", "page");
+    const profile = await within(account()).findByRole("link", { name: "Moj profil" });
+    expect(profile).toHaveAttribute("aria-current", "page");
+    expect(profile).toHaveClass("bg-brand-50", "border-brand-300", "text-brand-800");
   });
 
-  it("switches the interface language from the toggle", async () => {
+  it("switches the interface language from the language menu, which opens above the button and closes on Escape", async () => {
     renderSidebar(makeUser({ role: "RESTAURANT", business_name: "Ukus" }));
-    const group = await within(account()).findByRole("group", { name: "Jezik" });
-    expect(within(group).getByRole("button", { name: "Bosanski" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(within(group).getByRole("button", { name: "English" }));
+    const button = await within(account()).findByRole("button", { name: "Jezik: Bosanski" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveClass("bg-brand-50");
+    const menu = within(account()).getByTestId("language-menu");
+    expect(menu).toHaveClass("bottom-full", "right-0");
+    expect(within(menu).getByRole("button", { name: "Bosanski" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(within(account()).queryByTestId("language-menu")).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+
+    await userEvent.click(button);
+    await userEvent.click(within(account()).getByRole("button", { name: "English" }));
     expect(i18n.language).toBe("en");
+    expect(within(account()).queryByTestId("language-menu")).not.toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Search" })).toBeInTheDocument();
-    expect(within(account()).getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(account()).getByRole("button", { name: "Language: English" })).toHaveTextContent("EN");
   });
 
-  it("collapsed: only the avatar links to My profile, with the name as its tooltip, and BS/EN switches to the other language", async () => {
+  it("collapsed: two 44 px squares, icon and flag only, and the menu opens to the right", async () => {
     renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { open: false });
-    const profile = await within(account()).findByRole("link", { name: /Amir Hodžić/ });
-    expect(profile).toHaveAttribute("title", "Amir Hodžić");
-    expect(within(account()).queryByText(t("auth.storeRole"))).not.toBeInTheDocument();
-    expect(within(account()).queryByRole("group")).not.toBeInTheDocument();
-    const toggle = within(account()).getByRole("button", { name: "Prebaci na: English" });
-    expect(toggle).toHaveTextContent("EN");
-    expect(toggle).toHaveAttribute("title", "Prebaci na: English");
-    await userEvent.click(toggle);
+    const profile = await within(account()).findByRole("link", { name: "Moj profil" });
+    expect(profile).toHaveClass("h-11", "w-11");
+    const language = within(account()).getByRole("button", { name: "Jezik: Bosanski" });
+    expect(language).toHaveClass("h-11", "w-11");
+    expect(language).not.toHaveTextContent("BS");
+    await userEvent.click(language);
+    expect(within(account()).getByTestId("language-menu")).toHaveClass("fixed");
+    await userEvent.click(within(account()).getByRole("button", { name: "English" }));
     expect(i18n.language).toBe("en");
-    expect(within(account()).getByRole("button", { name: "Switch to Bosanski" })).toHaveTextContent("BS");
   });
 
   it("while locked: the links are dimmed and inert, My profile and the language still work", async () => {
     renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { locked: true });
-    const profile = await within(account()).findByRole("link", { name: /Amir Hodžić/ });
+    const profile = await within(account()).findByRole("link", { name: "Moj profil" });
     const nav = screen.getByRole("navigation", { hidden: true });
     expect(nav).toHaveAttribute("inert");
     expect(nav).toHaveAttribute("aria-disabled", "true");
     expect(account().closest("[inert]")).toBeNull();
     expect(profile).toHaveAttribute("href", "/my-profile");
+    await userEvent.click(within(account()).getByRole("button", { name: "Jezik: Bosanski" }));
     await userEvent.click(within(account()).getByRole("button", { name: "English" }));
     expect(i18n.language).toBe("en");
     // The order count is not loaded for a locked account.

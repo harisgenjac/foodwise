@@ -95,8 +95,8 @@ test("the sidebar lists the store's pages in order, ends with My profile and the
   ]);
   await expect(sidebar.getByText("Humanitarno")).toHaveCount(0);
   const account = sidebar.getByTestId("sidebar-account");
-  await expect(account.getByRole("link", { name: /^Moj profil: / })).toHaveAttribute("href", "/my-profile");
-  await expect(account.getByRole("group", { name: "Jezik" }).getByRole("button", { name: "Bosanski" })).toHaveAttribute("aria-pressed", "true");
+  await expect(account.getByRole("link", { name: "Moj profil" })).toHaveAttribute("href", "/my-profile");
+  await expect(account.getByRole("button", { name: "Jezik: Bosanski" })).toHaveText("BS");
   // The header has no language switcher any more.
   await expect(page.getByRole("banner").getByRole("img", { name: "Bosanski" })).toHaveCount(0);
   // A store has no cart.

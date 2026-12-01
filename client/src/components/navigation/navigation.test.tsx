@@ -71,8 +71,10 @@ describe("MobileDrawer", () => {
     expect(within(drawer).getByRole("link", { name: t("sidebar.sponsor") })).toHaveAttribute("href", "/sponsor");
     // The account block at the bottom: My profile and the language.
     const account = within(drawer).getByTestId("sidebar-account");
-    expect(within(account).getByRole("link", { name: /Amir Hodžić/ })).toHaveAttribute("href", "/my-profile");
-    expect(within(account).getByRole("button", { name: "Bosanski" })).toHaveClass("min-h-11");
+    expect(within(account).getByRole("link", { name: "Moj profil" })).toHaveAttribute("href", "/my-profile");
+    // 48 px buttons, side by side.
+    expect(within(account).getByRole("link", { name: "Moj profil" })).toHaveClass("h-12", "flex-1");
+    expect(within(account).getByRole("button", { name: "Jezik: Bosanski" })).toHaveClass("h-12");
     expect(within(drawer).getByRole("button", { name: t("sidebar.closeMenu") })).toHaveFocus();
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(document.documentElement.style.overflow).toBe("hidden");
@@ -124,11 +126,11 @@ describe("MobileDrawer", () => {
     await userEvent.click(await menuButton());
     const drawer = screen.getByRole("dialog");
     // The close button has focus; before it comes the logo, then Shift+Tab wraps to the last button
-    // (English in the language toggle).
+    // (the language button at the bottom).
     await userEvent.tab({ shift: true });
     expect(within(drawer).getAllByRole("link")[0]).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(within(drawer).getByRole("button", { name: "English" })).toHaveFocus();
+    expect(within(drawer).getByRole("button", { name: "Jezik: Bosanski" })).toHaveFocus();
     await userEvent.tab();
     expect(within(drawer).getAllByRole("link")[0]).toHaveFocus();
   });
@@ -145,11 +147,12 @@ describe("MobileDrawer", () => {
     const account = within(drawer).getByTestId("sidebar-account");
     expect(account.closest("[inert]")).toBeNull();
     // Switching the language works while locked.
+    await userEvent.click(within(account).getByRole("button", { name: "Jezik: Bosanski" }));
     await userEvent.click(within(account).getByRole("button", { name: "English" }));
     expect(i18n.language).toBe("en");
-    expect(within(account).getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(account).getByRole("button", { name: "Language: English" })).toBeInTheDocument();
     // My profile is reachable too (the drawer closes on the link).
-    await userEvent.click(within(account).getByRole("link", { name: /Amir Hodžić/ }));
+    await userEvent.click(within(account).getByRole("link", { name: "My Profile" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/my-profile");
   });
 

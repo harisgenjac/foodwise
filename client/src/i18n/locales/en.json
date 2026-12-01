@@ -33,7 +33,7 @@
     "donateFoodStore": "Donate food",
     "handover": "Handover",
     "language": "Language",
-    "switchLanguage": "Switch to {{language}}"
+    "languageCurrent": "Language: {{language}}"
   },
   "breadcrumbs": {
     "label": "Breadcrumb",

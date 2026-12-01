@@ -168,6 +168,6 @@ Rules:
 ## Market, language, tone
 
 - Initial market is Bosnia and Herzegovina: prices are in KM and demo businesses are spread over Sarajevo, Visoko, Kakanj, Zenica and Tuzla.
-- Interface languages: Bosnian (default) and English, switched with the BS | EN toggle at the bottom of the menu (next to My profile; also usable before the account is set up) or, on the login pages, with the language menu. Server messages (errors, success messages) are written in English; the interface shows them translated into Bosnian.
+- Interface languages: Bosnian (default) and English, switched with the language button (flag and BS or EN) at the bottom of the menu, next to the My profile button (also usable before the account is set up) or, on the login pages, with the language menu. Server messages (errors, success messages) are written in English; the interface shows them translated into Bosnian.
 - Terminology: *prodavnica* = store, *restoran* = restaurant, *narudžba* = order, *stavka* = order item, *ponuda* = offer, *rok trajanja* = expiry date.
 - Name: **Još vrijedi**, the same in both languages (the brand, never translated), with "Još" in green and "vrijedi" in orange in the logo. Look: a fresh green as the main colour, warm orange only for prices, discounts and highlights, warm greys, and status colours with one meaning each (green done or confirmed, amber waiting, red errors and "expires today", blue information). Tone: practical, friendly, focused on reducing waste.

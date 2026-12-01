@@ -486,9 +486,12 @@ test.describe("restaurant", () => {
     const drawer = page.getByRole("dialog", { name: "Meni" });
     const account = drawer.getByTestId("sidebar-account");
     await expect(account).toBeInViewport({ ratio: 1 });
-    await expect(account.getByRole("link", { name: /^Moj profil: / })).toBeVisible();
-    await expect(account.getByRole("group", { name: "Jezik" })).toBeVisible();
+    await expect(account.getByRole("link", { name: "Moj profil" })).toBeVisible();
+    await expect(account.getByRole("button", { name: "Jezik: Bosanski" })).toBeVisible();
     await expectTapTargets(account, "drawer account block");
+    // The language menu opens above its button, inside the screen.
+    await account.getByRole("button", { name: "Jezik: Bosanski" }).click();
+    await expect(account.getByTestId("language-menu")).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
   });

@@ -33,7 +33,7 @@
     "donateFoodStore": "Doniraj hranu",
     "handover": "Predaja",
     "language": "Jezik",
-    "switchLanguage": "Prebaci na: {{language}}"
+    "languageCurrent": "Jezik: {{language}}"
   },
   "breadcrumbs": {
     "label": "Putanja",
