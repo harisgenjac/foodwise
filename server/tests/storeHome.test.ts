@@ -17,7 +17,7 @@ const TOMORROW = "date_trunc('day', LOCALTIMESTAMP) + INTERVAL '34 hours'";
 // Makes an inserted order a delivery order with the store's ready time.
 const makeDelivery = async (orderId: number, readyAt: string) => {
   await pool.query(
-    `UPDATE orders SET fulfilment_method = 'DELIVERY', ready_at = (${readyAt}) AT TIME ZONE current_setting('TimeZone'),
+    `UPDATE orders SET fulfilment_method = 'DELIVERY', delivery_mode = 'STANDARD', ready_at = (${readyAt}) AT TIME ZONE current_setting('TimeZone'),
        delivery_address = 'Titova 1', delivery_latitude = 43.85, delivery_longitude = 18.41,
        delivery_fee_estimate = 5, delivery_estimated_at = NOW()
      WHERE id = $1`,

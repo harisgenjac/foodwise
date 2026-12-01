@@ -3,7 +3,7 @@ import {
   type Agent,
   cleanupUsers,
   createProduct,
-  futurePickup,
+  laterToday,
   registerAndLogin,
   orderOne,
   userId,
@@ -89,7 +89,7 @@ describe("recording a sale in the shop", () => {
     // Nor can a new order take what the shop sold.
     const ordering = await restaurant
       .post("/api/orders")
-      .send({ pickup_at: futurePickup(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
+      .send({ pickup_at: laterToday(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
     expect(ordering.status).toBe(409);
     expect(ordering.body.lines).toMatchObject([{ product_id: product.id, kind: "NOT_SENT_SOLD_OUT" }]);
   });
@@ -180,7 +180,7 @@ describe("recording a sale in the shop", () => {
 describe("selling more than is free (the shop's shortage)", () => {
   const send = (productId: number, quantity: number, acceptPartial = true) =>
     restaurant.post("/api/orders").send({
-      pickup_at: futurePickup(),
+      pickup_at: laterToday(),
       accept_partial: acceptPartial,
       items: [{ product_id: productId, quantity, unit_price: 5 }],
     });

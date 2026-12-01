@@ -1,7 +1,7 @@
 import { expect, request, test, type APIRequestContext } from "@playwright/test";
 import { API_URL, storageState, uniqueName } from "../support/accounts.js";
 import { acceptOrder, apiAs, cancelOrder, completeOrder, createProduct, createStoreWithoutPlan, sendOrder } from "../support/api.js";
-import { isoDate, sarajevoMinutesNow } from "../support/dates.js";
+import { sarajevoMinutesNow } from "../support/dates.js";
 import { open } from "../support/ui.js";
 
 // The store's packing list: today's accepted orders by ready time and every product summed. Two
@@ -34,9 +34,9 @@ test("the store's packing list shows today's orders by ready time with the produ
   restaurant = await request.newContext({ baseURL: API_URL, storageState: fresh.storageState });
   const product = await createProduct(store, { name: productName, unit: "kg", quantity: 10 });
   // Sent in the opposite order of their pickup times: the list follows the time, not the sending.
-  const later = await sendOrder(restaurant, product.id, 3, isoDate(0), "23:55");
+  const later = await sendOrder(restaurant, product.id, 3, "23:55");
   sent.push({ id: later.id, accepted: false });
-  const earlier = await sendOrder(restaurant, product.id, 2, isoDate(0), "23:50");
+  const earlier = await sendOrder(restaurant, product.id, 2, "23:50");
   sent.push({ id: earlier.id, accepted: false });
   for (const order of sent) {
     await acceptOrder(store, order.id);

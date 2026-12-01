@@ -26,6 +26,9 @@ export interface Quote {
   currency: "BAM";
   estimated_pickup_at: string;
   estimated_delivery_at: string;
+  // How long a standard delivery booked now takes, from booking to the restaurant: the range the
+  // cart shows (30–40 minutes with the mock).
+  standard_minutes: { min: number; max: number };
   expires_at: string;
 }
 
@@ -36,6 +39,10 @@ export type QuoteResult =
   | { available: true; quote: Quote }
   | { available: false; code: QuoteUnavailableCode; message: string };
 
+// STANDARD: as soon as possible after the goods are ready. SCHEDULED: at deliver_at (today).
+export const DELIVERY_MODES = ["STANDARD", "SCHEDULED"] as const;
+export type DeliveryMode = (typeof DELIVERY_MODES)[number];
+
 export interface CreateDeliveryRequest {
   // The quote the restaurant saw; the provider may re-price without it.
   quote_id?: string;
@@ -44,6 +51,9 @@ export interface CreateDeliveryRequest {
   pickup: DeliveryLocation;
   dropoff: DeliveryLocation;
   ready_at: string;
+  mode: DeliveryMode;
+  // Required for SCHEDULED: when the restaurant wants the goods.
+  deliver_at?: string;
   goods_amount: string;
   // Goods plus the delivery price: what the courier collects from the restaurant.
   cash_to_collect: string;

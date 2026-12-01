@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import app from "../src/app.js";
 import pool from "../src/config/db.js";
-import { cleanupUsers, createProduct, futurePickup, registerAndLogin, userId } from "./helpers.js";
+import { cleanupUsers, createProduct, laterToday, registerAndLogin, userId } from "./helpers.js";
 
 const STORE = "middleware-store@test.com";
 const RESTAURANT = "middleware-restaurant@test.com";
@@ -101,7 +101,7 @@ describe("authorize middleware", () => {
 
     const response = await restaurant
       .post("/api/orders")
-      .send({ pickup_at: futurePickup(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
+      .send({ pickup_at: laterToday(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
     expect(response.status).toBe(201);
   });
 
@@ -109,7 +109,7 @@ describe("authorize middleware", () => {
     const store = await registerAndLogin(STORE, "STORE");
     const response = await store
       .post("/api/orders")
-      .send({ pickup_at: futurePickup(), items: [{ product_id: 1, quantity: 1, unit_price: 5 }] });
+      .send({ pickup_at: laterToday(), items: [{ product_id: 1, quantity: 1, unit_price: 5 }] });
     expect(response.status).toBe(403);
     expect(response.body.error).toBe("You do not have the required role for this action.");
   });

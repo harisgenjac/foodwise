@@ -40,6 +40,12 @@ app.use(
 );
 app.use(checkOrigin);
 app.use("/api", rateLimiters.api);
+// API answers are per user and change with every action, so no browser may keep them: Safari
+// otherwise answered GET /api/cart from its cache with a cart from before the latest change.
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 // Before express.json(): a webhook's signature covers its raw body.
 app.use("/api/delivery/webhooks", deliveryWebhookRoutes);
 app.use(express.json());

@@ -5,7 +5,7 @@ import app from "../src/app.js";
 import pool from "../src/config/db.js";
 import { MAX_STREAMS_PER_USER } from "../src/live/hub.js";
 import { LIVE_APPLICATION_NAME, parseLiveEvent, startLiveListener, type LiveListener } from "../src/live/listener.js";
-import { type Agent, cleanupUsers, createProduct, orderOne, PASSWORD, registerAndLogin, userId } from "./helpers.js";
+import { type Agent, cleanupUsers, createProduct, laterToday, orderOne, PASSWORD, registerAndLogin, userId } from "./helpers.js";
 
 // SSE (delivery phase 2): GET /api/events streams "something changed" events, sent by the
 // database triggers notify_order_change and notify_new_notification once a transaction commits, to the order's two parties and
@@ -154,7 +154,7 @@ describe("GET /api/events", () => {
     const first = await createProduct(store, { quantity: 10 });
     const second = await createProduct(store, { quantity: 10 });
     const sent = await restaurant.post("/api/orders").send({
-      pickup_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+      pickup_at: laterToday(),
       items: [
         { product_id: first.id, quantity: 1, unit_price: 5 },
         { product_id: second.id, quantity: 1, unit_price: 5 },

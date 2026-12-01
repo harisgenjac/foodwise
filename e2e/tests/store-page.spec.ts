@@ -57,9 +57,9 @@ test("a restaurant filters the stores, opens one, adds a product with + and the 
 
   await test.step("Zaglavlje: otvoreno, današnje vrijeme preuzimanja", async () => {
     await expect(page.getByRole("heading", { level: 1, name: ACCOUNTS.store.businessName })).toBeVisible();
-    // The e2e store is open all day and picks up 10:00–18:00 every day (support/seed.ts).
+    // The e2e store is open and picks up all day every day (support/seed.ts).
     await expect(page.getByTestId("store-open-state")).toHaveText("Otvoreno · do 24:00");
-    await expect(page.getByTestId("info-pickup")).toContainText("10:00 – 18:00");
+    await expect(page.getByTestId("info-pickup")).toContainText("00:00 – 24:00");
     await expectNoSideScroll(page);
   });
 
@@ -157,7 +157,7 @@ test.describe("the store's own side", () => {
       const week = restaurant.getByRole("dialog", { name: "Preuzimanje" });
       const day = (name: string) => week.getByRole("listitem").filter({ hasText: new RegExp(`^${name}`) });
       await expect(day(closed.name)).toContainText("Zatvoreno");
-      await expect(day(openDay.name)).toContainText("10:00 – 18:00");
+      await expect(day(openDay.name)).toContainText("00:00 – 24:00");
       await restaurant.keyboard.press("Escape");
       await expect(week).toBeHidden();
       await restaurantContext.close();

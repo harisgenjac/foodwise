@@ -1,6 +1,6 @@
 import pool from "../src/config/db.js";
 import { MAX_PAUSE_DAYS, parseOrderSettings } from "../src/utils/orderSettings.js";
-import { type Agent, cleanupUsers, createProduct, futurePickup, registerAndLogin, userId } from "./helpers.js";
+import { type Agent, cleanupUsers, createProduct, laterToday, registerAndLogin, userId } from "./helpers.js";
 
 // A store's order settings (delivery phase 2): delivery on or off, the default preparation time and
 // the pause on new orders, and what the pause does to the store page, Search, the cart and sending.
@@ -143,7 +143,7 @@ describe("store order settings", () => {
     expect(added.status).toBe(200);
     expect(added.body.cart.store).toMatchObject({ id: storeId, orders_paused: true });
     const order = {
-      pickup_at: futurePickup(),
+      pickup_at: laterToday(),
       accept_partial: true,
       items: [{ product_id: product.id, quantity: 3, unit_price: 4 }],
     };

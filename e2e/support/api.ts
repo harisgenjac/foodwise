@@ -100,14 +100,10 @@ export const myId = async (api: APIRequestContext) => {
 };
 
 // Sends a one-item order as a restaurant (restaurants pay no credits) at the product's current
-// price, with partial fulfilment off; pickup tomorrow at 12:00 unless a date and time are given.
-export const sendOrder = async (
-  api: APIRequestContext,
-  productId: number,
-  quantity: number,
-  pickupDate = isoDate(1),
-  pickupTime = "12:00",
-) => {
+// price, with partial fulfilment off; pickup today (the only day a pickup can be) at 23:59 unless a
+// time is given.
+export const sendOrder = async (api: APIRequestContext, productId: number, quantity: number, pickupTime = "23:59") => {
+  const pickupDate = isoDate(0);
   const { product } = await ok<{ product: { discounted_price: string } }>(await api.get(`/api/products/${productId}`));
   const { order } = await ok<{ order: { id: number; code: string } }>(
     await api.post("/api/orders", {
@@ -132,7 +128,7 @@ export const orderCode = async (api: APIRequestContext, productName: string) => 
 };
 
 // Sends one order of several products of one store straight through the API (the screens send it
-// from the cart), each at its shown price, pickup tomorrow at 12:00.
+// from the cart), each at its shown price, pickup today at 23:59.
 export const sendOrderOf = async (
   api: APIRequestContext,
   lines: { productId: number; quantity: number; unitPrice: number }[],
@@ -141,7 +137,7 @@ export const sendOrderOf = async (
   const { order } = await ok<{ order: { id: number; code: string } }>(
     await api.post("/api/orders", {
       data: {
-        pickup_at: `${isoDate(1)}T12:00`,
+        pickup_at: `${isoDate(0)}T23:59`,
         accept_partial: acceptPartial,
         items: lines.map((line) => ({ product_id: line.productId, quantity: line.quantity, unit_price: line.unitPrice })),
       },

@@ -2005,8 +2005,6 @@
       }
     },
     "send": {
-      "submit": "Pošalji narudžbu",
-      "acceptPartial": "Prihvatam djelimičnu isporuku: prodavnica može prihvatiti manju količinu ili samo neke stavke.",
       "sentTitle": "Narudžba {{code}} je poslana",
       "sentText": "Iznos {{total}}. {{store}} će odgovoriti na narudžbu."
     },
@@ -2063,7 +2061,10 @@
         "BICYCLE": "Bicikl",
         "SCOOTER": "Skuter",
         "CAR": "Automobil"
-      }
+      },
+      "mode": "Vrsta dostave",
+      "standard": "Standardna dostava",
+      "scheduledAt": "Zakazano za {{time}}"
     },
     "autoReject": {
       "storeDeadline": "Odbija se automatski u {{time}} ako ne odgovorite",
@@ -2158,7 +2159,7 @@
     "updated": "{{name}}: količina u korpi je izmijenjena.",
     "updateError": "Korpa nije izmijenjena. Pokušajte ponovo.",
     "quantityRange": "Unesite količinu veću od nule, najviše koliko je dostupno.",
-    "notHeld": "Proizvodi u korpi nisu rezervisani dok ne pošaljete narudžbu.",
+    "notHeld": "Proizvodi nisu rezervisani dok ne pošaljete narudžbu.",
     "otherStore": {
       "title": "Isprazniti korpu?",
       "message": "U korpi su proizvodi iz {{store}}. Narudžba može biti samo iz jedne prodavnice.",
@@ -2171,13 +2172,6 @@
       "action": "Pregledaj ponudu"
     },
     "linesLabel": "Proizvodi u korpi",
-    "unavailable": "Više nije dostupno",
-    "reasons": {
-      "SOLD_OUT": "rasprodano",
-      "EXPIRED": "istekao rok trajanja",
-      "REMOVED": "uklonjeno iz ponude",
-      "STORE_UNAVAILABLE": "prodavnica trenutno nije dostupna"
-    },
     "removeUnavailable": "Ukloni nedostupne",
     "remove": "Ukloni {{name}} iz korpe",
     "emptyCart": "Isprazni korpu",
@@ -2185,43 +2179,34 @@
       "title": "Isprazniti korpu?",
       "message": "Svi proizvodi će biti uklonjeni iz korpe."
     },
-    "quantityLabel": "Količina: {{name}}",
-    "lessStock": "Dostupno još samo {{amount}}.",
-    "reduceTo": "Smanji na {{amount}}",
-    "priceLowered": "Cijena je snižena",
-    "priceRaised": "Cijena je porasla na {{price}} (bila je {{old}}). Dok je ne prihvatite, ovaj proizvod se ne šalje.",
-    "acceptPrice": "Prihvati novu cijenu",
-    "notSentLine": "Zbog ove stavke narudžba nije poslana.",
-    "addMore": "Dodaj još proizvoda iz ove prodavnice",
     "checkout": {
-      "title": "Narudžba",
-      "total": "Ukupno",
-      "pickupUntil": "Preuzimanje najkasnije {{date}} (najraniji rok trajanja u korpi).",
       "pending": "Imate {{pending}} od najviše {{max}} narudžbi koje čekaju odgovor prodavnice.",
-      "nothingToSend": "Nijedan proizvod u korpi se trenutno ne može naručiti.",
-      "notSent": "Narudžba nije poslana. Ispravite označene stavke ili prihvatite djelimičnu isporuku.",
-      "sendError": "Narudžba nije poslana. Pokušajte ponovo."
+      "notSent": "Narudžba nije poslana jer se korpa u međuvremenu promijenila. Provjerite korpu i pošaljite ponovo.",
+      "sendError": "Narudžba nije poslana. Pokušajte ponovo.",
+      "pickupUntil": "Preuzimanje najkasnije {{date}} (najraniji rok trajanja u korpi)."
     },
     "sent": {
-      "pickup": "Preuzimanje: {{date}}",
+      "pickup": "Preuzimanje danas u {{time}}.",
       "leftInCart": "Proizvodi koji nisu poslani ostali su u korpi.",
       "backToCart": "Nazad u korpu",
       "toOffers": "Nazad na ponudu",
       "viewOrder": "Pogledaj narudžbu",
-      "delivery": "Dolazak u restoran: {{time}}. Okvirna cijena dostave: {{fee}}; konačna stiže kad prodavnica prihvati narudžbu."
+      "delivery": "Standardna dostava, dolazak u restoran oko {{time}}. Okvirna cijena dostave: {{fee}}; konačna stiže kad prodavnica prihvati narudžbu.",
+      "deliveryScheduled": "Dostava zakazana za danas u {{time}}. Okvirna cijena dostave: {{fee}}; konačna stiže kad prodavnica prihvati narudžbu."
     },
     "method": {
       "label": "Način preuzimanja",
-      "pickup": "Preuzimanje u prodavnici",
-      "delivery": "Dostava"
+      "pickup": "Preuzimanje",
+      "delivery": "Dostava",
+      "pickupSub": "u prodavnici",
+      "pickupNone": "Danas više nema termina",
+      "deliveryPrice": "+ {{price}}",
+      "deliveryChecking": "Provjeravam…",
+      "deliveryUnavailable": "Trenutno nije moguća"
     },
     "delivery": {
       "checking": "Provjeravam dostavu…",
       "error": "Dostavu trenutno ne možemo provjeriti. Pokušajte ponovo.",
-      "arrives": "Dolazak u restoran: {{time}}",
-      "price": "Dostava (okvirno)",
-      "cash": "Kuriru plaćate u gotovini",
-      "estimateHint": "Konačnu cijenu i vrijeme dostave određuje dostavna služba kad prodavnica prihvati narudžbu.",
       "reasons": {
         "STORE_NO_DELIVERY": "Ova prodavnica ne nudi dostavu. Narudžbu možete preuzeti u prodavnici.",
         "STORE_PAUSED": "Ova prodavnica trenutno ne prima narudžbe.",
@@ -2230,6 +2215,66 @@
         "RESTAURANT_NO_LOCATION": "Za dostavu označite lokaciju vašeg restorana na mapi.",
         "OUT_OF_ZONE": "Vaša adresa je izvan zone dostave za ovu prodavnicu.",
         "UNAVAILABLE": "Dostava trenutno nije dostupna. Pokušajte kasnije ili izaberite preuzimanje."
+      },
+      "modeLabel": "Vrijeme dostave",
+      "standard": "Standardna",
+      "standardSub": "Stiže za oko {{min}}–{{max}} min",
+      "standardSubNoRange": "Što prije",
+      "scheduled": "Zakaži",
+      "scheduledSub": "Izaberite termin danas",
+      "scheduledNone": "Danas više nema termina",
+      "slotsLabel": "Termin dostave danas",
+      "until": "· do {{time}}",
+      "address": "Dostava na adresu restorana: {{address}} · {{price}}, plaćate kuriru gotovinom."
+    },
+    "steps": {
+      "method": "Preuzimanje ili dostava",
+      "items": "Proizvodi",
+      "summary": "Pregled"
+    },
+    "pickup": {
+      "label": "Vrijeme preuzimanja danas",
+      "hours": "· prodavnica {{open}}–{{close}}",
+      "noneLeft": "Danas više nema termina za preuzimanje u ovoj prodavnici.",
+      "closedToday": "Prodavnica danas ne radi preuzimanje."
+    },
+    "store": {
+      "distance": "{{km}} km"
+    },
+    "item": {
+      "expires": "Ističe: {{when}}",
+      "fullPrice": "Puna cijena",
+      "unavailable": "Više nije dostupno. Uklonite ga iz korpe."
+    },
+    "quantityReduced": "{{name}}: količina smanjena na {{amount}}, toliko je dostupno.",
+    "priceChanged": "{{name}}: nova cijena {{price}}",
+    "summary": {
+      "items_one": "{{count}} proizvod",
+      "items_few": "{{count}} proizvoda",
+      "items_other": "{{count}} proizvoda",
+      "delivery": "Dostava",
+      "saving": "Ušteda"
+    },
+    "partial": {
+      "title": "Prihvatam djelimičnu isporuku",
+      "text": "Prodavnica može prihvatiti manju količinu ili samo neke stavke."
+    },
+    "bar": {
+      "pickupAt": "Preuzimanje · danas u {{time}}",
+      "pickupChoose": "Preuzimanje · izaberite termin",
+      "standard": "Dostava · standardna, {{min}}–{{max}} min",
+      "standardNoRange": "Dostava · standardna",
+      "scheduledAt": "Dostava · zakazano za danas u {{time}}",
+      "deliveryChoose": "Dostava · izaberite termin",
+      "saving": "ušteda {{amount}}",
+      "send": "Pošalji narudžbu",
+      "reasons": {
+        "paused": "Prodavnica trenutno ne prima narudžbe.",
+        "unavailableItems": "Uklonite proizvode koji više nisu dostupni.",
+        "noPickupToday": "Danas više nema termina za preuzimanje.",
+        "pickupTime": "Izaberite vrijeme preuzimanja.",
+        "deliveryUnavailable": "Dostava trenutno nije moguća.",
+        "deliveryTime": "Izaberite termin dostave."
       }
     }
   },

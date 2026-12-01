@@ -1,5 +1,5 @@
 import pool from "../src/config/db.js";
-import { type Agent, cityId, cleanupUsers, createProduct, futurePickup, registerAndLogin, userId } from "./helpers.js";
+import { type Agent, cityId, cleanupUsers, createProduct, laterToday, registerAndLogin, userId } from "./helpers.js";
 
 // The cart's delivery choice (delivery phase 2): GET /cart/delivery says whether the store can
 // deliver now and what the mock quotes; POST /orders with DELIVERY quotes again and keeps the
@@ -66,7 +66,8 @@ describe("GET /api/cart/delivery", () => {
     expect(response.status).toBe(200);
     expect(response.body.message).toBe("Delivery checked.");
     const option = response.body.delivery;
-    expect(option).toMatchObject({ available: true, price: "9.10" });
+    // The standard delivery's range comes from the provider (the mock: 30–40 minutes).
+    expect(option).toMatchObject({ available: true, price: "9.10", standard_minutes: { min: 30, max: 40 } });
     // Ready in 45 minutes, the courier 5 minutes later, then 31 minutes on the way.
     const pickup = new Date(option.estimated_pickup_at).getTime();
     expect(pickup - before).toBeGreaterThanOrEqual(50 * 60 * 1000);
@@ -109,6 +110,9 @@ describe("sending a delivery order", () => {
       delivery_latitude: RESTAURANT_PIN.latitude,
       delivery_longitude: RESTAURANT_PIN.longitude,
       delivery_fee_estimate: "9.10",
+      // Without a mode a delivery is standard.
+      delivery_mode: "STANDARD",
+      delivery_time: null,
     });
     expect((await restaurant.get("/api/cart")).body.cart.items).toHaveLength(0);
 
@@ -122,6 +126,58 @@ describe("sending a delivery order", () => {
     const today = await pool.query<{ today: string }>("SELECT to_char(CURRENT_DATE, 'YYYY-MM-DD') AS today");
     expect(String(details.body.order.pickup_at)).toContain(today.rows[0]!.today);
     expect(details.body.order.delivery_estimated_at).toEqual(expect.any(String));
+  });
+
+  it("schedules a delivery for a time today and books it for that time at acceptance", async () => {
+    const product = await fillCart(2);
+    const response = await restaurant.post("/api/orders").send({
+      fulfilment_method: "DELIVERY",
+      delivery_mode: "SCHEDULED",
+      delivery_time: laterToday(),
+      items: [{ product_id: product.id, quantity: 2, unit_price: 5 }],
+    });
+    expect(response.status).toBe(201);
+    const at = await pool.query<{ at: Date }>("SELECT $1::timestamp::timestamptz AS at", [laterToday()]);
+    const deliveryTime = at.rows[0]!.at.getTime();
+    const order = (await restaurant.get(`/api/orders/${response.body.order.id}`)).body.order;
+    expect(order.delivery_mode).toBe("SCHEDULED");
+    expect(new Date(order.delivery_time).getTime()).toBe(deliveryTime);
+    expect(new Date(order.delivery_estimated_at).getTime()).toBe(deliveryTime);
+    // The courier's pickup is the delivery time minus the 31-minute route.
+    expect(new Date(order.pickup_at).getTime()).toBe(deliveryTime - 31 * 60 * 1000);
+
+    const store_ = (await store.get(`/api/orders/${order.id}`)).body.order;
+    expect(store_).toMatchObject({ delivery_mode: "SCHEDULED" });
+    const accepted = await store
+      .post(`/api/orders/${order.id}/decision`)
+      .send({ items: [{ item_id: order.items[0].id, action: "ACCEPT" }], ready_at: new Date(Date.now() + 5 * 60 * 1000).toISOString() });
+    expect(accepted.status).toBe(200);
+    const booked = (await restaurant.get(`/api/orders/${order.id}`)).body.order;
+    expect(new Date(booked.delivery.estimated_delivery_at).getTime()).toBe(deliveryTime);
+    expect(new Date(booked.delivery.estimated_pickup_at).getTime()).toBe(deliveryTime - 31 * 60 * 1000);
+  });
+
+  it("takes a scheduled time only today, later than now, within the store's pickup hours", async () => {
+    const product = await fillCart(1);
+    const send = async (delivery_time: string) =>
+      (
+        await restaurant.post("/api/orders").send({
+          fulfilment_method: "DELIVERY",
+          delivery_mode: "SCHEDULED",
+          delivery_time,
+          items: [{ product_id: product.id, quantity: 1, unit_price: 5 }],
+        })
+      ).body.error;
+    const today = (await pool.query<{ today: string }>("SELECT to_char(CURRENT_DATE, 'YYYY-MM-DD') AS today")).rows[0]!.today;
+    const tomorrow = (await pool.query<{ day: string }>("SELECT to_char(CURRENT_DATE + 1, 'YYYY-MM-DD') AS day")).rows[0]!.day;
+    expect(await send(`${today}T00:00`)).toBe("Delivery time must be in the future.");
+    expect(await send(`${tomorrow}T12:00`)).toBe("Delivery must be today, within the store's pickup hours.");
+    await setUser(storeId, { pickup_schedule: JSON.stringify(ALWAYS_CLOSED) });
+    expect(await send(laterToday())).toBe("Delivery must be today, within the store's pickup hours.");
+    // A delivery may be at the closing time itself (a pickup may not).
+    const untilLate = Object.fromEntries(Object.keys(ALWAYS_CLOSED).map((day) => [day, { open: "00:00", close: "23:59" }]));
+    await setUser(storeId, { pickup_schedule: JSON.stringify(untilLate) });
+    expect(await send(laterToday())).toBeUndefined();
   });
 
   it("refuses a delivery the store cannot make, and leaves the cart alone", async () => {
@@ -142,7 +198,7 @@ describe("sending a delivery order", () => {
     // Pickup still works, and still needs its time.
     const pickup = { items: [{ product_id: product.id, quantity: 2, unit_price: 5 }] };
     expect((await restaurant.post("/api/orders").send({ ...pickup, fulfilment_method: "PICKUP" })).status).toBe(400);
-    expect((await restaurant.post("/api/orders").send({ ...pickup, pickup_at: futurePickup() })).status).toBe(201);
+    expect((await restaurant.post("/api/orders").send({ ...pickup, pickup_at: laterToday() })).status).toBe(201);
   });
 
   it("still refuses an unknown fulfilment method", async () => {
@@ -238,7 +294,7 @@ describe("accepting a delivery order", () => {
   it("asks no ready time for a pickup order", async () => {
     const product = await fillCart(1);
     const sent = await restaurant.post("/api/orders").send({
-      pickup_at: futurePickup(),
+      pickup_at: laterToday(),
       items: [{ product_id: product.id, quantity: 1, unit_price: 5 }],
     });
     const response = await store

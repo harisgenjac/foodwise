@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { deliveryModeText } from "../../utils/delivery.js";
 import {
   AlertTriangle,
   ArrowRight,
@@ -185,6 +186,9 @@ function OrderDetailsView({ order, viewer, actions }: OrderDetailsViewProps) {
                 value={order.delivery_estimated_at ? formatOrderDateTime(order.delivery_estimated_at) : "–"}
               />
               <DetailItem icon={MapPin} label={t("orders.delivery.address")} value={order.delivery_address ?? "–"} />
+              {deliveryModeText(order, t) && (
+                <DetailItem icon={Clock} label={t("orders.delivery.mode")} value={deliveryModeText(order, t)!} />
+              )}
               {delivery && (
                 <DetailItem
                   icon={Truck}

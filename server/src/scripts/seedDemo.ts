@@ -664,14 +664,14 @@ async function seed() {
         `INSERT INTO orders
            (store_id, restaurant_id, code, status, pickup_at, accept_partial, decided_at, send_changes, picked_up_at,
             created_at, updated_at, fulfilment_method, delivery_address, delivery_latitude, delivery_longitude,
-            delivery_fee_estimate, delivery_estimated_at, ready_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING id`,
+            delivery_fee_estimate, delivery_estimated_at, ready_at, delivery_mode)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING id`,
         [
           store.id, o.restaurant.id, code, o.status, o.pickupAt, o.acceptPartial, o.decidedAt ?? null,
           JSON.stringify(o.sendChanges ?? []), o.pickedUpAt ?? null, o.createdAt, o.updatedAt,
           o.delivery ? "DELIVERY" : "PICKUP", o.delivery?.address ?? null, o.delivery?.latitude ?? null,
           o.delivery?.longitude ?? null, o.delivery?.feeEstimate ?? null, o.delivery?.estimatedAt ?? null,
-          o.delivery?.readyAt ?? null,
+          o.delivery?.readyAt ?? null, o.delivery ? "STANDARD" : null,
         ],
       );
       const id = order.rows[0]!.id;

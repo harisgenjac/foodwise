@@ -6,6 +6,9 @@ import { visibleStore } from "../utils/visibility.js";
 import { availableQuantity, sellableProduct } from "./stock.js";
 import { MAX_ORDER_ITEMS, MAX_PENDING_ORDERS } from "./orders/send.js";
 import { pauseColumns } from "../utils/orderSettings.js";
+import { storeLogo } from "../utils/branding.js";
+import { businessDistance } from "../utils/location.js";
+import type { Schedule } from "../utils/schedule.js";
 
 // The restaurant's cart (docs/product.md): lines of one store, no stock held.
 // GET /cart answers every line with the product's live state and flags, so the cart never shows
@@ -33,6 +36,12 @@ interface CartRow {
   store_name: string | null;
   orders_paused: boolean;
   orders_paused_until: string | null;
+  store_logo_url: string | null;
+  store_address: string | null;
+  store_city: string | null;
+  store_distance_km: number | null;
+  store_pickup_schedule: Schedule | null;
+  store_delivery_enabled: boolean;
   name: string;
   category: string;
   image_url: string | null;
@@ -69,11 +78,20 @@ interface CartLine {
 
 interface Cart {
   // orders_paused: the store takes no orders now, so nothing can be sent (until the time, if set).
+  // What the cart page shows of the store: its logo (a branch without one: its company's), address,
+  // the distance from the restaurant (km, one decimal; null when unknown), the weekly pickup hours
+  // (the pickup and scheduled delivery times) and whether it offers delivery.
   store: {
     id: number;
     business_name: string | null;
     orders_paused: boolean;
     orders_paused_until: string | null;
+    logo_url: string | null;
+    address: string | null;
+    city: string | null;
+    distance_km: number | null;
+    pickup_schedule: Schedule | null;
+    delivery_enabled: boolean;
   } | null;
   items: CartLine[];
   // What would be sent now: lines that are available and not more expensive, each with at most
@@ -123,6 +141,9 @@ const toLine = (row: CartRow): CartLine => {
 
 const CART_LINES = `
   SELECT cart_items.product_id, products.store_id, stores.business_name AS store_name, ${pauseColumns("stores")},
+         ${storeLogo("stores")} AS store_logo_url, stores.address AS store_address, store_cities.name AS store_city,
+         ROUND((${businessDistance("me", "stores")})::numeric, 1)::float AS store_distance_km,
+         stores.pickup_schedule AS store_pickup_schedule, stores.delivery_enabled AS store_delivery_enabled,
          products.name, products.category, products.image_url, products.unit, products.status, products.expiry_date,
          products.original_price, products.discounted_price,
          cart_items.quantity, cart_items.unit_price_seen, cart_items.added_at,
@@ -133,6 +154,8 @@ const CART_LINES = `
   FROM cart_items
   JOIN products ON products.id = cart_items.product_id
   JOIN users AS stores ON stores.id = products.store_id
+  JOIN users AS me ON me.id = cart_items.restaurant_id
+  LEFT JOIN cities AS store_cities ON store_cities.id = stores.city_id
   WHERE cart_items.restaurant_id = $1
   ORDER BY cart_items.added_at, cart_items.product_id`;
 
@@ -160,6 +183,12 @@ export const getCart = async (restaurantId: number, db: Db = pool): Promise<Cart
           business_name: first.store_name,
           orders_paused: first.orders_paused,
           orders_paused_until: first.orders_paused_until,
+          logo_url: first.store_logo_url,
+          address: first.store_address,
+          city: first.store_city,
+          distance_km: first.store_distance_km,
+          pickup_schedule: first.store_pickup_schedule,
+          delivery_enabled: first.store_delivery_enabled,
         }
       : null,
     items,

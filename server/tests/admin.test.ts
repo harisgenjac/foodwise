@@ -17,7 +17,7 @@ import {
   acceptItem,
   rejectItem,
   itemOrderAction,
-  futurePickup,
+  laterToday,
 } from "./helpers.js";
 
 const ADMIN = "admin-admin@test.com";
@@ -456,7 +456,7 @@ describe("Admin", () => {
       // Nothing of a blocked store can be ordered.
       const order = await restaurant
         .post("/api/orders")
-        .send({ pickup_at: futurePickup(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
+        .send({ pickup_at: laterToday(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
       expect(order.status).toBe(409);
       expect(order.body.code).toBe("ORDER_NOT_SENT");
 
@@ -616,7 +616,7 @@ describe("Admin", () => {
       const product = await createProduct(store, { name: "Admin order product" });
       const other = await createProduct(store, { name: "Admin order second" });
       const sent = await restaurant.post("/api/orders").send({
-        pickup_at: futurePickup(),
+        pickup_at: laterToday(),
         accept_partial: true,
         items: [
           { product_id: product.id, quantity: 2, unit_price: 5 },

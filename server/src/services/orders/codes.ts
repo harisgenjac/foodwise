@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { PoolClient } from "pg";
+import type { DeliveryMode } from "../../delivery/types.js";
 
 // The short order code (docs/product.md): 4 random characters without the easily
 // confused 0, O, 1 and I, shown as #K7PM. Random, so it does not reveal how many orders a store
@@ -29,6 +30,9 @@ export interface NewOrderDelivery {
   longitude: number;
   feeEstimate: string;
   estimatedAt: string;
+  mode: DeliveryMode;
+  // A SCHEDULED delivery's time (an ISO instant), else null.
+  deliveryTime: string | null;
 }
 
 interface NewOrder {
@@ -54,6 +58,8 @@ export interface OrderRow {
   delivery_longitude: number | null;
   delivery_fee_estimate: string | null;
   delivery_estimated_at: string | null;
+  delivery_mode: DeliveryMode | null;
+  delivery_time: string | null;
   accept_partial: boolean;
   decided_at: string | null;
   send_changes: unknown[];
@@ -69,8 +75,8 @@ export const insertOrder = async (client: PoolClient, order: NewOrder): Promise<
     const result = await client.query<OrderRow>(
       `INSERT INTO orders (store_id, restaurant_id, code, pickup_at, accept_partial, send_changes,
          fulfilment_method, delivery_address, delivery_latitude, delivery_longitude,
-         delivery_fee_estimate, delivery_estimated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         delivery_fee_estimate, delivery_estimated_at, delivery_mode, delivery_time)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        ON CONFLICT (store_id, code) DO NOTHING
        RETURNING *`,
       [
@@ -86,6 +92,8 @@ export const insertOrder = async (client: PoolClient, order: NewOrder): Promise<
         order.delivery?.longitude ?? null,
         order.delivery?.feeEstimate ?? null,
         order.delivery?.estimatedAt ?? null,
+        order.delivery?.mode ?? null,
+        order.delivery?.deliveryTime ?? null,
       ],
     );
     if (result.rows[0]) return result.rows[0];

@@ -14,7 +14,7 @@ test("a restaurant withdraws a pending order and the store finds it by its code"
   const store = await storeContext.newPage();
   const restaurant = await restaurantContext.newPage();
 
-  const code = await test.step("Restoran naručuje 3 od 10 kg", () =>
+  const { code } = await test.step("Restoran naručuje 3 od 10 kg", () =>
     orderFromMarketplace(restaurant, productName, { quantity: "3" }),
   );
 

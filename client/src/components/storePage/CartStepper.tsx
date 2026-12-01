@@ -15,6 +15,8 @@ interface CartStepperProps {
   busy?: boolean;
   // 0 removes the product from the cart.
   onChange: (value: number) => void;
+  // Placement and width; the store page's cards use the default (full width, under the price).
+  className?: string;
 }
 
 // The smallest amount of a product that goes into the cart: one step, or what is left when that is less.
@@ -26,7 +28,7 @@ const round = (value: number) => Math.round(value * 1000) / 1000;
 // green pill. The steps follow the unit (quantityStep), + stops at the free quantity, and − below
 // the minimum removes the product (a bin icon then). The amount is also a field: a typed amount is
 // saved on blur or Enter, kept between the minimum and the free quantity, and 0 removes it.
-function CartStepper({ name, unit, value, max, busy = false, onChange }: CartStepperProps) {
+function CartStepper({ name, unit, value, max, busy = false, onChange, className = "relative z-10 mt-2.5" }: CartStepperProps) {
   const { t, i18n } = useTranslation();
   const step = quantityStep(unit);
   const minimum = minimumQuantity(unit, max);
@@ -54,7 +56,7 @@ function CartStepper({ name, unit, value, max, busy = false, onChange }: CartSte
       role="group"
       aria-label={t("stepper.label", { name })}
       data-testid="cart-stepper"
-      className="relative z-10 mt-2.5 flex h-12 items-center justify-between rounded-full border border-brand-200 bg-brand-50 px-0.5"
+      className={`${className} flex h-12 items-center justify-between rounded-full border border-brand-200 bg-brand-50 px-0.5`}
     >
       <button
         type="button"

@@ -5,7 +5,7 @@ import {
   type Product,
   cleanupUsers,
   createProduct,
-  futurePickup,
+  laterToday,
   registerAndLogin,
   userId,
 } from "./helpers.js";
@@ -83,6 +83,13 @@ describe("/api/cart", () => {
       business_name: expect.any(String),
       orders_paused: false,
       orders_paused_until: null,
+      logo_url: null,
+      address: null,
+      city: null,
+      // The test accounts have no city and no pin.
+      distance_km: null,
+      pickup_schedule: null,
+      delivery_enabled: true,
     });
     expect(current.items.map((line: { name: string; quantity: string }) => [line.name, Number(line.quantity)])).toEqual([
       ["Piletina", 8],
@@ -241,7 +248,7 @@ describe("/api/cart", () => {
 
   it("counts the restaurant's pending orders", async () => {
     const product = await createProduct(store);
-    await restaurant.post("/api/orders").send({ pickup_at: futurePickup(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
+    await restaurant.post("/api/orders").send({ pickup_at: laterToday(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
     expect((await cart()).pending_orders).toBe(1);
   });
 });
@@ -258,7 +265,7 @@ describe("sending an order from the cart", () => {
     await setPrice(cheese, 9);
 
     const response = await restaurant.post("/api/orders").send({
-      pickup_at: futurePickup(),
+      pickup_at: laterToday(),
       accept_partial: true,
       items: [
         { product_id: chicken.id, quantity: 4, unit_price: 5 },
@@ -283,7 +290,7 @@ describe("sending an order from the cart", () => {
     await put(product, 5);
     await store.post(`/api/products/${product.id}/shop-sales`).send({ quantity: 1 });
     const response = await restaurant.post("/api/orders").send({
-      pickup_at: futurePickup(),
+      pickup_at: laterToday(),
       accept_partial: false,
       items: [{ product_id: product.id, quantity: 5, unit_price: 5 }],
     });

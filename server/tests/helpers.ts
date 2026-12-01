@@ -110,7 +110,10 @@ export const futureDate = (days = 30) => {
   return `${date.getFullYear()}-${month}-${day}`;
 };
 
-export const futurePickup = (days = 1) => `${futureDate(days)}T10:00:00.000Z`;
+// A pickup time the server accepts: today, later than now (a pickup is only for today; test stores
+// have no pickup hours, so any time today fits). Tests sending pickup orders fail in the day's
+// last minute.
+export const laterToday = () => `${futureDate(0)}T23:59`;
 
 export const productPayload = (overrides: Record<string, unknown> = {}) => ({
   name: "Test Product",
@@ -163,7 +166,7 @@ export const createDonation = async (donor: Agent, overrides: Record<string, unk
 
 // Sends a one-item order at the product's current price with partial fulfilment off (the
 // restaurant gets exactly what it asked for or nothing). Returns the item's id.
-export const orderOne = async (restaurant: Agent, productId: number, quantity: number, pickupAt = futurePickup()) => {
+export const orderOne = async (restaurant: Agent, productId: number, quantity: number, pickupAt = laterToday()) => {
   const price = await pool.query<{ discounted_price: string }>("SELECT discounted_price FROM products WHERE id = $1", [
     productId,
   ]);

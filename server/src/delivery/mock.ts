@@ -15,6 +15,7 @@ import {
   type CourierRating,
   type CreateDeliveryRequest,
   type Delivery,
+  type DeliveryMode,
   type DeliveryEvent,
   type DeliveryEventType,
   type DeliveryFailureCode,
@@ -47,6 +48,8 @@ const MOCK_RULES = {
   minutesPerKm: 3,
   handoverMinutes: 5,
   quoteValidMinutes: 10,
+  // A standard delivery booked now reaches the restaurant within this range.
+  standardMinutes: { min: 30, max: 40 },
 } as const;
 
 const COURIER_NAMES = [
@@ -158,8 +161,10 @@ export class MockProvider implements DeliveryProvider {
     return `${this.publicBaseUrl}/dev/tracking/${encodeURIComponent(deliveryId)}`;
   }
 
-  // Price and times for a route, or null outside the zone.
-  private estimate(request: QuoteRequest) {
+  // Price and times for a route, or null outside the zone. A quote and a STANDARD delivery
+  // arrive at now + the standard range's upper end, or later when the route needs it; a SCHEDULED
+  // one at deliver_at (or later when the route needs it), with the courier at the store in time.
+  private estimate(request: QuoteRequest, mode: DeliveryMode = "STANDARD", deliverAt?: Date) {
     assertLocation(request.pickup, "pickup");
     assertLocation(request.dropoff, "dropoff");
     const readyAt = requireDateTime(request.ready_at, "ready time");
@@ -169,10 +174,12 @@ export class MockProvider implements DeliveryProvider {
     if (km > MOCK_RULES.maxKm) return null;
     const rawCents = MOCK_RULES.baseCents + MOCK_RULES.centsPerKm * km;
     const priceCents = Math.round(rawCents / MOCK_RULES.roundToCents) * MOCK_RULES.roundToCents;
-    const start = Math.max(readyAt.getTime(), this.now().getTime());
-    const pickupAt = new Date(start + MOCK_RULES.pickupDelayMinutes * MINUTE);
+    const now = this.now().getTime();
+    const earliestPickup = Math.max(readyAt.getTime(), now) + MOCK_RULES.pickupDelayMinutes * MINUTE;
     const travelMinutes = Math.round(km * MOCK_RULES.minutesPerKm) + MOCK_RULES.handoverMinutes;
-    const deliveryAt = new Date(pickupAt.getTime() + travelMinutes * MINUTE);
+    const target = mode === "SCHEDULED" && deliverAt ? deliverAt.getTime() : now + MOCK_RULES.standardMinutes.max * MINUTE;
+    const deliveryAt = new Date(Math.max(target, earliestPickup + travelMinutes * MINUTE));
+    const pickupAt = new Date(Math.max(earliestPickup, deliveryAt.getTime() - travelMinutes * MINUTE));
     return { priceCents, readyAt, pickupAt, deliveryAt, travelMinutes };
   }
 
@@ -187,6 +194,7 @@ export class MockProvider implements DeliveryProvider {
       currency: "BAM",
       estimated_pickup_at: estimate.pickupAt.toISOString(),
       estimated_delivery_at: estimate.deliveryAt.toISOString(),
+      standard_minutes: { ...MOCK_RULES.standardMinutes },
       expires_at: new Date(this.now().getTime() + MOCK_RULES.quoteValidMinutes * MINUTE).toISOString(),
     };
     this.quotes.set(quote.quote_id, { quote, priceCents: estimate.priceCents });
@@ -204,7 +212,17 @@ export class MockProvider implements DeliveryProvider {
     if (!Number.isSafeInteger(request.external_order_id) || typeof code !== "string" || code.trim() === "") {
       throw new DeliveryError(400, "INVALID_REQUEST", "The order reference is not valid.");
     }
-    const estimate = this.estimate(request);
+    if (request.mode !== "STANDARD" && request.mode !== "SCHEDULED") {
+      throw new DeliveryError(400, "INVALID_REQUEST", "The delivery mode is not valid.");
+    }
+    let deliverAt: Date | undefined;
+    if (request.mode === "SCHEDULED") {
+      deliverAt = requireDateTime(request.deliver_at, "delivery time");
+      if (deliverAt.getTime() < this.now().getTime()) {
+        throw new DeliveryError(400, "INVALID_REQUEST", "The delivery time has passed.");
+      }
+    }
+    const estimate = this.estimate(request, request.mode, deliverAt);
     if (estimate === null) {
       throw new DeliveryError(422, "OUT_OF_ZONE", "The address is outside the delivery zone.");
     }

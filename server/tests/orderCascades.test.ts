@@ -1,7 +1,7 @@
 import pool from "../src/config/db.js";
 import { expireProducts } from "../src/jobs/expireProducts.js";
 import { sendReminders } from "../src/jobs/notificationReminders.js";
-import { type Agent, cleanupUsers, createProduct, futurePickup, orderOf, registerAndLogin, orderOne, userId, acceptItem } from "./helpers.js";
+import { type Agent, cleanupUsers, createProduct, laterToday, orderOf, registerAndLogin, orderOne, userId, acceptItem } from "./helpers.js";
 
 // What happens to orders when something outside them changes: an expired or removed product, a
 // blocked user, an admin's cancel, the pickup reminder (docs/product.md).
@@ -28,7 +28,7 @@ const twoItemOrder = async (acceptPartial: boolean) => {
   const a = await createProduct(store, { name: "A", quantity: 10 });
   const b = await createProduct(store, { name: "B", quantity: 10 });
   const response = await restaurant.post("/api/orders").send({
-    pickup_at: futurePickup(),
+    pickup_at: laterToday(),
     accept_partial: acceptPartial,
     items: [
       { product_id: a.id, quantity: 2, unit_price: 5 },

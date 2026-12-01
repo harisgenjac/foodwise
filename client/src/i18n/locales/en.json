@@ -1956,8 +1956,6 @@
       }
     },
     "send": {
-      "submit": "Send order",
-      "acceptPartial": "I accept partial fulfilment: the store may accept a smaller quantity or only some items.",
       "sentTitle": "Order {{code}} was sent",
       "sentText": "Amount {{total}}. {{store}} will answer the order."
     },
@@ -2014,7 +2012,10 @@
         "BICYCLE": "Bicycle",
         "SCOOTER": "Scooter",
         "CAR": "Car"
-      }
+      },
+      "mode": "Delivery type",
+      "standard": "Standard delivery",
+      "scheduledAt": "Scheduled for {{time}}"
     },
     "autoReject": {
       "storeDeadline": "Rejected automatically at {{time}} unless you answer",
@@ -2109,7 +2110,7 @@
     "updated": "{{name}}: the quantity in the cart was changed.",
     "updateError": "The cart was not changed. Please try again.",
     "quantityRange": "Enter a quantity above zero, at most what is available.",
-    "notHeld": "Products in the cart are not reserved until you send the order.",
+    "notHeld": "Products are not reserved until you send the order.",
     "otherStore": {
       "title": "Empty the cart?",
       "message": "The cart has products from {{store}}. An order can only be from one store.",
@@ -2122,13 +2123,6 @@
       "action": "Browse offers"
     },
     "linesLabel": "Products in the cart",
-    "unavailable": "No longer available",
-    "reasons": {
-      "SOLD_OUT": "sold out",
-      "EXPIRED": "past its expiry date",
-      "REMOVED": "removed from the offer",
-      "STORE_UNAVAILABLE": "the store is not available right now"
-    },
     "removeUnavailable": "Remove unavailable",
     "remove": "Remove {{name}} from the cart",
     "emptyCart": "Empty the cart",
@@ -2136,43 +2130,34 @@
       "title": "Empty the cart?",
       "message": "Every product will be removed from the cart."
     },
-    "quantityLabel": "Quantity: {{name}}",
-    "lessStock": "Only {{amount}} left.",
-    "reduceTo": "Reduce to {{amount}}",
-    "priceLowered": "Price lowered",
-    "priceRaised": "The price went up to {{price}} (it was {{old}}). This product is not sent until you accept it.",
-    "acceptPrice": "Accept the new price",
-    "notSentLine": "The order was not sent because of this item.",
-    "addMore": "Add more products from this store",
     "checkout": {
-      "title": "Order",
-      "total": "Total",
-      "pickupUntil": "Pickup by {{date}} at the latest (the earliest expiry in the cart).",
       "pending": "You have {{pending}} of at most {{max}} orders waiting for the stores' answer.",
-      "nothingToSend": "No product in the cart can be ordered right now.",
-      "notSent": "The order was not sent. Fix the marked items or accept partial fulfilment.",
-      "sendError": "The order was not sent. Please try again."
+      "notSent": "The order was not sent because the cart changed meanwhile. Check the cart and send it again.",
+      "sendError": "The order was not sent. Please try again.",
+      "pickupUntil": "Pickup by {{date}} at the latest (the earliest expiry in the cart)."
     },
     "sent": {
-      "pickup": "Pickup: {{date}}",
+      "pickup": "Pickup today at {{time}}.",
       "leftInCart": "Products that were not sent stayed in the cart.",
       "backToCart": "Back to the cart",
       "toOffers": "Back to the offers",
       "viewOrder": "View the order",
-      "delivery": "Arrival at the restaurant: {{time}}. Estimated delivery price: {{fee}}; the final one comes when the store accepts the order."
+      "delivery": "Standard delivery, arriving at the restaurant around {{time}}. Estimated delivery price: {{fee}}; the final one comes when the store accepts the order.",
+      "deliveryScheduled": "Delivery scheduled for today at {{time}}. Estimated delivery price: {{fee}}; the final one comes when the store accepts the order."
     },
     "method": {
       "label": "How you get it",
-      "pickup": "Pickup at the store",
-      "delivery": "Delivery"
+      "pickup": "Pickup",
+      "delivery": "Delivery",
+      "pickupSub": "at the store",
+      "pickupNone": "No times left today",
+      "deliveryPrice": "+ {{price}}",
+      "deliveryChecking": "Checking…",
+      "deliveryUnavailable": "Not possible now"
     },
     "delivery": {
       "checking": "Checking delivery…",
       "error": "We cannot check delivery right now. Try again.",
-      "arrives": "Arrival at the restaurant: {{time}}",
-      "price": "Delivery (estimate)",
-      "cash": "You pay the courier in cash",
-      "estimateHint": "The delivery service sets the final price and time when the store accepts the order.",
       "reasons": {
         "STORE_NO_DELIVERY": "This store does not offer delivery. You can pick the order up at the store.",
         "STORE_PAUSED": "This store is not taking orders right now.",
@@ -2181,6 +2166,65 @@
         "RESTAURANT_NO_LOCATION": "Set your restaurant's location on the map to get deliveries.",
         "OUT_OF_ZONE": "Your address is outside this store's delivery zone.",
         "UNAVAILABLE": "Delivery is not available right now. Try later or choose pickup."
+      },
+      "modeLabel": "Delivery time",
+      "standard": "Standard",
+      "standardSub": "Arrives in about {{min}}–{{max}} min",
+      "standardSubNoRange": "As soon as possible",
+      "scheduled": "Schedule",
+      "scheduledSub": "Choose a time today",
+      "scheduledNone": "No times left today",
+      "slotsLabel": "Delivery time today",
+      "until": "· until {{time}}",
+      "address": "Delivery to the restaurant's address: {{address}} · {{price}}, paid to the courier in cash."
+    },
+    "steps": {
+      "method": "Pickup or delivery",
+      "items": "Products",
+      "summary": "Summary"
+    },
+    "pickup": {
+      "label": "Pickup time today",
+      "hours": "· store {{open}}–{{close}}",
+      "noneLeft": "There are no pickup times left today at this store.",
+      "closedToday": "The store has no pickup hours today."
+    },
+    "store": {
+      "distance": "{{km}} km"
+    },
+    "item": {
+      "expires": "Expires: {{when}}",
+      "fullPrice": "Full price",
+      "unavailable": "No longer available. Remove it from the cart."
+    },
+    "quantityReduced": "{{name}}: quantity lowered to {{amount}}, that is all that is available.",
+    "priceChanged": "{{name}}: new price {{price}}",
+    "summary": {
+      "items_one": "{{count}} product",
+      "items_other": "{{count}} products",
+      "delivery": "Delivery",
+      "saving": "You save"
+    },
+    "partial": {
+      "title": "I accept partial fulfilment",
+      "text": "The store may accept a smaller quantity or only some items."
+    },
+    "bar": {
+      "pickupAt": "Pickup · today at {{time}}",
+      "pickupChoose": "Pickup · choose a time",
+      "standard": "Delivery · standard, {{min}}–{{max}} min",
+      "standardNoRange": "Delivery · standard",
+      "scheduledAt": "Delivery · scheduled for today at {{time}}",
+      "deliveryChoose": "Delivery · choose a time",
+      "saving": "you save {{amount}}",
+      "send": "Send order",
+      "reasons": {
+        "paused": "The store is not taking orders right now.",
+        "unavailableItems": "Remove the products that are no longer available.",
+        "noPickupToday": "There are no pickup times left today.",
+        "pickupTime": "Choose a pickup time.",
+        "deliveryUnavailable": "Delivery is not possible right now.",
+        "deliveryTime": "Choose a delivery time."
       }
     }
   },

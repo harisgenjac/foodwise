@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, runId, storageState } from "../support/accounts.js";
 import { apiAs, createProduct } from "../support/api.js";
-import { emptyCart, open, searchMarketplace, settleOverlays, toast } from "../support/ui.js";
+import { cartQuantity, emptyCart, open, searchMarketplace, settleOverlays, toast } from "../support/ui.js";
 
 // The restaurant's product page (docs/product.md): the hero adds the chosen amount to the cart at
 // once, the details open on demand, the store's other offers add with their own +, and the cart
@@ -83,8 +83,7 @@ test.describe("product page", () => {
     await settleOverlays(restaurant);
     await bar.getByRole("link", { name: "Idi na korpu" }).click();
     await expect(restaurant).toHaveURL(/\/cart$/);
-    const line = restaurant.getByTestId("cart-line").filter({ hasText: name });
-    await expect(line.getByLabel(`Količina: ${name}`)).toHaveValue("3");
+    await expect(cartQuantity(restaurant, name)).toHaveValue("3");
     await expect(restaurant.getByTestId("cart-line").filter({ hasText: otherName })).toBeVisible();
   });
 

@@ -13,7 +13,7 @@ import type { EmailMessage, EmailTransport } from "../src/email/transports.js";
 import {
   cleanupUsers,
   createProduct,
-  futurePickup,
+  laterToday,
   insertUser,
   registerAndLogin,
   orderOf,
@@ -93,7 +93,6 @@ describe("queueing", () => {
     const { orderId } = await orderChicken();
     const rows = await queueRows();
     expect(rows).toHaveLength(1);
-    const pickupDay = futurePickup().slice(0, 10);
     expect(rows[0]).toMatchObject({
       user_id: await userId(STORE),
       recipient: STORE,
@@ -111,7 +110,7 @@ describe("queueing", () => {
         creditRequestId: null,
         restaurantName: "Test Business",
         storeName: "Test Business",
-        pickupAt: `${pickupDay}T10:00`,
+        pickupAt: laterToday(),
         orderLines: [
           {
             product: "Piletina",

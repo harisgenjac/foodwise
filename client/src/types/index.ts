@@ -149,7 +149,12 @@ export interface CartDelivery {
   price?: string;
   estimated_pickup_at?: string;
   estimated_delivery_at?: string;
+  // A standard delivery's range in minutes, from the provider ("Stiže za oko 30–40 min").
+  standard_minutes?: { min: number; max: number };
 }
+
+// A delivery order's mode: as soon as possible, or scheduled for a time today (delivery_time).
+export type DeliveryMode = "STANDARD" | "SCHEDULED";
 
 // An order as the lists return it (GET /orders/mine, /orders/store, /orders/pickups).
 export interface Order {
@@ -165,6 +170,9 @@ export interface Order {
   delivery_address?: string | null;
   delivery_fee_estimate?: string | null;
   delivery_estimated_at?: string | null;
+  // A delivery order's mode, and a scheduled one's time (an ISO instant); null for pickup.
+  delivery_mode?: DeliveryMode | null;
+  delivery_time?: string | null;
   // A delivery order once accepted: when the store said it will be ready, and the delivery the
   // acceptance created (null before, and for pickup).
   ready_at?: string | null;
@@ -1123,8 +1131,22 @@ export interface ReportRequest {
   expires_at: string | null;
 }
 
+// The cart's store: the logo (a branch without one: its company's), address, the distance from the
+// restaurant (km, null when unknown), the weekly pickup hours (pickup and scheduled delivery times)
+// and whether it offers delivery.
+export interface CartStore extends StorePause {
+  id: number;
+  business_name: string | null;
+  logo_url: string | null;
+  address: string | null;
+  city: string | null;
+  distance_km: number | null;
+  pickup_schedule: Schedule | null;
+  delivery_enabled: boolean;
+}
+
 export interface Cart {
-  store: ({ id: number; business_name: string | null } & StorePause) | null;
+  store: CartStore | null;
   items: CartLine[];
   // What would be sent now (available lines without a higher price, at most the free quantity).
   totals: { lines: number; total: string };
