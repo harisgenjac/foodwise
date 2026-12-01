@@ -67,7 +67,7 @@ function RequestReportDialog({ report, onClose, onRequested }: RequestReportDial
           type="button"
           onClick={onClose}
           aria-label={t("reports.dialog.close")}
-          className={`${GHOST_BUTTON} w-11 px-0 text-neutral-900`}
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-900 transition-colors hover:bg-brand-50 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>

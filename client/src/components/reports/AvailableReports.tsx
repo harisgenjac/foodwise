@@ -38,7 +38,7 @@ function AvailableReports({ reports, onRequest }: AvailableReportsProps) {
       </div>
       <div className={REPORT_CARD}>
         <div role="table" aria-labelledby="available-reports-title">
-          <div role="row" className={`sr-only md:not-sr-only ${GRID} border-b border-[#EEEDEB] px-6 py-3 ${HEADER_ROW}`}>
+          <div role="row" className={`max-md:sr-only ${GRID} border-b border-[#EEEDEB] px-6 py-3 ${HEADER_ROW}`}>
             <span role="columnheader">{t("reports.available.name")}</span>
             <span role="columnheader" className="text-center">
               {t("reports.available.format")}

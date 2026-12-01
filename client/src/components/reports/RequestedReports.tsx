@@ -148,7 +148,7 @@ function RequestedReports({ requests, error, titleOf, busyId, onDownload, onRetr
       ) : (
         <div className={REPORT_CARD}>
           <div role="table" aria-labelledby="requested-reports-title">
-            <div role="row" className={`sr-only lg:not-sr-only lg:grid ${GRID} border-b border-[#EEEDEB] px-6 py-3 ${HEADER_ROW}`}>
+            <div role="row" className={`max-lg:sr-only lg:grid ${GRID} border-b border-[#EEEDEB] px-6 py-3 ${HEADER_ROW}`}>
               <span role="columnheader">{t("reports.requested.name")}</span>
               <span role="columnheader">{t("reports.requested.period")}</span>
               <span role="columnheader">{t("reports.requested.requestedAt")}</span>
