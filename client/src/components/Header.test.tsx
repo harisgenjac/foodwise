@@ -32,6 +32,26 @@ const logOut = async () => {
   await userEvent.click(screen.getByRole("button", { name: t("header.logout") }));
 };
 
+describe("Header language", () => {
+  it("has no language switcher: the language is changed at the bottom of the sidebar", async () => {
+    renderHeader();
+    expect(await screen.findByRole("button", { name: /Amir Hodžić/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /BS|EN/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Bosanski" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the phone menu button usable while the account setup is unfinished", async () => {
+    renderWithProviders(
+      <NotificationsProvider enabled={false}>
+        <Header isSidebarOpen onToggleSidebar={() => {}} locked />
+      </NotificationsProvider>,
+      { route: "/my-profile", path: "/my-profile", user },
+    );
+    expect(await screen.findByRole("button", { name: t("header.openMenu") })).toBeEnabled();
+    expect(screen.getByRole("button", { name: t("header.collapseSidebar") })).toBeDisabled();
+  });
+});
+
 describe("Header logout", () => {
   it("goes to the login page without a toast", async () => {
     apiMock.post.mockResolvedValue({ data: { message: "Logged out." } });

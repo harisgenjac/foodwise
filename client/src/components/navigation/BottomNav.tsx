@@ -8,7 +8,8 @@ interface BottomNavProps {
   // "More" opens the drawer with every link.
   onOpenMore: () => void;
   isMoreOpen: boolean;
-  // The account setup is unfinished: dimmed and unusable, like the sidebar.
+  // The account setup is unfinished: the page items are dimmed and unusable, like the sidebar's
+  // links; "More" still opens the drawer (for My profile and the language at its bottom).
   locked?: boolean;
 }
 
@@ -21,15 +22,16 @@ function BottomNav({ role, onOpenMore, isMoreOpen, locked = false }: BottomNavPr
   return (
     <nav
       aria-label={t("bottomNav.label")}
-      aria-disabled={locked}
-      inert={locked}
-      className={`fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden ${
-        locked ? "pointer-events-none select-none opacity-50" : ""
-      }`}
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="flex">
         {BOTTOM_NAV_ITEMS[role].map(({ to, labelKey, icon: Icon }) => (
-          <li key={to} className="flex flex-1">
+          <li
+            key={to}
+            aria-disabled={locked || undefined}
+            inert={locked}
+            className={`flex flex-1 ${locked ? "pointer-events-none select-none opacity-50" : ""}`}
+          >
             <NavLink
               to={to}
               end={to === "/dashboard"}

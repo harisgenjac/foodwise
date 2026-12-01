@@ -1,26 +1,13 @@
-// components/LanguageSwitcher.tsx
 import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { LANGUAGES, useLanguage, type Language } from "../i18n/languages.js";
 
-interface Language {
-  code: string;
-  label: string;
-  flag: string;
-}
-
-const LANGUAGES: Language[] = [
-  { code: "bs", label: "Bosanski", flag: "https://flagcdn.com/24x18/ba.png" },
-  { code: "en", label: "English", flag: "https://flagcdn.com/24x18/gb.png" },
-];
-
+// The language dropdown of the pages outside the app's layout (login, forgot and set password, the
+// 404 page); inside the layout the sidebar's toggle (LanguageToggle) takes its place.
 function LanguageSwitcher() {
-  const { i18n } = useTranslation();
+  const { current: currentLanguage, change } = useLanguage();
   const [isLangOpen, setIsLangOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-
-  const currentLanguage =
-    LANGUAGES.find((lang) => lang.code === i18n.language) || LANGUAGES[0];
 
   // Like the header's other dropdowns: an outside tap or Escape closes it.
   useEffect(() => {
@@ -41,8 +28,8 @@ function LanguageSwitcher() {
     };
   }, [isLangOpen]);
 
-  const handleLanguageChange = (code: string) => {
-    i18n.changeLanguage(code);
+  const handleLanguageChange = (code: Language["code"]) => {
+    change(code);
     setIsLangOpen(false);
   };
 
@@ -66,7 +53,7 @@ function LanguageSwitcher() {
               key={lang.code}
               onClick={() => handleLanguageChange(lang.code)}
               className={`w-full flex min-h-11 items-center gap-2 px-4 py-2 text-left hover:bg-neutral-100 md:min-h-0 ${
-                lang.code === i18n.language ? "bg-brand-50 text-brand-800" : ""
+                lang.code === currentLanguage.code ? "bg-brand-50 text-brand-800" : ""
               }`}
             >
               <img src={lang.flag} alt={lang.label} className="w-5 h-4 object-cover rounded-sm" />
