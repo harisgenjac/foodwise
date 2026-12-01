@@ -1,20 +1,24 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { storageState, type SeededRole } from "../support/accounts.js";
-import { apiAs, myId } from "../support/api.js";
+import { runId, storageState, type SeededRole } from "../support/accounts.js";
+import { apiAs, createProduct, myId } from "../support/api.js";
 import { open } from "../support/ui.js";
 
 const STORE_PAGE = "/stores/:store";
+const PRODUCT_PAGE = "/products/:product";
 
 // WCAG AA colour contrast (axe's color-contrast rule: 4.5:1 for text, 3:1 for large text) on the
 // main page of each role, on desktop. The page is checked once its data has loaded.
-// `tab`: a tab to open first (by its name).
-const PAGES: { role: SeededRole; url: string; name: string; tab?: string }[] = [
+// `tab`: a tab to open first (by its name). `toggles`: buttons that open more of the page, each
+// opened in turn and checked again.
+const PAGES: { role: SeededRole; url: string; name: string; tab?: string; toggles?: string[] }[] = [
   { role: "restaurant", url: "/dashboard", name: "restaurant home" },
   { role: "restaurant", url: "/search", name: "search" },
   { role: "restaurant", url: "/stores", name: "store list" },
   // The seeded store's page (STORE_PAGE is replaced by its id).
   { role: "restaurant", url: STORE_PAGE, name: "store page" },
+  // A new product of the seeded store (PRODUCT_PAGE is replaced by its id): the dark hero and both panels.
+  { role: "restaurant", url: PRODUCT_PAGE, name: "product", toggles: ["Detalji proizvoda", "O prodavnici"] },
   { role: "restaurant", url: "/my-orders", name: "my orders (Active)" },
   { role: "restaurant", url: "/my-orders", name: "my orders (History)", tab: "Historija" },
   { role: "store", url: "/dashboard", name: "store home" },
@@ -36,7 +40,7 @@ const checkContrast = async (page: Page) => {
   return { passes: results.passes.flatMap((rule) => rule.nodes).length, incomplete: results.incomplete.flatMap((rule) => rule.nodes).length };
 };
 
-for (const { role, url, name, tab } of PAGES) {
+for (const { role, url, name, tab, toggles = [] } of PAGES) {
   test.describe(() => {
     test.use({ storageState: storageState(role) });
     test.skip(({ isMobile }) => isMobile, "Checked on desktop");
@@ -46,6 +50,11 @@ for (const { role, url, name, tab } of PAGES) {
         const storeApi = await apiAs("store");
         await open(page, `/stores/${await myId(storeApi)}`);
         await storeApi.dispose();
+      } else if (url === PRODUCT_PAGE) {
+        const storeApi = await apiAs("store");
+        const product = await createProduct(storeApi, { name: `E2E Kontrast ${runId()}` });
+        await storeApi.dispose();
+        await open(page, `/products/${product.id}`);
       } else {
         await open(page, url);
       }
@@ -56,6 +65,12 @@ for (const { role, url, name, tab } of PAGES) {
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       const counts = await checkContrast(page);
       testInfo.annotations.push({ type: "axe color-contrast", description: `${counts.passes} passed, ${counts.incomplete} to review` });
+      for (const toggle of toggles) {
+        const button = page.getByRole("button", { name: toggle });
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "true");
+        await checkContrast(page);
+      }
     });
   });
 }

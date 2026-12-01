@@ -265,7 +265,8 @@ describe("Users routes", () => {
         opening_schedule: null,
         open_now: null,
       });
-      expect(response.body.store.email).toBeUndefined();
+      // The contact under the phone on the restaurant's product page.
+      expect(response.body.store.email).toBe(STORE);
       expect(response.body.products).toBeUndefined();
       expect(response.body.myOrders).toBeUndefined();
 

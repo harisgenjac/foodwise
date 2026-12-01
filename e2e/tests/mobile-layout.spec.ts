@@ -230,15 +230,19 @@ test.describe("dialogs on a short phone (667 px)", () => {
     test.use({ storageState: storageState("restaurant") });
 
     test("the add-to-cart dialog shows its buttons, and Back closes it on the same page", async ({ page }) => {
-      await open(page, `/products/${productId}`);
-      await page.getByRole("button", { name: "Dodaj u korpu" }).click();
+      // The home page's + opens it (the product page adds the amount from its hero instead).
+      await open(page, "/dashboard");
+      const offer = page.getByTestId("home-offer").first();
+      await offer.scrollIntoViewIfNeeded();
+      const name = (await offer.getByRole("heading", { level: 4 }).textContent())!;
+      await offer.getByRole("button", { name: `Dodaj u korpu: ${name}` }).click();
       const dialog = page.getByRole("dialog", { name: "Dodaj u korpu" });
       await expectButtonsOnScreen(page, dialog, ["Otkaži", "Dodaj u korpu"]);
 
       // The Android back button: the dialog closes and the page stays.
       await page.goBack();
       await expect(dialog).toBeHidden();
-      await expect(page).toHaveURL(new RegExp(`/products/${productId}$`));
+      await expect(page).toHaveURL(/\/dashboard$/);
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe("hidden");
     });
   });

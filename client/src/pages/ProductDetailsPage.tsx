@@ -1,16 +1,12 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import axios from "axios";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowRight,
   CalendarClock,
-  ShoppingCart,
   Clock,
   HandHeart,
   Hourglass,
-  Info,
   MapPin,
   Package,
   PackagePlus,
@@ -29,7 +25,6 @@ import type { BreadcrumbItem } from "../components/Breadcrumbs.js";
 import EmptyState from "../components/product/EmptyState.js";
 import ConfirmModal from "../components/common/ConfirmModal.js";
 import DetailItem from "../components/product/DetailItem.js";
-import AddToCartModal from "../components/cart/AddToCartModal.js";
 import DonateProductModal from "../components/donation/DonateProductModal.js";
 import SoldInShopModal from "../components/product/SoldInShopModal.js";
 import ShopSalesCard from "../components/product/ShopSalesCard.js";
@@ -38,8 +33,13 @@ import { hoursText } from "../utils/schedule.js";
 import { PRODUCT_STATUS_STYLES } from "../utils/productStatus.js";
 import { getDaysUntilExpiry } from "../utils/expiry.js";
 import ChainLabel from "../components/store/ChainLabel.js";
+import RestaurantProductView from "../components/productPage/RestaurantProductView.js";
 import type { Product } from "../types/index.js";
 
+// The product page (/products/:id). A restaurant gets its own view (RestaurantProductView,
+// design/product-details/: the hero with the amount and "Dodaj u korpu", the details toggles, the
+// store's other offers and the cart bar); a store keeps this page: the owner with its actions (Edit,
+// move to donations, sold in shop, delete) and the shop sales, another store read-only.
 function ProductDetailsPage() {
   const { user } = useAuth();
   const { id } = useParams();
@@ -47,7 +47,6 @@ function ProductDetailsPage() {
   const location = useLocation();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
-  const [ordering, setOrdering] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [donating, setDonating] = useState(false);
@@ -98,9 +97,13 @@ function ProductDetailsPage() {
   }, [id]);
 
   const isStore = user?.role === "STORE";
+  const isRestaurant = user?.role === "RESTAURANT";
+  const page = isRestaurant
+    ? "mx-auto flex max-w-[1100px] flex-col gap-6 pb-10 font-jakarta text-neutral-900"
+    : "max-w-5xl mx-auto space-y-6 pb-10";
   // A restaurant that opened the product from a store profile sees it under that store (link state from StoreDetailsPage).
   const fromStore =
-    user?.role === "RESTAURANT" && (location.state as { fromStore?: boolean } | null)?.fromStore === true;
+    isRestaurant && (location.state as { fromStore?: boolean } | null)?.fromStore === true;
   const section: BreadcrumbItem = isStore
     ? { label: t("sidebar.myProducts"), to: "/my-products" }
     : fromStore
@@ -109,7 +112,7 @@ function ProductDetailsPage() {
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto pb-10">
+      <div className={page}>
         <Breadcrumbs items={[section, { label: <BreadcrumbPlaceholder /> }]} />
         <LoadingSpinner />
       </div>
@@ -118,7 +121,7 @@ function ProductDetailsPage() {
 
   if (!product) {
     return (
-      <div className="max-w-5xl mx-auto space-y-6 pb-10">
+      <div className={page}>
         <Breadcrumbs items={[section]} />
         <EmptyState
           icon={SearchX}
@@ -158,14 +161,21 @@ function ProductDetailsPage() {
         ? t("product.expiresTomorrow")
         : t("product.expiresInDays", { count: daysUntilExpiry });
   const isUrgent = daysUntilExpiry <= 3;
-  const canOrder =
-    user?.role === "RESTAURANT" && product.status === "Available" && available > 0;
   // The server refuses to delete Sold, Expired or Removed products.
   const canDelete = product.status === "Available";
   const breadcrumbs: BreadcrumbItem[] =
     fromStore && product.business_name
       ? [section, { label: product.business_name, to: `/stores/${product.store_id}` }, { label: product.name }]
       : [section, { label: product.name }];
+
+  if (isRestaurant) {
+    return (
+      <div className={page}>
+        <Breadcrumbs items={breadcrumbs} />
+        <RestaurantProductView product={product} />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-10">
@@ -326,22 +336,6 @@ function ProductDetailsPage() {
             </div>
           )}
 
-          {user?.role === "RESTAURANT" &&
-            (canOrder ? (
-              <button
-                type="button"
-                onClick={() => setOrdering(true)}
-                className="mt-auto inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {t("cart.add")}
-              </button>
-            ) : (
-              <p className="mt-auto flex items-center gap-2 rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
-                <Info className="h-4 w-4 shrink-0 text-neutral-500" />
-                {t("myProducts.notAvailable")}
-              </p>
-            ))}
         </div>
       </section>
 
@@ -383,15 +377,6 @@ function ProductDetailsPage() {
               )}
             </div>
 
-            {user?.role === "RESTAURANT" && (
-              <Link
-                to={`/stores/${product.store_id}`}
-                className="group inline-flex w-fit shrink-0 items-center gap-1.5 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-900 hover:text-white"
-              >
-                {t("orders.viewStore")}
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            )}
           </div>
         </section>
       )}
@@ -430,12 +415,6 @@ function ProductDetailsPage() {
         />
       )}
 
-      {ordering && (
-        <AddToCartModal
-          product={product}
-          onClose={() => setOrdering(false)}
-        />
-      )}
     </div>
   );
 }
