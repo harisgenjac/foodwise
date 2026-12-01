@@ -147,8 +147,11 @@ test.describe("store", () => {
     expect(new Set(tops).size, "Pickups tabs on one row").toBe(1);
     await expectTapTargets(page.getByRole("tablist"), "/pickups tabs");
 
+    // The report presets are in the request dialog, with its other buttons.
     await open(page, "/reports");
-    await expectTapTargets(page.locator("button[aria-pressed]"), "/reports presets");
+    await page.getByRole("button", { name: /^Zatraži: / }).first().click();
+    await expectTapTargets(page.getByRole("dialog").getByRole("button"), "/reports dialog buttons");
+    await page.keyboard.press("Escape");
     await open(page, "/credits");
     await expectTapTargets(page.getByRole("tablist"), "/credits tabs");
     await open(page, "/add-product");

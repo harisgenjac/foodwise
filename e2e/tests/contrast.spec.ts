@@ -26,6 +26,8 @@ const PAGES: { role: SeededRole; url: string; name: string; tab?: string; toggle
   { role: "restaurant", url: "/my-profile", name: "restaurant profile" },
   { role: "store", url: "/my-products", name: "store products" },
   { role: "store", url: "/orders", name: "store orders" },
+  { role: "restaurant", url: "/reports", name: "restaurant reports" },
+  { role: "store", url: "/reports", name: "store reports" },
   { role: "admin", url: "/admin", name: "admin overview" },
 ];
 
