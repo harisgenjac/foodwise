@@ -64,6 +64,12 @@ describe("getNotificationLink", () => {
     expect(link({ type: "CREDIT_REQUEST_EXPIRED", credit_request_type: "TOPUP" })).toBe("/my-profile#topup");
     expect(link({ type: "CREDIT_RENEWAL_SKIPPED", credit_request_id: null })).toBe("/my-profile#subscription");
   });
+
+  it("sends a ready report to the Reports page with its own text", () => {
+    const notification = makeNotification({ type: "REPORT_READY", product_id: null, message: "Your report is ready." });
+    expect(getNotificationLink(notification, "RESTAURANT")).toBe("/reports");
+    expect(getNotificationText(notification, t)).toBe(t("notifications.types.REPORT_READY"));
+  });
 });
 
 describe("getNotificationText", () => {

@@ -1103,6 +1103,26 @@ export interface CartLine {
   flags: CartFlags;
 }
 
+// A requested report (GET /reports/requests): QUEUED and RUNNING are still being generated.
+export type ReportRequestStatus = "QUEUED" | "RUNNING" | "READY" | "FAILED" | "EXPIRED";
+
+export interface ReportRequest {
+  id: number;
+  type: "sales" | "impact";
+  from: string;
+  to: string;
+  language: "bs" | "en";
+  status: ReportRequestStatus;
+  progress: number;
+  estimated_seconds: number | null;
+  row_count: number | null;
+  // The download name, e.g. kupovine-2026-11-01-2026-11-30.csv.
+  file_name: string;
+  requested_at: string;
+  finished_at: string | null;
+  expires_at: string | null;
+}
+
 export interface Cart {
   store: ({ id: number; business_name: string | null } & StorePause) | null;
   items: CartLine[];

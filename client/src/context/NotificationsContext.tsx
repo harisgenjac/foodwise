@@ -52,7 +52,8 @@ export type NotificationType =
   | "BRANCH_CREDIT_REQUEST_EXPIRED"
   | "CREDIT_TOPUP_COMPANY_APPROVED"
   | "CREDIT_TOPUP_COMPANY_REJECTED"
-  | "PASSWORD_CHANGED";
+  | "PASSWORD_CHANGED"
+  | "REPORT_READY";
 
 export interface Notification {
   id: number;

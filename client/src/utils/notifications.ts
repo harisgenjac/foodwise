@@ -5,6 +5,7 @@ import {
   CalendarX,
   CircleCheck,
   CircleX,
+  FileChartColumn,
   Coins,
   Megaphone,
   Clock,
@@ -69,6 +70,7 @@ export const NOTIFICATION_META: Record<NotificationType, { icon: LucideIcon; sty
   CREDIT_TOPUP_COMPANY_APPROVED: { icon: Coins, style: "bg-info-50 text-info-700" },
   CREDIT_TOPUP_COMPANY_REJECTED: { icon: Coins, style: "bg-danger-50 text-danger-700" },
   PASSWORD_CHANGED: { icon: KeyRound, style: "bg-info-50 text-info-700" },
+  REPORT_READY: { icon: FileChartColumn, style: "bg-success-100 text-success-800" },
 };
 
 // notifications.credits.<key> per credit notification type and request type.
@@ -101,6 +103,7 @@ export const getNotificationLink = (notification: Notification, role: User["role
   // about one of its branches open the branch page.
   if (notification.type === "BRANCH_TOPUP_REQUESTED") return "/company/credits";
   if (notification.type === "PASSWORD_CHANGED") return "/my-profile";
+  if (notification.type === "REPORT_READY") return "/reports";
   if (role === "COMPANY" && notification.branch_id) return `/company/branches/${notification.branch_id}`;
   // The admin answers problem reports on its own page.
   if (notification.type === "ORDER_PROBLEM_REPORTED") return "/admin/problems";
@@ -141,6 +144,7 @@ export const getNotificationText = (notification: Notification, t: TFunction, la
   // No request was created, so there is nothing to join: the type says it all.
   if (notification.type === "CREDIT_RENEWAL_SKIPPED") return t("notifications.types.CREDIT_RENEWAL_SKIPPED");
   if (notification.type === "PASSWORD_CHANGED") return t("notifications.types.PASSWORD_CHANGED");
+  if (notification.type === "REPORT_READY") return t("notifications.types.REPORT_READY");
   // An order's text names it by its code and the other party; without the joined order (deleted)
   // the English message is shown. A delivery's details are the provider's code, not for people.
   const isDelivery = notification.type?.startsWith("DELIVERY_") ?? false;

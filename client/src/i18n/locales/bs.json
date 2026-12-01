@@ -322,7 +322,8 @@
       "ORDER_CANCELLED_DELIVERY_FAILED": "{{restaurant}} je otkazao narudžbu {{code}} nakon neuspjele dostave.",
       "ORDER_PROBLEM_REPORTED": "{{restaurant}} je prijavio problem s narudžbom {{code}}.",
       "ORDER_PROBLEM_REPLIED": "Administrator je odgovorio na vašu prijavu problema za narudžbu {{code}}.",
-      "ORDER_PROBLEM_RESOLVED": "Vaša prijava problema za narudžbu {{code}} je riješena."
+      "ORDER_PROBLEM_RESOLVED": "Vaša prijava problema za narudžbu {{code}} je riješena.",
+      "REPORT_READY": "Izvještaj je spreman."
     },
     "reason": "Razlog: {{reason}}",
     "credits": {
@@ -684,7 +685,7 @@
   },
   "reports": {
     "title": "Izvještaji",
-    "subtitle": "Preuzmite izvještaje za odabrani period kao CSV fajl za Excel.",
+    "subtitle": "Zatražite izvještaj za period. Kad bude spreman, preuzmite ga kao CSV za Excel.",
     "periodTitle": "Period",
     "periodDescription": "Izvještaji obuhvataju preuzete narudžbe, najviše godinu dana odjednom.",
     "presets": {
@@ -698,19 +699,9 @@
     "to": "Do",
     "download": "Preuzmi",
     "downloading": "Preuzimam...",
-    "invalidPeriod": "Datum \"od\" mora biti prije datuma \"do\".",
+    "invalidPeriod": "Datum \"do\" ne smije biti prije datuma \"od\", a period može biti najviše godinu dana.",
     "downloadError": "Izvještaj nije moguće preuzeti.",
     "note": "Uskoro još izvještaja. Trebate određeni izvještaj? Javite nam.",
-    "fileNames": {
-      "sales": {
-        "store": "prodaja",
-        "restaurant": "kupovine"
-      },
-      "impact": {
-        "store": "uticaj",
-        "restaurant": "uticaj"
-      }
-    },
     "items": {
       "sales": {
         "store": {
@@ -742,6 +733,57 @@
       "columns": "Kolone",
       "format": "Format",
       "action": "Preuzimanje"
+    },
+    "moreReports": "Trebate neki drugi izvještaj?",
+    "contactUs": "Javite nam",
+    "available": {
+      "title": "Dostupni izvještaji",
+      "name": "Naziv",
+      "format": "Format",
+      "request": "Zahtjev",
+      "requestButton": "Zatraži",
+      "requestLabel": "Zatraži: {{report}}",
+      "info": "Opis: {{report}}",
+      "columns": "Kolone"
+    },
+    "requested": {
+      "title": "Zatraženi izvještaji",
+      "hint": "Zadnjih 25 · fajlovi su dostupni 7 dana",
+      "name": "Naziv",
+      "period": "Period",
+      "requestedAt": "Zatraženo",
+      "status": "Status",
+      "remaining": "Preostalo",
+      "download": "Preuzimanje",
+      "statuses": {
+        "READY": "Spremno",
+        "FAILED": "Greška",
+        "EXPIRED": "Istekao"
+      },
+      "progressLabel": "Napredak: {{report}}",
+      "today": "Danas {{time}}",
+      "secondsLeft_one": "~ {{count}} s",
+      "secondsLeft_few": "~ {{count}} s",
+      "secondsLeft_other": "~ {{count}} s",
+      "minutesLeft_one": "~ {{count}} min",
+      "minutesLeft_few": "~ {{count}} min",
+      "minutesLeft_other": "~ {{count}} min",
+      "noTimeLeft": "Nema procjene",
+      "downloadButton": "Preuzmi",
+      "downloadLabel": "Preuzmi: {{report}}, {{period}}",
+      "retry": "Ponovi",
+      "retryLabel": "Ponovi: {{report}}, {{period}}",
+      "empty": "Još niste zatražili nijedan izvještaj."
+    },
+    "dialog": {
+      "title": "Zatraži izvještaj",
+      "close": "Zatvori",
+      "period": "Period",
+      "summary": "{{period}} · samo preuzete narudžbe, najviše godinu dana.",
+      "rules": "Samo preuzete narudžbe, najviše godinu dana.",
+      "cancel": "Odustani",
+      "submit": "Zatraži izvještaj",
+      "error": "Izvještaj nije moguće zatražiti."
     }
   },
   "donations": {
@@ -2804,7 +2846,20 @@
       "cashPaid": "Kuriru plaćeno {{cash}} gotovinom."
     },
     "history": {
-      "monthsShort": ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"],
+      "monthsShort": [
+        "JAN",
+        "FEB",
+        "MAR",
+        "APR",
+        "MAJ",
+        "JUN",
+        "JUL",
+        "AUG",
+        "SEP",
+        "OKT",
+        "NOV",
+        "DEC"
+      ],
       "table": "Historija narudžbi",
       "order": "Narudžba",
       "store": "Prodavnica",

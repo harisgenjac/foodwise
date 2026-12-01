@@ -85,6 +85,7 @@ describe("server texts", () => {
     /^A problem was reported with order 7.$/,
     /^Your problem report for order 7 (was resolved|got a reply).$/,
     /^Your password was changed with a password reset link.$/,
+    /^Your report is ready.$/,
     /\(KM\)$/,
     /^Food saved \(/,
     /^(Bakery Products|Dairy Products|Frozen Food|Favorites only|Pickup date)$/,
