@@ -86,6 +86,18 @@ describe("Sidebar", () => {
     expect(links()).not.toContain("/my-profile");
   });
 
+  it("uses 48 px rows with 16 px text and 22 px icons, bold for the current page, and pins the account block", async () => {
+    renderSidebar(makeUser({ role: "ADMIN" }), { route: "/admin" });
+    const current = await screen.findByRole("link", { name: t("sidebar.adminDashboard") });
+    expect(current).toHaveClass("h-12", "text-base", "gap-3.5", "rounded-[10px]", "px-3", "font-bold", "bg-brand-50", "text-brand-800");
+    const other = screen.getByRole("link", { name: t("sidebar.adminUsers") });
+    expect(other).toHaveClass("h-12", "font-medium");
+    expect(other.querySelector("svg")).toHaveClass("h-[22px]", "w-[22px]");
+    // The longest list scrolls under the account block, which stays at the bottom.
+    expect(account()).toHaveClass("sticky", "bottom-0", "bg-white");
+    expect(within(account()).getByRole("link", { name: "Moj profil" })).toHaveClass("h-12");
+  });
+
   it("shows a store how many orders wait for its answer, in orange, and nothing without any", async () => {
     renderSidebar(makeUser({ role: "STORE" }), { pendingOrders: 3 });
     const orders = await screen.findByRole("link", { name: t("sidebar.orders") });

@@ -53,7 +53,9 @@ function SidebarAccount({ expanded, onNavigate, replace = false }: SidebarAccoun
   }, [menuOpen]);
 
   return (
-    <div data-testid="sidebar-account" className="mt-auto px-3 pb-4">
+    // Sticky at the bottom of the rail or the drawer: a long list (the admin's) scrolls under it, never
+    // over it. White, so the links scrolling behind it do not show through.
+    <div data-testid="sidebar-account" className="sticky bottom-0 z-10 mt-auto bg-white px-3 pb-4">
       <div className={`flex gap-2 border-t border-[#EEEDEB] pt-3 ${expanded ? "" : "flex-col items-center"}`}>
         <NavLink
           to="/my-profile"
@@ -63,7 +65,7 @@ function SidebarAccount({ expanded, onNavigate, replace = false }: SidebarAccoun
           title={t("sidebar.myProfile")}
           className={({ isActive }) => `${buttonBase} ${size} ${isActive ? active : idle}`}
         >
-          <UserRound className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+          <UserRound className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
         </NavLink>
 
         <div ref={rootRef} className={`relative ${expanded ? "flex flex-1" : ""}`}>
@@ -83,7 +85,7 @@ function SidebarAccount({ expanded, onNavigate, replace = false }: SidebarAccoun
             title={t("sidebar.language")}
             className={`${buttonBase} ${expanded ? "h-12 w-full" : "h-11 w-11"} ${menuOpen ? active : idle}`}
           >
-            <img src={current.flag} alt="" className="h-[15px] w-5 rounded-[2px] object-cover" />
+            <img src={current.flag} alt="" className="h-4 w-[22px] rounded-[2px] object-cover" />
             {expanded && <span className="text-[13px] font-extrabold text-neutral-700">{current.code.toUpperCase()}</span>}
           </button>
 

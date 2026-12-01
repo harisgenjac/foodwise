@@ -167,12 +167,13 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
         onClick={onNavigate}
         replace={replace}
         className={({ isActive }) =>
-          `relative flex items-center gap-3 rounded-lg py-2.5 text-sm transition-colors ${
+          // 48 px rows (the same height as the account buttons below), 16 px text, 22 px icons.
+          `relative flex h-12 items-center gap-3.5 rounded-[10px] text-base transition-colors ${
             expanded ? "px-3" : "justify-center px-0"
           } ${
             isActive
-              ? "bg-brand-50 text-brand-800 font-medium"
-              : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+              ? "bg-brand-50 text-brand-800 font-bold"
+              : "font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
           }`
         }
       >
@@ -181,7 +182,7 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
             {isActive && (
               <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-brand-800" />
             )}
-            <Icon className="h-5 w-5 shrink-0" strokeWidth={1.8} />
+            <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={1.8} />
             {expanded && <span className="truncate">{label}</span>}
             {badge !== undefined && badge > 0 && (
               <span
