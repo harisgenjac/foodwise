@@ -122,9 +122,13 @@ describe("sending a delivery order", () => {
       delivery_address: "Butmirska cesta 2, Sarajevo",
       delivery_fee_estimate: "9.10",
     });
-    // The courier's estimated pickup, today in local time.
-    const today = await pool.query<{ today: string }>("SELECT to_char(CURRENT_DATE, 'YYYY-MM-DD') AS today");
-    expect(String(details.body.order.pickup_at)).toContain(today.rows[0]!.today);
+    // The courier's estimated pickup (local time): after the 30-minute preparation and 5 minutes,
+    // so within the next hour (compared in the database, so midnight does not matter).
+    const soon = await pool.query<{ soon: boolean }>(
+      "SELECT orders.pickup_at BETWEEN LOCALTIMESTAMP AND LOCALTIMESTAMP + INTERVAL '1 hour' AS soon FROM orders WHERE orders.id = $1",
+      [response.body.order.id],
+    );
+    expect(soon.rows[0]!.soon).toBe(true);
     expect(details.body.order.delivery_estimated_at).toEqual(expect.any(String));
   });
 
