@@ -2203,7 +2203,7 @@
       "items_one": "{{count}} product",
       "items_other": "{{count}} products",
       "delivery": "Delivery",
-      "saving": "You save"
+      "total": "Total"
     },
     "partial": {
       "title": "I accept partial fulfilment",

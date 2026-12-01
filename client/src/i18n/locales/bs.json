@@ -2253,7 +2253,7 @@
       "items_few": "{{count}} proizvoda",
       "items_other": "{{count}} proizvoda",
       "delivery": "Dostava",
-      "saving": "Ušteda"
+      "total": "Ukupno"
     },
     "partial": {
       "title": "Prihvatam djelimičnu isporuku",

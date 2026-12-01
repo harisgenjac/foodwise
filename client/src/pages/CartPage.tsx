@@ -242,7 +242,6 @@ function CartPage() {
         count={orderable.length}
         goods={goods}
         deliveryPrice={method === "DELIVERY" ? deliveryPrice : null}
-        saving={saving}
         acceptPartial={acceptPartial}
         onAcceptPartial={setAcceptPartial}
       />

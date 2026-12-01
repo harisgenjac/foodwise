@@ -44,7 +44,7 @@ test.describe("editing the cart", () => {
       await expect(restaurant.getByTestId("cart-line")).toHaveCount(2);
       await expect(total).toHaveText("7,00 KM");
       await expect(summary).toContainText("2 proizvoda");
-      await expect(summary).toContainText("Ušteda");
+      await expect(restaurant.getByTestId("cart-summary-total")).toHaveText("7,00 KM");
     });
 
     await test.step("Mijenja količinu stepperom i upisom", async () => {

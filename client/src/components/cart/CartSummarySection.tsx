@@ -12,15 +12,14 @@ interface CartSummarySectionProps {
   goods: number;
   // The delivery price when delivery is chosen and quoted, else null.
   deliveryPrice: number | null;
-  saving: number;
   acceptPartial: boolean;
   onAcceptPartial: (value: boolean) => void;
 }
 
 // Step 3 of the cart (design/cart/): the products and their total, the delivery price when
-// delivery is chosen, the saving in green and the partial fulfilment checkbox; under them the
+// delivery is chosen, the total (with the delivery) and the partial fulfilment checkbox; under them the
 // store's pause and the pending orders limit once it is close.
-function CartSummarySection({ cart, count, goods, deliveryPrice, saving, acceptPartial, onAcceptPartial }: CartSummarySectionProps) {
+function CartSummarySection({ cart, count, goods, deliveryPrice, acceptPartial, onAcceptPartial }: CartSummarySectionProps) {
   const { t, i18n } = useTranslation();
   const km = (value: number) => formatKm(value, i18n.language);
   // The limit is shown once it is close (from 8 of 10 on).
@@ -37,12 +36,10 @@ function CartSummarySection({ cart, count, goods, deliveryPrice, saving, acceptP
             <dd className="font-semibold">{km(deliveryPrice)}</dd>
           </>
         )}
-        {saving > 0 && (
-          <>
-            <dt className="font-bold text-brand-800">{t("cart.summary.saving")}</dt>
-            <dd className="font-bold text-brand-800">{km(saving)}</dd>
-          </>
-        )}
+        <dt className="border-t border-neutral-100 pt-2 font-bold text-neutral-900">{t("cart.summary.total")}</dt>
+        <dd data-testid="cart-summary-total" className="border-t border-neutral-100 pt-2 font-extrabold text-neutral-900">
+          {km(goods + (deliveryPrice ?? 0))}
+        </dd>
       </dl>
       <label className="flex cursor-pointer items-start gap-3 text-sm leading-[1.45] text-neutral-700">
         <input
