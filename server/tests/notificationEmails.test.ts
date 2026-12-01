@@ -94,7 +94,7 @@ afterEach(async () => {
 
 it("every declared notification type has an email template", async () => {
   expect(Object.keys(NOTIFICATION_TEMPLATES).sort()).toEqual(await declaredTypes());
-  expect(Object.keys(NOTIFICATION_TEMPLATES)).toHaveLength(45);
+  expect(Object.keys(NOTIFICATION_TEMPLATES)).toHaveLength(46);
 });
 
 it("createNotification queues the email of every type, and each renders in both languages", async () => {
@@ -169,6 +169,7 @@ it("createNotification queues the email of every type, and each renders in both 
     CREDIT_TOPUP_COMPANY_APPROVED: [BRANCH, "credit"],
     CREDIT_TOPUP_COMPANY_REJECTED: [BRANCH, "credit"],
     PASSWORD_CHANGED: [RESTAURANT, "none"],
+    REPORT_READY: [STORE, "none"],
   };
 
   for (const [type, [recipient, link]] of Object.entries(cases) as [NotificationType, [string, string]][]) {
@@ -189,7 +190,7 @@ it("createNotification queues the email of every type, and each renders in both 
     expect(en.html, type).toContain(`href="${APP_URL}`);
   }
   // Every type was checked, which the Record type also enforces.
-  expect(Object.keys(cases)).toHaveLength(45);
+  expect(Object.keys(cases)).toHaveLength(46);
   expect(restaurantId).toBeGreaterThan(0);
 });
 

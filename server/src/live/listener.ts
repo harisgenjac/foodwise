@@ -3,7 +3,8 @@ import { sendToAll, sendToUsers, type LiveEvent } from "./hub.js";
 
 const { Client } = pkg;
 
-// The channel the live event triggers (notify_order_change, notify_new_notification) notify on.
+// The channel the live event triggers (notify_order_change, notify_new_notification,
+// notify_report_change) notify on.
 const LIVE_CHANNEL = "live_events";
 
 // The listener's connection shows under this name in pg_stat_activity.
@@ -26,10 +27,11 @@ export const parseLiveEvent = (payload: string | undefined): Routed | null => {
     return null;
   }
   if (typeof data !== "object" || data === null) return null;
-  const { kind, order_id: orderId, user_ids: userIds } = data as Record<string, unknown>;
+  const { kind, order_id: orderId, report_id: reportId, user_ids: userIds } = data as Record<string, unknown>;
   if (!Array.isArray(userIds) || !userIds.every(isId)) return null;
   if (kind === "order" && isId(orderId)) return { userIds, event: { kind: "order", order_id: orderId } };
   if (kind === "notification") return { userIds, event: { kind: "notification" } };
+  if (kind === "report" && isId(reportId)) return { userIds, event: { kind: "report", report_id: reportId } };
   return null;
 };
 

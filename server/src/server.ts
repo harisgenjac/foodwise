@@ -9,6 +9,7 @@ import { startEmailWorker } from './email/queue.js';
 import { startLiveListener } from './live/listener.js';
 import { startAutoRejectJob } from './jobs/autoRejectOrders.js';
 import { startCourierRatingJob } from './jobs/courierRatings.js';
+import { startReportCleanupJob } from './jobs/reportRequests.js';
 import { DeliveryConfigError, loadDeliveryConfig, type DeliveryConfig } from './delivery/config.js';
 
 const PORT = process.env.PORT || 3000;
@@ -49,6 +50,7 @@ startUploadCleanupJob();
 startEmailWorker(emailConfig);
 startAutoRejectJob();
 startCourierRatingJob();
+startReportCleanupJob();
 startLiveListener();
 
 app.listen(PORT, () => {

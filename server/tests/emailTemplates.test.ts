@@ -162,7 +162,7 @@ describe("ORDER_CREATED email", () => {
     expect(emailTemplate("NO_SUCH_TEMPLATE")).toBeUndefined();
     expect(emailTemplate("toString")).toBeUndefined();
     // 45 notification types and the system emails PASSWORD_RESET and INVITATION.
-    expect(Object.keys(EMAIL_TEMPLATES)).toHaveLength(47);
+    expect(Object.keys(EMAIL_TEMPLATES)).toHaveLength(48);
   });
 });
 
@@ -279,6 +279,7 @@ const FULL: Record<NotificationType, NotificationEmailData> = (() => {
     CREDIT_TOPUP_COMPANY_APPROVED: { ...credit, recipientRole: "STORE" },
     CREDIT_TOPUP_COMPANY_REJECTED: { ...credit, recipientRole: "STORE", details: "Nema budžeta" },
     PASSWORD_CHANGED: { ...EMPTY, recipientRole: "RESTAURANT" },
+    REPORT_READY: { ...EMPTY, recipientRole: "STORE" },
   };
 })();
 

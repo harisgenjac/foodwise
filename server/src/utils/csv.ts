@@ -19,6 +19,13 @@ const formatCell = (cell: CsvCell): string => {
   return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
+const line = (row: CsvCell[]) => `${row.map(formatCell).join(DELIMITER)}\r\n`;
+
+// The start of a CSV file: the BOM and the header line.
+export const csvHeader = (headers: string[]): string => BOM + line(headers);
+
+// Rows as CSV lines, each ending in CRLF, to follow csvHeader (a file written in parts).
+export const csvLines = (rows: CsvCell[][]): string => rows.map(line).join("");
+
 // Builds a CSV file (header line plus rows) that Excel opens with the columns split.
-export const toCsv = (headers: string[], rows: CsvCell[][]): string =>
-  BOM + [headers, ...rows].map((row) => row.map(formatCell).join(DELIMITER)).join("\r\n") + "\r\n";
+export const toCsv = (headers: string[], rows: CsvCell[][]): string => csvHeader(headers) + csvLines(rows);

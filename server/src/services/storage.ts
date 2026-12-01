@@ -9,6 +9,7 @@ import { HttpError } from "../utils/httpError.js";
 // tests and the e2e server never touch (or clean up) the files of the dev server.
 // - logos: store, restaurant and company logos
 // - products: product and template images
+// Generated reports are stored here too, but privately, under REPORTS_DIR (see below).
 
 type UploadKind = "logos" | "products";
 
@@ -76,6 +77,43 @@ export const removeStoredFile = async (url: string | null | undefined) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return;
     console.error("Error while deleting an uploaded file:", error);
   }
+};
+
+// Generated report files (services/reportRequests.ts) are private: they live outside UPLOADS_DIR,
+// which app.ts serves to anyone, and are only streamed to their owner by the download endpoint.
+// REPORTS_DIR keeps the tests' and the e2e server's files apart, like UPLOADS_DIR.
+export const REPORTS_DIR = process.env.REPORTS_DIR || "reports";
+fs.mkdirSync(REPORTS_DIR, { recursive: true });
+
+// The path of a stored report by its file name, or null for a name that tries to leave the folder.
+export const reportFilePath = (fileName: string | null | undefined) =>
+  fileName && fileName === path.basename(fileName) && !fileName.startsWith(".") ? path.join(REPORTS_DIR, fileName) : null;
+
+// A new file name for a report, starting with its request id.
+export const newReportFileName = (requestId: number) =>
+  `${requestId}-${Date.now()}-${crypto.randomBytes(6).toString("hex")}.csv`;
+
+// Deletes a stored report; a file that is already gone is fine, other errors are logged, never thrown.
+export const removeReportFile = async (fileName: string | null | undefined) => {
+  const filePath = reportFilePath(fileName);
+  if (!filePath) return;
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return;
+    console.error("Error while deleting a report file:", error);
+  }
+};
+
+// The stored report files with their age, for removing the ones no request points to.
+export const listReportFiles = async () => {
+  const files = [];
+  for (const name of await fs.promises.readdir(REPORTS_DIR)) {
+    if (name.startsWith(".")) continue;
+    const stat = await fs.promises.stat(path.join(REPORTS_DIR, name));
+    if (stat.isFile()) files.push({ name, modifiedAt: stat.mtime });
+  }
+  return files;
 };
 
 // The stored files of one kind with their URL and age, for cleaning up unused uploads.
