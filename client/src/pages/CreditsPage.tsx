@@ -1,38 +1,37 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Coins } from "lucide-react";
+import { ChevronDown, Coins } from "lucide-react";
 import api from "../api/axios.js";
 import { useCredits } from "../context/CreditsContext.js";
-import ProductPageHeader from "../components/product/ProductPageHeader.js";
 import LoadingSpinner from "../components/LoadingSpinner.js";
 import LoadErrorState from "../components/product/LoadErrorState.js";
-import { formatDisplayDate } from "../utils/expiry.js";
-import { formatDateTime } from "../utils/admin.js";
-import { SUBSCRIPTION_SECTION, usageBarColor, usagePercent } from "../utils/credits.js";
+import CreditsHero from "../components/creditsPage/CreditsHero.js";
+import MonthlyUsageChart from "../components/creditsPage/MonthlyUsageChart.js";
+import CategoryUsage from "../components/creditsPage/CategoryUsage.js";
 import type { CreditHistory } from "../types/index.js";
 
 // Credits are counted from the month they were introduced.
 const FIRST_CREDIT_YEAR = 2026;
 
-type HistoryTab = "month" | "category";
+const cardStyle =
+  "flex flex-col gap-5 rounded-[20px] border border-neutral-100 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_16px_rgba(28,25,23,0.04)] sm:p-7";
 
-const boxStyle = "rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm";
-
-// Stores and restaurants: this month's credits (Box 1) and the usage of a year by month or by
-// product category (Box 2).
+// A store's Credits page (design/credits/): this month's credits in the hero (with the rules
+// tooltip), "Potrošnja po mjesecima" for the chosen year and "Po kategorijama" for the same year,
+// both from GET /credits/me/history.
 function CreditsPage() {
   const { t } = useTranslation();
-  const { credits, loadedAt } = useCredits();
+  const { credits } = useCredits();
   const currentYear = Number((credits?.periodStart ?? new Date().toISOString()).slice(0, 4));
-  const [year, setYear] = useState(currentYear);
-  const [tab, setTab] = useState<HistoryTab>("month");
+  // null = the current year (known once the summary has loaded).
+  const [chosenYear, setYear] = useState<number | null>(null);
+  const year = chosenYear ?? currentYear;
   const [history, setHistory] = useState<CreditHistory | null>(null);
   const [historyError, setHistoryError] = useState(false);
-  const monthNames = t("dashboard.months", { returnObjects: true }) as string[];
-  const categories = t("categories", { returnObjects: true }) as Record<string, string>;
 
   useEffect(() => {
+    // The current year comes from the summary, so the history waits for it.
+    if (!credits) return;
     let cancelled = false;
     setHistoryError(false);
     api
@@ -52,92 +51,35 @@ function CreditsPage() {
 
   if (!credits) return <LoadingSpinner />;
 
-  const percent = usagePercent(credits.used, credits.total);
   const years = Array.from({ length: Math.max(1, currentYear - FIRST_CREDIT_YEAR + 1) }, (_, index) => currentYear - index);
-  const categoryTotal = history?.categories.reduce((sum, row) => sum + row.used, 0) ?? 0;
-  const usedByCategory = (code: string) =>
-    history?.categories
-      // Charges without a category (should not happen) count as "Other".
-      .filter((row) => (row.category ?? "Other") === code)
-      .reduce((sum, row) => sum + row.used, 0) ?? 0;
+  const historyBody = (content: (loaded: CreditHistory) => ReactNode) =>
+    historyError ? <LoadErrorState /> : !history ? <LoadingSpinner /> : content(history);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <ProductPageHeader title={t("credits.page.title")} subtitle={t("credits.page.subtitle")} icon={Coins} />
-
-      <section className={boxStyle} aria-labelledby="credits-summary">
-        <h2 id="credits-summary" className="text-lg font-bold text-neutral-900">
-          {t("credits.page.summaryTitle")}
-        </h2>
-        <p className="mt-1 text-sm text-neutral-500">
-          {t("credits.page.explanationStore")}
-        </p>
-
-        {!credits.hasActiveSubscription && credits.managedByCompany && (
-          <p className="mt-4 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
-            {t("credits.banner.companyNone", { company: credits.companyName ?? "" })}
-          </p>
-        )}
-        {!credits.hasActiveSubscription && !credits.managedByCompany && (
-          <p className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
-            {t("credits.page.noSubscription")}
-            <Link
-              to={`/my-profile#${SUBSCRIPTION_SECTION}`}
-              className="inline-flex items-center gap-1 font-semibold text-brand-800 hover:text-brand-900"
-            >
-              {t("credits.banner.noneLink")}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </p>
-        )}
-
-        <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[
-            [t("credits.page.used"), String(credits.used)],
-            [t("credits.page.available"), String(credits.available)],
-            [t("credits.page.period"), `${formatDisplayDate(credits.periodStart)} – ${formatDisplayDate(credits.periodEnd)}`],
-            [t("credits.page.total"), String(credits.total)],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-neutral-50 p-4">
-              <dt className="text-xs font-medium text-neutral-500">{label}</dt>
-              <dd className="mt-1 text-lg font-bold text-neutral-900">{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="mt-5">
-          <div className="mb-1.5 flex justify-end text-sm font-semibold text-neutral-700">
-            {t("credits.page.usedPercent", { percent: Math.round(percent) })}
-          </div>
-          <div
-            role="progressbar"
-            aria-valuenow={Math.round(percent)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={t("credits.page.usageLabel")}
-            className="h-3 overflow-hidden rounded-full bg-neutral-100"
-          >
-            <div className={`h-full rounded-full ${usageBarColor(percent)}`} style={{ width: `${percent}%` }} />
-          </div>
-          {loadedAt && (
-            <p className="mt-2 text-xs text-neutral-500">
-              {t("credits.page.lastRefreshed", { time: formatDateTime(loadedAt.toISOString()) })}
-            </p>
-          )}
+    <div className="mx-auto flex max-w-[1136px] flex-col gap-6 pb-16 font-jakarta">
+      <header className="flex items-center gap-4">
+        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
+          <Coins className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-neutral-900 sm:text-[30px]">{t("credits.page.title")}</h1>
+          <p className="mt-0.5 text-[15px] text-neutral-600">{t("credits.page.subtitle")}</p>
         </div>
-      </section>
+      </header>
 
-      <section className={boxStyle} aria-labelledby="credits-history">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 id="credits-history" className="text-lg font-bold text-neutral-900">
-            {t("credits.page.historyTitle")}
+      <CreditsHero credits={credits} />
+
+      <section className={cardStyle} aria-labelledby="credits-monthly">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="credits-monthly" className="text-xl font-extrabold text-neutral-900">
+            {t("credits.page.monthlyTitle")}
           </h2>
-          <div className="flex flex-wrap items-center gap-3">
+          <label className="relative flex items-center">
+            <span className="sr-only">{t("credits.page.year")}</span>
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              aria-label={t("credits.page.year")}
-              className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-base sm:py-2 sm:text-sm"
+              className="h-11 cursor-pointer appearance-none rounded-full border border-neutral-200 bg-white pr-10 pl-4 text-sm font-bold text-neutral-900 outline-none focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100"
             >
               {years.map((option) => (
                 <option key={option} value={option}>
@@ -145,90 +87,43 @@ function CreditsPage() {
                 </option>
               ))}
             </select>
-            <div role="tablist" className="flex rounded-full border border-neutral-200 bg-white p-1">
-              {(["month", "category"] as const).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === key}
-                  onClick={() => setTab(key)}
-                  className={`min-h-11 sm:min-h-0 cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                    tab === key ? "bg-brand-800 text-white" : "text-neutral-600 hover:bg-neutral-100"
-                  }`}
-                >
-                  {t(key === "month" ? "credits.page.byMonth" : "credits.page.byCategory")}
-                </button>
-              ))}
-            </div>
-          </div>
+            <ChevronDown className="pointer-events-none absolute right-3.5 h-4 w-4 text-neutral-600" aria-hidden="true" />
+          </label>
         </div>
 
-        {historyError ? (
-          <LoadErrorState />
-        ) : !history ? (
-          <LoadingSpinner />
-        ) : tab === "month" ? (
+        {historyBody((loaded) => (
           <>
-            <ul className="mt-5 space-y-2.5" aria-label={t("credits.page.byMonth")}>
-              {history.months.map((month, index) => {
-                // Months without a subscription and future months are grey.
-                const inactive = !month.hasSubscription || month.month > credits.periodStart;
-                const share = usagePercent(month.used, month.total);
-                return (
-                  <li key={month.month} className="grid grid-cols-[6.5rem_1fr_5rem] items-center gap-3 text-sm">
-                    <span className="text-neutral-700">{monthNames[index]}</span>
-                    <div
-                      data-testid={`month-bar-${index + 1}`}
-                      className={`h-3 overflow-hidden rounded-full ${inactive ? "bg-neutral-100" : "bg-neutral-300"}`}
-                    >
-                      {!inactive && <div className="h-full bg-brand-800" style={{ width: `${share}%` }} />}
-                    </div>
-                    <span className="text-right tabular-nums text-neutral-700">
-                      {inactive ? "—" : `${month.used} / ${month.total}`}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-4 flex flex-wrap gap-4 text-xs text-neutral-500">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-brand-800" />
+            <MonthlyUsageChart months={loaded.months} currentMonth={credits.periodStart} />
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-neutral-600" aria-label={t("credits.page.legend")}>
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-3 w-3 rounded bg-brand-800" />
                 {t("credits.page.legendUsed")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-3 w-3 rounded bg-neutral-300" />
                 {t("credits.page.legendUnused")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-neutral-100 ring-1 ring-neutral-200" />
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-3 w-3 rounded border border-dashed border-neutral-300 bg-neutral-100" />
                 {t("credits.page.legendNone")}
-              </span>
-            </div>
-          </>
-        ) : (
-          <>
-            {categoryTotal === 0 && <p className="mt-4 text-sm text-neutral-500">{t("credits.page.noUsage")}</p>}
-            <ul className="mt-5 space-y-2.5" aria-label={t("credits.page.byCategory")}>
-              {Object.entries(categories).map(([code, label]) => {
-                const used = usedByCategory(code);
-                return (
-                  <li key={code} className="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-3 text-sm">
-                    <span className="truncate text-neutral-700">{label}</span>
-                    <div className="h-3 overflow-hidden rounded-full bg-neutral-100">
-                      <div
-                        data-testid={`category-bar-${code}`}
-                        className="h-full bg-brand-800"
-                        style={{ width: `${usagePercent(used, categoryTotal)}%` }}
-                      />
-                    </div>
-                    <span className="text-right tabular-nums text-neutral-700">{used}</span>
-                  </li>
-                );
-              })}
+              </li>
             </ul>
           </>
-        )}
+        ))}
+      </section>
+
+      {/* "Posljednje promjene" from the design is left out: no endpoint a store can call returns its
+          credit entries yet (only the admin's ledger). */}
+      <section className={cardStyle} aria-labelledby="credits-categories">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="credits-categories" className="text-xl font-extrabold text-neutral-900">
+            {t("credits.page.byCategory")}
+          </h2>
+          <span className="text-[13px] text-neutral-600">{t("credits.page.categoriesPeriod", { year })}</span>
+        </div>
+        {historyBody((loaded) => (
+          <CategoryUsage categories={loaded.categories} />
+        ))}
       </section>
     </div>
   );

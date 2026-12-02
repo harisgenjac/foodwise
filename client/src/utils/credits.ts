@@ -75,6 +75,23 @@ export const currentCreditMonth = (now = new Date()) =>
     .format(now)
     .slice(0, 7)}-01`;
 
+// Whole days from today (the credit day, London time like the months) to a YYYY-MM-DD date; 0 on
+// that day itself, never negative.
+export const creditDaysLeft = (date: string, now = new Date()) => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const toUtc = (value: string) => Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)));
+  return Math.max(0, Math.round((toUtc(date) - toUtc(today)) / 86_400_000));
+};
+
+// The usage bar's colour on a dark green background: lime instead of the success green, then the
+// same amber and red thresholds as usageBarColor. `bar` fills a bar, `ring` strokes an SVG ring.
+export const darkUsageColor = (percent: number) => {
+  const tone = usageTone(percent);
+  if (tone === "danger") return { bar: "bg-danger-400", ring: "stroke-danger-400" };
+  if (tone === "warning") return { bar: "bg-warning-400", ring: "stroke-warning-400" };
+  return { bar: "bg-lime", ring: "stroke-lime" };
+};
+
 // The month after a YYYY-MM-01 month.
 export const nextCreditMonth = (month: string) => {
   const year = Number(month.slice(0, 4));

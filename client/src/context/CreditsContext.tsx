@@ -6,8 +6,6 @@ import type { CreditSummary } from "../types/index.js";
 interface CreditsContextValue {
   // null until loaded, for admins, and when loading failed.
   credits: CreditSummary | null;
-  // When `credits` was last loaded ("Last refreshed on" on the Credits page).
-  loadedAt: Date | null;
   refresh: () => Promise<void>;
 }
 
@@ -18,7 +16,6 @@ const CreditsContext = createContext<CreditsContextValue | null>(null);
 // window regains focus (an admin may have approved a request meanwhile).
 export function CreditsProvider({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
   const [credits, setCredits] = useState<CreditSummary | null>(null);
-  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   const { pathname } = useLocation();
 
   const refresh = useCallback(async () => {
@@ -26,7 +23,6 @@ export function CreditsProvider({ enabled, children }: { enabled: boolean; child
     try {
       const response = await api.get("/credits/me");
       setCredits(response.data.credits);
-      setLoadedAt(new Date());
     } catch (err) {
       console.error("Error loading credits:", err);
     }
@@ -46,10 +42,10 @@ export function CreditsProvider({ enabled, children }: { enabled: boolean; child
     return () => window.removeEventListener("focus", refresh);
   }, [enabled, refresh]);
 
-  return <CreditsContext.Provider value={{ credits, loadedAt, refresh }}>{children}</CreditsContext.Provider>;
+  return <CreditsContext.Provider value={{ credits, refresh }}>{children}</CreditsContext.Provider>;
 }
 
-const NO_CREDITS: CreditsContextValue = { credits: null, loadedAt: null, refresh: async () => {} };
+const NO_CREDITS: CreditsContextValue = { credits: null, refresh: async () => {} };
 
 // Outside the provider (admins, components rendered on their own in tests) there is simply no
 // credit information, so hints and banners stay hidden.
