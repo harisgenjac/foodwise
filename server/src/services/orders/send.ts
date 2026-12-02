@@ -1,6 +1,9 @@
 import type { PoolClient } from "pg";
 import { HttpError } from "../../utils/httpError.js";
 import { isValidDateTime } from "../../utils/dates.js";
+import { checkTodayTime } from "../../utils/todayTime.js";
+import type { Schedule } from "../../utils/schedule.js";
+import type { DeliveryMode } from "../../delivery/types.js";
 import { parseId, parseNumber } from "../../utils/params.js";
 import { createNotification } from "../../utils/notifications.js";
 import { freeQuantity, sellableProduct } from "../stock.js";
@@ -42,17 +45,26 @@ interface SendLine {
 
 interface SendOrderInput {
   method: "PICKUP" | "DELIVERY";
-  // Only for pickup; a delivery is today, as soon as possible.
+  // Only for pickup: a local time today, within the store's pickup hours.
   pickupAt: string | null;
+  // Only for delivery: STANDARD (as soon as possible) or SCHEDULED at deliveryTime (a local time
+  // today, within the store's pickup hours).
+  deliveryMode: DeliveryMode | null;
+  deliveryTime: string | null;
   acceptPartial: boolean;
   lines: SendLine[];
 }
+
+export const PICKUP_TIME_PASSED = "Pickup time must be in the future.";
+export const PICKUP_TIME_OUTSIDE = "Pickup must be today, within the store's pickup hours.";
+export const DELIVERY_TIME_PASSED = "Delivery time must be in the future.";
+export const DELIVERY_TIME_OUTSIDE = "Delivery must be today, within the store's pickup hours.";
 
 export const PENDING_LIMIT_ERROR = `You have too many orders waiting for an answer (${MAX_PENDING_ORDERS}). Wait for the stores to respond or cancel one.`;
 
 // Validates the body of POST /orders. Throws an HttpError with the first problem.
 export const parseSendOrderBody = (body: Record<string, unknown>): SendOrderInput => {
-  const { fulfilment_method, pickup_at, accept_partial, items } = body;
+  const { fulfilment_method, pickup_at, delivery_mode, delivery_time, accept_partial, items } = body;
   if (fulfilment_method !== undefined && fulfilment_method !== "PICKUP" && fulfilment_method !== "DELIVERY") {
     throw new HttpError(400, "Fulfilment method is not valid.");
   }
@@ -86,9 +98,21 @@ export const parseSendOrderBody = (body: Record<string, unknown>): SendOrderInpu
   if (method === "PICKUP" && !isValidDateTime(pickup_at)) {
     throw new HttpError(400, "Pickup date is not valid.");
   }
+  let deliveryMode: DeliveryMode | null = null;
+  if (method === "DELIVERY") {
+    if (delivery_mode !== undefined && delivery_mode !== "STANDARD" && delivery_mode !== "SCHEDULED") {
+      throw new HttpError(400, "Delivery mode is not valid.");
+    }
+    deliveryMode = delivery_mode ?? "STANDARD";
+    if (deliveryMode === "SCHEDULED" && !isValidDateTime(delivery_time)) {
+      throw new HttpError(400, "Delivery time is not valid.");
+    }
+  }
   return {
     method,
     pickupAt: method === "PICKUP" ? (pickup_at as string) : null,
+    deliveryMode,
+    deliveryTime: deliveryMode === "SCHEDULED" ? (delivery_time as string) : null,
     acceptPartial: accept_partial ?? true,
     lines,
   };
@@ -156,12 +180,24 @@ export const sendOrder = async (client: PoolClient, restaurantId: number, input:
   }
   const storeId = locked.rows[0]!.store_id;
   // A paused store takes no orders; the cart keeps everything until the pause ends.
-  const store = await client.query<{ paused: boolean }>(
-    `SELECT ${ordersPaused("users")} AS paused FROM users WHERE users.id = $1`,
+  const store = await client.query<{ paused: boolean; pickup_schedule: Schedule | null }>(
+    `SELECT ${ordersPaused("users")} AS paused, users.pickup_schedule FROM users WHERE users.id = $1`,
     [storeId],
   );
   if (store.rows[0]?.paused) {
     throw new HttpError(409, STORE_PAUSED_ERROR, { code: "STORE_PAUSED" });
+  }
+  // A pickup or a scheduled delivery is today, later than now, within the store's pickup hours
+  // (a delivery may be at the closing time itself).
+  const schedule = store.rows[0]?.pickup_schedule ?? null;
+  if (input.method === "PICKUP") {
+    const check = checkTodayTime(input.pickupAt, schedule, { closeIncluded: false });
+    if (check === "past") throw new HttpError(400, PICKUP_TIME_PASSED);
+    if (check !== "ok") throw new HttpError(400, PICKUP_TIME_OUTSIDE);
+  } else if (input.deliveryMode === "SCHEDULED") {
+    const check = checkTodayTime(input.deliveryTime, schedule, { closeIncluded: true });
+    if (check === "past") throw new HttpError(400, DELIVERY_TIME_PASSED);
+    if (check !== "ok") throw new HttpError(400, DELIVERY_TIME_OUTSIDE);
   }
   const products = new Map(locked.rows.map((product) => [product.id, product]));
 
@@ -207,7 +243,8 @@ export const sendOrder = async (client: PoolClient, restaurantId: number, input:
   }
 
   // A delivery is quoted again for what is sent (the cart's estimate may be stale): its estimated
-  // courier pickup becomes the order's pickup_at, as local time.
+  // courier pickup becomes the order's pickup_at, as local time. A scheduled delivery arrives at
+  // its time, so the courier's pickup is that time minus the quote's route.
   let pickupAt = input.pickupAt;
   let delivery: NewOrderDelivery | undefined;
   if (input.method === "DELIVERY") {
@@ -219,9 +256,22 @@ export const sendOrder = async (client: PoolClient, restaurantId: number, input:
         reason: option.reason,
       });
     }
+    const { estimated_pickup_at, estimated_delivery_at } = option.estimate;
+    let estimatedAt = estimated_delivery_at;
+    let courierPickup = estimated_pickup_at;
+    let deliveryTime: string | null = null;
+    if (input.deliveryMode === "SCHEDULED") {
+      // The local wall-clock time as an instant in the database's (the business) time zone.
+      deliveryTime = (
+        await client.query<{ at: Date }>("SELECT $1::timestamp::timestamptz AS at", [input.deliveryTime])
+      ).rows[0]!.at.toISOString();
+      const route = new Date(estimated_delivery_at).getTime() - new Date(estimated_pickup_at).getTime();
+      estimatedAt = deliveryTime;
+      courierPickup = new Date(new Date(deliveryTime).getTime() - route).toISOString();
+    }
     const local = await client.query<{ local: string }>(
       `SELECT to_char($1::timestamptz, 'YYYY-MM-DD"T"HH24:MI:SS') AS local`,
-      [option.estimate.estimated_pickup_at],
+      [courierPickup],
     );
     pickupAt = local.rows[0]!.local;
     delivery = {
@@ -229,24 +279,10 @@ export const sendOrder = async (client: PoolClient, restaurantId: number, input:
       latitude: option.dropoff.latitude,
       longitude: option.dropoff.longitude,
       feeEstimate: option.estimate.price,
-      estimatedAt: option.estimate.estimated_delivery_at,
+      estimatedAt,
+      mode: input.deliveryMode ?? "STANDARD",
+      deliveryTime,
     };
-  }
-
-  // The pickup day must fit every sent line: today up to the earliest expiry among them.
-  const range = await client.query<{ in_range: boolean }>(
-    `SELECT $1::timestamp::date >= CURRENT_DATE
-            AND $1::timestamp::date <= (SELECT MIN(products.expiry_date) FROM products WHERE products.id = ANY($2::int[]))
-            AS in_range`,
-    [pickupAt, sendable.map((entry) => entry.product.id)],
-  );
-  if (!range.rows[0]!.in_range) {
-    throw new HttpError(400, "Pickup date must be between today and the products' expiry date.");
-  }
-  // A pickup time that has passed would be rejected automatically at once (AUTO_REJECT_AT).
-  if (input.method === "PICKUP") {
-    const ahead = await client.query<{ ahead: boolean }>("SELECT $1::timestamp > LOCALTIMESTAMP AS ahead", [pickupAt]);
-    if (!ahead.rows[0]!.ahead) throw new HttpError(400, "Pickup time must be in the future.");
   }
 
   const order = await insertOrder(client, {

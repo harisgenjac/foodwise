@@ -21,8 +21,8 @@ test("a store publishes a product, a restaurant orders it and the store hands it
   await store.getByRole("button", { name: "Dodaj proizvod" }).click();
   await expect(toast(store, "Proizvod uspješno kreiran.")).toBeVisible();
 
-  // The restaurant orders part of it for tomorrow and gets the order's code.
-  const code = await orderFromMarketplace(restaurant, productName, { quantity: "4", time: "14:30" });
+  // The restaurant orders part of it for today (the first pickup slot) and gets the order's code.
+  const { code, time } = await orderFromMarketplace(restaurant, productName, { quantity: "4" });
 
   // The store sees the order and accepts everything.
   const card = await storeOrderCard(store, productName);
@@ -36,18 +36,17 @@ test("a store publishes a product, a restaurant orders it and the store hands it
   await decision.getByRole("button", { name: "Sačuvaj odluku" }).click();
   await expect(toast(store, "Odluka o narudžbi je sačuvana.")).toBeVisible();
 
-  // The store sees it under Pickups, tomorrow.
+  // The store sees it under Pickups, today.
   await open(store, "/pickups");
-  await store.getByRole("tab", { name: /Nadolazeće/ }).click();
-  await expect(store.getByRole("heading", { level: 2, name: "Sutra" })).toBeVisible();
+  await store.getByRole("tab", { name: /Danas/ }).click();
   await expect(pickupCard(store, productName).getByText(ACCOUNTS.restaurant.businessName)).toBeVisible();
 
-  // The restaurant follows it on My orders: accepted, picked up tomorrow at 14:30.
+  // The restaurant follows it on My orders: accepted, picked up today at the chosen time.
   await open(restaurant, "/my-orders");
   const myOrder = myOrderCard(restaurant, productName);
   await expect(myOrder.getByText(ACCOUNTS.store.businessName)).toBeVisible();
   await expect(myOrder.getByTestId("order-status")).toHaveText("Potvrđeno");
-  await expect(myOrder.getByTestId("order-when")).toHaveText("Sutra · 14:30");
+  await expect(myOrder.getByTestId("order-when")).toHaveText(`Danas · ${time}`);
 
   // The store marks the whole order picked up.
   await pickupCard(store, productName).getByRole("button", { name: "Označi kao preuzeto" }).click();

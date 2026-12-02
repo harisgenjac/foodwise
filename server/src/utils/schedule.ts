@@ -42,6 +42,12 @@ export const parseSchedule = (value: unknown): { value: Schedule | null } | { in
   return { value: schedule };
 };
 
+// The local calendar day of an instant in the business time zone ("2026-11-16").
+export const localDay = (date: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+    date,
+  );
+
 // The weekday and HH:MM of `now` in the business time zone.
 export const localWeekdayAndTime = (now: Date) => {
   const parts = new Intl.DateTimeFormat("en-GB", {

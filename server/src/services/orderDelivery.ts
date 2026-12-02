@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
 import { getDeliveryProvider } from "../delivery/config.js";
-import { DeliveryError, type DeliveryLocation, type DeliveryProvider } from "../delivery/types.js";
+import { DeliveryError, type DeliveryLocation, type DeliveryMode, type DeliveryProvider } from "../delivery/types.js";
 import { createNotification } from "../utils/notifications.js";
 import { formatOrderCode } from "./orders/codes.js";
 
@@ -8,7 +8,8 @@ import { formatOrderCode } from "./orders/codes.js";
 // the decision's transaction, so the acceptance and the delivery are saved together and the
 // acceptance email already has the final price. The provider is asked for a quote for the
 // accepted goods first (the price, so the courier's cash amount is goods + price), then the
-// delivery is created with the order as the idempotency key. Any failure is kept as a FAILED
+// delivery is created with the order as the idempotency key, in the order's mode (STANDARD, or
+// SCHEDULED for the time the restaurant chose). Any failure is kept as a FAILED
 // delivery (notifyDeliveryFailed tells both sides); the acceptance stands.
 // Known limit: a real provider call inside the transaction holds the order's locks while it runs;
 // before Korpa goes live this should move to an outbox (see docs/development-plan.md).
@@ -33,6 +34,8 @@ interface OrderDeliveryRow {
   delivery_address: string;
   delivery_latitude: number;
   delivery_longitude: number;
+  delivery_mode: DeliveryMode | null;
+  delivery_time: Date | null;
   goods: string;
 }
 
@@ -70,6 +73,7 @@ export const createOrderDelivery = async (
   const row = (
     await client.query<OrderDeliveryRow>(
       `SELECT orders.delivery_address, orders.delivery_latitude, orders.delivery_longitude,
+              orders.delivery_mode, orders.delivery_time,
               COALESCE((SELECT SUM(order_items.quantity * order_items.unit_price) FROM order_items
                         WHERE order_items.order_id = orders.id AND order_items.status = 'Confirmed'), 0)::text AS goods
        FROM orders WHERE orders.id = $1`,
@@ -109,6 +113,8 @@ export const createOrderDelivery = async (
         pickup,
         dropoff,
         ready_at: readyAt.toISOString(),
+        mode: row.delivery_mode ?? "STANDARD",
+        ...(row.delivery_mode === "SCHEDULED" && row.delivery_time && { deliver_at: row.delivery_time.toISOString() }),
         goods_amount: money(goods),
         cash_to_collect: money(goods + Number(quote.quote.price)),
       },

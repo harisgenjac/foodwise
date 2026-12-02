@@ -13,7 +13,7 @@ import {
   createDonation,
   createProduct,
   futureDate,
-  futurePickup,
+  laterToday,
   insertUser,
   login,
   registerAndLogin,
@@ -135,7 +135,12 @@ describe("sorting the admin tables", () => {
     const store = await registerAndLogin(STORE, "STORE");
     const restaurant = await registerAndLogin(RESTAURANT, "RESTAURANT");
     const product = await createProduct(store, { name: "Sortres", quantity: 10 });
-    const orderOn = async (days: number) => orderOf(await orderOne(restaurant, product.id, 1, futurePickup(days)));
+    // A pickup is only for today, so the order's day is moved afterwards.
+    const orderOn = async (days: number) => {
+      const orderId = await orderOf(await orderOne(restaurant, product.id, 1, laterToday()));
+      await pool.query("UPDATE orders SET pickup_at = CURRENT_DATE + $2::int + time '10:00' WHERE id = $1", [orderId, days]);
+      return orderId;
+    };
     const later = await orderOn(3);
     const soon = await orderOn(1);
     const middle = await orderOn(2);

@@ -1,11 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { runId, storageState, type SeededRole } from "../support/accounts.js";
+import { API_URL, runId, storageState, type SeededRole } from "../support/accounts.js";
 import { apiAs, createProduct, myId } from "../support/api.js";
-import { open } from "../support/ui.js";
+import { emptyCart, open } from "../support/ui.js";
 
 const STORE_PAGE = "/stores/:store";
 const PRODUCT_PAGE = "/products/:product";
+const CART_PAGE = "/cart";
 
 // WCAG AA colour contrast (axe's color-contrast rule: 4.5:1 for text, 3:1 for large text) on the
 // main page of each role, on desktop. The page is checked once its data has loaded.
@@ -19,6 +20,8 @@ const PAGES: { role: SeededRole; url: string; name: string; tab?: string; toggle
   { role: "restaurant", url: STORE_PAGE, name: "store page" },
   // A new product of the seeded store (PRODUCT_PAGE is replaced by its id): the dark hero and both panels.
   { role: "restaurant", url: PRODUCT_PAGE, name: "product", toggles: ["Detalji proizvoda", "O prodavnici"] },
+  // The cart with a new product of the seeded store (emptied again afterwards).
+  { role: "restaurant", url: CART_PAGE, name: "cart" },
   { role: "restaurant", url: "/my-orders", name: "my orders (Active)" },
   { role: "restaurant", url: "/my-orders", name: "my orders (History)", tab: "Historija" },
   { role: "store", url: "/dashboard", name: "store home" },
@@ -57,6 +60,13 @@ for (const { role, url, name, tab, toggles = [] } of PAGES) {
         const product = await createProduct(storeApi, { name: `E2E Kontrast ${runId()}` });
         await storeApi.dispose();
         await open(page, `/products/${product.id}`);
+      } else if (url === CART_PAGE) {
+        const storeApi = await apiAs("store");
+        const product = await createProduct(storeApi, { name: `E2E Kontrast korpa ${runId()}` });
+        await storeApi.dispose();
+        await emptyCart(page);
+        expect((await page.request.put(`${API_URL}/api/cart/items/${product.id}`, { data: { quantity: 1 } })).ok()).toBe(true);
+        await open(page, url);
       } else {
         await open(page, url);
       }
@@ -73,6 +83,7 @@ for (const { role, url, name, tab, toggles = [] } of PAGES) {
         await expect(button).toHaveAttribute("aria-expanded", "true");
         await checkContrast(page);
       }
+      if (url === CART_PAGE) await emptyCart(page);
     });
   });
 }

@@ -289,18 +289,25 @@ components:
 
     Quote:
       type: object
-      required: [quote_id, price, currency, estimated_pickup_at, estimated_delivery_at, expires_at]
+      required: [quote_id, price, currency, estimated_pickup_at, estimated_delivery_at, standard_minutes, expires_at]
       properties:
         quote_id: { type: string }
         price: { $ref: "#/components/schemas/Money" }
         currency: { const: BAM }
         estimated_pickup_at: { $ref: "#/components/schemas/DateTime" }
         estimated_delivery_at: { $ref: "#/components/schemas/DateTime" }
+        standard_minutes:
+          type: object
+          required: [min, max]
+          description: How long a STANDARD delivery booked now takes, from booking to the dropoff, as a range shown to the restaurant.
+          properties:
+            min: { type: integer, minimum: 0 }
+            max: { type: integer, minimum: 0 }
         expires_at: { $ref: "#/components/schemas/DateTime" }
 
     CreateDeliveryRequest:
       type: object
-      required: [external_order_id, external_order_code, pickup, dropoff, ready_at, goods_amount, cash_to_collect]
+      required: [external_order_id, external_order_code, pickup, dropoff, ready_at, mode, goods_amount, cash_to_collect]
       properties:
         quote_id: { type: string }
         external_order_id: { type: integer, description: Još vrijedi's order id. }
@@ -308,6 +315,13 @@ components:
         pickup: { $ref: "#/components/schemas/Location" }
         dropoff: { $ref: "#/components/schemas/Location" }
         ready_at: { $ref: "#/components/schemas/DateTime" }
+        mode:
+          type: string
+          enum: [STANDARD, SCHEDULED]
+          description: STANDARD delivers as soon as possible after the goods are ready; SCHEDULED delivers at `deliver_at`.
+        deliver_at:
+          $ref: "#/components/schemas/DateTime"
+          description: Required for SCHEDULED, when the restaurant wants the goods (the same day).
         goods_amount: { $ref: "#/components/schemas/Money" }
         cash_to_collect:
           $ref: "#/components/schemas/Money"

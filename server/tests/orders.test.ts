@@ -2,12 +2,13 @@ import pool from "../src/config/db.js";
 import { generateOrderCode, ORDER_CODE_ALPHABET, parseOrderCode } from "../src/services/orders/codes.js";
 import { MAX_PENDING_ORDERS, PENDING_LIMIT_ERROR } from "../src/services/orders/send.js";
 import { deriveOrderStatus } from "../src/services/orders/status.js";
+import { WEEKDAYS } from "../src/utils/schedule.js";
 import {
   type Agent,
   cleanupUsers,
   createProduct,
   futureDate,
-  futurePickup,
+  laterToday,
   insertOrderItem,
   registerAndLogin,
   userId,
@@ -39,7 +40,7 @@ interface Line {
 }
 
 const send = (lines: Line[], extra: Record<string, unknown> = {}, agent: Agent = restaurant) =>
-  agent.post("/api/orders").send({ pickup_at: futurePickup(), items: lines, ...extra });
+  agent.post("/api/orders").send({ pickup_at: laterToday(), items: lines, ...extra });
 
 const line = (product: { id: number }, quantity: number, unitPrice: number | string = 5): Line => ({
   product_id: product.id,
@@ -119,15 +120,39 @@ describe("POST /api/orders", () => {
       [{ items: [{ product_id: product.id, quantity: 1, unit_price: -1 }] }, 400, "Price is not valid."],
       [{ items: [line(product, 1), line(product, 2)] }, 400, "A product can appear only once in an order."],
       [{ items: [line(product, 1)], pickup_at: "tomorrow" }, 400, "Pickup date is not valid."],
-      [{ items: [line(product, 1)], pickup_at: `${futureDate(-1)}T10:00` }, 400, "Pickup date must be between today and the products' expiry date."],
-      [{ items: [line(product, 1)], pickup_at: `${futureDate(31)}T10:00` }, 400, "Pickup date must be between today and the products' expiry date."],
+      [{ items: [line(product, 1)], pickup_at: `${futureDate(-1)}T10:00` }, 400, "Pickup time must be in the future."],
+      [{ items: [line(product, 1)], pickup_at: `${futureDate(1)}T10:00` }, 400, "Pickup must be today, within the store's pickup hours."],
       [{ items: [line(product, 1)], pickup_at: `${futureDate(0)}T00:00` }, 400, "Pickup time must be in the future."],
+      [{ items: [line(product, 1)], fulfilment_method: "DELIVERY", delivery_mode: "FAST" }, 400, "Delivery mode is not valid."],
+      [{ items: [line(product, 1)], fulfilment_method: "DELIVERY", delivery_mode: "SCHEDULED" }, 400, "Delivery time is not valid."],
+      [{ items: [line(product, 1)], fulfilment_method: "DELIVERY", delivery_mode: "SCHEDULED", delivery_time: "soon" }, 400, "Delivery time is not valid."],
     ];
     for (const [body, status, error] of cases) {
-      const response = await restaurant.post("/api/orders").send({ pickup_at: futurePickup(), ...body });
+      const response = await restaurant.post("/api/orders").send({ pickup_at: laterToday(), ...body });
       expect([response.status, response.body.error], JSON.stringify(body).slice(0, 80)).toEqual([status, error]);
     }
     expect((await pool.query("SELECT COUNT(*) AS count FROM orders WHERE store_id = $1", [product.store_id])).rows[0].count).toBe("0");
+  });
+
+  it("takes a pickup only today, within the store's pickup hours", async () => {
+    const product = await createProduct(store);
+    const today = WEEKDAYS[(new Date().getDay() + 6) % 7]!;
+    const setHours = (hours: { open: string; close: string } | null) =>
+      pool.query("UPDATE users SET pickup_schedule = $2 WHERE id = $1", [
+        product.store_id,
+        JSON.stringify(Object.fromEntries(WEEKDAYS.map((day) => [day, day === today ? hours : { open: "08:00", close: "20:00" }]))),
+      ]);
+    const pickupAt = async (time: string) =>
+      (await restaurant.post("/api/orders").send({ pickup_at: `${futureDate(0)}T${time}`, items: [line(product, 1)] })).body.error;
+
+    // Closed today: no pickup time fits.
+    await setHours(null);
+    expect(await pickupAt("23:59")).toBe("Pickup must be today, within the store's pickup hours.");
+    // The closing time itself is too late for a pickup.
+    await setHours({ open: "00:00", close: "23:59" });
+    expect(await pickupAt("23:59")).toBe("Pickup must be today, within the store's pickup hours.");
+    await setHours({ open: "00:00", close: "24:00" });
+    expect(await pickupAt("23:59")).toBeUndefined();
   });
 
   it("refuses products of two stores, and a store sending an order", async () => {

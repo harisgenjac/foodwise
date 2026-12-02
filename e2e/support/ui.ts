@@ -1,7 +1,7 @@
 // Small UI helpers shared by the specs. Kept as plain functions, not page objects.
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { API_URL } from "./accounts.js";
-import { sarajevoDate } from "./dates.js";
+import { sarajevoMinutesNow } from "./dates.js";
 
 // A dialog that closes goes back over its own history entry (so the phone's Back closes dialogs,
 // see useOverlay in the client). That Back runs a moment later, and a navigation started before it
@@ -35,12 +35,16 @@ export const loginViaForm = async (page: Page, email: string, password: string) 
   await expect(page).toHaveURL(/\/dashboard$/);
 };
 
-// A restaurant's or store's My profile: opens a section of the accordion by its title.
+// A restaurant's or store's My profile: opens a section of the accordion by its title. The page
+// also opens the section a URL hash names (#location) once its data has loaded, so a click made
+// just before that closes it again: check, click and check again until it stays open.
 export const openProfileSection = async (page: Page, title: string | RegExp) => {
   const header = page.locator("[data-testid^=profile-section-] h2").getByRole("button", { name: title }).first();
   await expect(header).toBeVisible();
-  if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
-  await expect(header).toHaveAttribute("aria-expanded", "true");
+  await expect(async () => {
+    if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
+    await expect(header).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
+  }).toPass();
 };
 
 // Saves a restaurant's or store's My profile with the button at the bottom (the round one at the
@@ -127,8 +131,16 @@ export const emptyCart = async (page: Page) => {
   expect(response.ok(), `DELETE /api/cart → ${response.status()}`).toBe(true);
 };
 
+// The quantity field of a product's stepper on the cart page ("Količina u korpi: <name> (<unit>)").
+export const cartQuantity = (page: Page, productName: string) =>
+  page
+    .getByTestId("cart-line")
+    .filter({ hasText: productName })
+    // A substring match: the label ends with the unit.
+    .getByLabel(`Količina u korpi: ${productName} (`);
+
 // Puts a product into the cart from Search: + on its card adds 1; any other amount (also a
-// decimal like "2,5") is then typed into its line on the cart page.
+// decimal like "2.5") is then typed into its line's stepper on the cart page.
 export const addToCart = async (page: Page, productName: string, quantity: string) => {
   const card = await searchMarketplace(page, productName);
   await expect(card).toHaveCount(1);
@@ -136,24 +148,30 @@ export const addToCart = async (page: Page, productName: string, quantity: strin
   await expect(card.getByRole("group", { name: `Količina u korpi: ${productName}` })).toBeVisible();
   if (quantity === "1") return;
   await open(page, "/cart");
-  const input = page.getByLabel(`Količina: ${productName}`);
+  const input = cartQuantity(page, productName);
   await input.fill(quantity);
   await input.press("Enter");
-  await input.blur();
-  await expect(page.getByTestId("cart-line").filter({ hasText: productName }).getByLabel(`Količina: ${productName}`)).toHaveValue(quantity);
+  // The field shows the amount in Bosnian ("2,5").
+  await expect(cartQuantity(page, productName)).toHaveValue(quantity.replace(".", ","));
 };
 
-// Opens the cart, picks the pickup (tomorrow at `time`) and sends the order. Returns the code
-// from the confirmation (K7PM); the confirmation stays on screen for the caller to check.
-export const checkout = async (page: Page, { time = "12:00", acceptPartial = true }: { time?: string; acceptPartial?: boolean } = {}) => {
+// The pickup slots on the cart page ("Vrijeme preuzimanja danas").
+export const pickupSlots = (page: Page) => page.getByRole("group", { name: /^Vrijeme preuzimanja danas/ });
+
+// Opens the cart, picks today's first pickup slot and sends the order. Returns the slot's time
+// ("15:30"); the confirmation stays on screen for the caller to check. A pickup is only for today,
+// so the test is skipped after the last slot (23:30, the e2e stores pick up all day).
+export const checkout = async (page: Page, { acceptPartial = true }: { acceptPartial?: boolean } = {}) => {
+  test.skip(sarajevoMinutesNow() >= 23 * 60 + 25, "no pickup time left today");
   if (!page.url().endsWith("/cart")) await open(page, "/cart");
-  await page.getByLabel("Datum preuzimanja").fill(sarajevoDate(1));
-  await page.getByLabel("Datum preuzimanja").press("Enter");
-  await page.getByLabel("Vrijeme preuzimanja").fill(time);
+  const slot = pickupSlots(page).getByRole("button").first();
+  const time = ((await slot.textContent()) ?? "").trim();
+  await slot.click();
   const partial = page.getByRole("checkbox", { name: /Prihvatam djelimičnu isporuku/ });
   if (acceptPartial) await partial.check();
   else await partial.uncheck();
   await page.getByRole("button", { name: "Pošalji narudžbu" }).click();
+  return time;
 };
 
 // The code in the "Narudžba #K7PM je poslana" heading.
@@ -177,16 +195,16 @@ export const pickupCard = (page: Page, productName: string) => page.getByTestId(
 export const myOrderCard = (page: Page, productName: string) => page.getByTestId("my-order-card").filter({ hasText: productName });
 
 // The restaurant orders one product: an empty cart, the product added from its marketplace card,
-// and the checkout (pickup tomorrow at `time`). Returns the order's code.
+// and the checkout (pickup today at the first slot). Returns the order's code and pickup time.
 export const orderFromMarketplace = async (
   page: Page,
   productName: string,
-  { quantity, time = "12:00", acceptPartial = true }: { quantity: string; time?: string; acceptPartial?: boolean },
+  { quantity, acceptPartial = true }: { quantity: string; acceptPartial?: boolean },
 ) => {
   await emptyCart(page);
   await addToCart(page, productName, quantity);
-  await checkout(page, { time, acceptPartial });
-  return sentOrderCode(page);
+  const time = await checkout(page, { acceptPartial });
+  return { code: await sentOrderCode(page), time };
 };
 
 // The store's card of an order on Narudžbe, found by a product in it.

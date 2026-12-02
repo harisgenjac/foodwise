@@ -1,5 +1,5 @@
 import pool from "../src/config/db.js";
-import { type Agent, cleanupUsers, createProduct, futurePickup, registerAndLogin, userId } from "./helpers.js";
+import { type Agent, cleanupUsers, createProduct, laterToday, registerAndLogin, userId } from "./helpers.js";
 
 // The store's decision on a Pending order (docs/product.md): accept, accept less
 // or reject each item with a reason, or reject the whole order; shop sales from the freed amount.
@@ -32,7 +32,7 @@ const order = async (quantities: number[], acceptPartial = true) => {
     expect(quantity).toBeGreaterThan(0);
   }
   const response = await restaurant.post("/api/orders").send({
-    pickup_at: futurePickup(),
+    pickup_at: laterToday(),
     accept_partial: acceptPartial,
     items: products.map((product, index) => ({ product_id: product.id, quantity: quantities[index], unit_price: 5 })),
   });

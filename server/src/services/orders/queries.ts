@@ -47,7 +47,7 @@ const LINES = `JOIN LATERAL (
 const ORDER_COLUMNS = `
     orders.id, orders.code, orders.status, orders.fulfilment_method, orders.pickup_at, orders.accept_partial,
     orders.delivery_address, orders.delivery_fee_estimate::text AS delivery_fee_estimate, orders.delivery_estimated_at,
-    orders.ready_at,
+    orders.delivery_mode, orders.delivery_time, orders.ready_at,
     (SELECT json_build_object(
        'status', deliveries.status, 'price', deliveries.price::text,
        'cash_to_collect', deliveries.cash_to_collect::text,

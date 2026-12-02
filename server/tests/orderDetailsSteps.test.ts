@@ -12,6 +12,7 @@ import {
   cleanupUsers,
   createProduct,
   futureDate,
+  laterToday,
   orderOf,
   orderOne,
   registerAndLogin,
@@ -40,6 +41,8 @@ const COURIER: Courier = {
 };
 
 const mock = () => getDeliveryProvider() as MockProvider;
+// Open the whole day every day, so a pickup later today always fits.
+const HOURS = Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((day) => [day, { open: "00:00", close: "24:00" }]));
 
 beforeEach(async () => {
   store = await registerAndLogin(STORE, "STORE");
@@ -47,11 +50,10 @@ beforeEach(async () => {
   storeId = await userId(STORE);
   restaurantId = await userId(RESTAURANT);
   const sarajevo = await cityId("Sarajevo");
-  const hours = { mon: [{ from: "08:00", to: "20:00" }] };
   await pool.query(
     `UPDATE users SET city_id = $2, address = 'Ferhadija 1', phone = '033000000', latitude = 43.8563, longitude = 18.4131,
        pickup_schedule = $3 WHERE id = $1`,
-    [storeId, sarajevo, JSON.stringify(hours)],
+    [storeId, sarajevo, JSON.stringify(HOURS)],
   );
   await pool.query(
     "UPDATE users SET city_id = $2, address = 'Butmirska cesta 2', phone = '033111111', latitude = 43.8296, longitude = 18.3103 WHERE id = $1",
@@ -139,7 +141,7 @@ describe("GET /api/orders/:id steps and new fields", () => {
       address: "Ferhadija 1",
       city: "Sarajevo",
       phone: "033000000",
-      pickup_schedule: { mon: [{ from: "08:00", to: "20:00" }] },
+      pickup_schedule: HOURS,
     });
   });
 
@@ -170,7 +172,7 @@ describe("GET /api/orders/:id steps and new fields", () => {
     const first = await createProduct(store, { quantity: 10, discounted_price: 5 });
     const second = await createProduct(store, { quantity: 10, discounted_price: 2 });
     const sent = await restaurant.post("/api/orders").send({
-      pickup_at: `${futureDate(1)}T10:00:00`,
+      pickup_at: laterToday(),
       items: [
         { product_id: first.id, quantity: 4, unit_price: 5 },
         { product_id: second.id, quantity: 3, unit_price: 2 },

@@ -14,7 +14,7 @@ test("a rejected order puts the quantity back on offer, with no credits for the 
   const store = await storeContext.newPage();
   const restaurant = await restaurantContext.newPage();
 
-  const code = await test.step("Restoran naručuje 4 od 10 kg", async () => {
+  const { code } = await test.step("Restoran naručuje 4 od 10 kg", async () => {
     const card = await searchMarketplace(restaurant, productName);
     await expect(card.getByText("Dostupno: 10 kg")).toBeVisible();
     // Restaurants pay no credits: Search says nothing about them.

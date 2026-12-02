@@ -40,7 +40,7 @@ const insertItem = async (
 // Turns an order into a delivery order whose goods are ready at local `time` on CURRENT_DATE + `days`.
 const makeDelivery = async (orderId: number, { days = 0, time }: { days?: number; time: string }) => {
   await pool.query(
-    `UPDATE orders SET fulfilment_method = 'DELIVERY', delivery_address = 'Ferhadija 1',
+    `UPDATE orders SET fulfilment_method = 'DELIVERY', delivery_mode = 'STANDARD', delivery_address = 'Ferhadija 1',
        delivery_latitude = 43.859, delivery_longitude = 18.425, delivery_fee_estimate = 5,
        delivery_estimated_at = pickup_at,
        ready_at = ((CURRENT_DATE + ${Number(days)}) + $2::time) AT TIME ZONE current_setting('TimeZone')

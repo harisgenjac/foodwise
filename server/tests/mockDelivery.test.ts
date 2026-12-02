@@ -48,6 +48,7 @@ const deliveryRequest = (overrides: Partial<CreateDeliveryRequest> = {}): Create
   external_order_id: 42,
   external_order_code: "K7PM",
   ...quoteRequest(),
+  mode: "STANDARD",
   cash_to_collect: "29.10",
   ...overrides,
 });
@@ -171,14 +172,17 @@ describe("MockProvider quote", () => {
       currency: "BAM",
       estimated_pickup_at: "2026-11-16T10:35:00.000Z",
       estimated_delivery_at: "2026-11-16T11:06:00.000Z",
+      standard_minutes: { min: 30, max: 40 },
       expires_at: "2026-11-16T10:10:00.000Z",
     });
     expect(quote.quote_id).toMatch(/^mock_q_/);
   });
 
-  it("counts from now when the ready time has passed", async () => {
+  it("counts from now when the ready time has passed: a standard delivery arrives at now + 40 minutes", async () => {
     const quote = await quoteOf(quoteRequest({ ready_at: "2026-11-16T09:00:00Z" }));
-    expect(quote.estimated_pickup_at).toBe("2026-11-16T10:05:00.000Z");
+    // The route takes 31 minutes, so the courier comes at 10:09 (not before now + 5).
+    expect(quote.estimated_delivery_at).toBe("2026-11-16T10:40:00.000Z");
+    expect(quote.estimated_pickup_at).toBe("2026-11-16T10:09:00.000Z");
   });
 
   it("charges the base price for the same address", async () => {
@@ -221,6 +225,42 @@ describe("MockProvider deliveries", () => {
       failure_reason: null,
     });
     expect(await provider.getDelivery(delivery.delivery_id)).toEqual(delivery);
+  });
+
+  it("books a standard delivery for now + 40 minutes and a scheduled one for its time", async () => {
+    const ready = { ready_at: "2026-11-16T10:00:00Z", cash_to_collect: "29.10" };
+    const standard = await provider.createDelivery(deliveryRequest(ready), "order-standard");
+    expect(standard).toMatchObject({
+      estimated_pickup_at: "2026-11-16T10:09:00.000Z",
+      estimated_delivery_at: "2026-11-16T10:40:00.000Z",
+    });
+    const scheduled = await provider.createDelivery(
+      deliveryRequest({ ...ready, mode: "SCHEDULED", deliver_at: "2026-11-16T14:00:00Z" }),
+      "order-scheduled",
+    );
+    // The courier leaves the store in time for the route (31 minutes).
+    expect(scheduled).toMatchObject({
+      estimated_pickup_at: "2026-11-16T13:29:00.000Z",
+      estimated_delivery_at: "2026-11-16T14:00:00.000Z",
+    });
+    // A time the route cannot make is moved to the earliest possible arrival.
+    const tooSoon = await provider.createDelivery(
+      deliveryRequest({ ...ready, mode: "SCHEDULED", deliver_at: "2026-11-16T10:10:00Z" }),
+      "order-too-soon",
+    );
+    expect(tooSoon.estimated_delivery_at).toBe("2026-11-16T10:36:00.000Z");
+  });
+
+  it("refuses a delivery mode or a scheduled time that is not valid", async () => {
+    const cases: [Partial<CreateDeliveryRequest>, string][] = [
+      [{ mode: "FAST" as never }, "The delivery mode is not valid."],
+      [{ mode: "SCHEDULED" }, "The delivery time is not a valid date and time."],
+      [{ mode: "SCHEDULED", deliver_at: "2026-11-16T09:00:00Z" }, "The delivery time has passed."],
+    ];
+    for (const [overrides, message] of cases) {
+      const error = await refusal(provider.createDelivery(deliveryRequest(overrides), `bad-${message}`));
+      expect([error.status, error.code, error.message]).toEqual([400, "INVALID_REQUEST", message]);
+    }
   });
 
   it("returns the same delivery for the same idempotency key", async () => {

@@ -169,7 +169,21 @@ export const makeCartLine = (overrides: Partial<CartLine> = {}): CartLine => ({
 });
 
 export const makeCart = (items: CartLine[] = [makeCartLine()], overrides: Partial<Cart> = {}): Cart => ({
-  store: items.length > 0 ? { id: 2, business_name: "Prodavnica Merkator", orders_paused: false, orders_paused_until: null } : null,
+  store:
+    items.length > 0
+      ? {
+          id: 2,
+          business_name: "Prodavnica Merkator",
+          orders_paused: false,
+          orders_paused_until: null,
+          logo_url: null,
+          address: "Ferhadija 5",
+          city: "Sarajevo",
+          distance_km: 2.1,
+          pickup_schedule: null,
+          delivery_enabled: true,
+        }
+      : null,
   items,
   totals: { lines: items.length, total: "10.00" },
   pending_orders: 0,

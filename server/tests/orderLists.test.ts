@@ -241,7 +241,7 @@ describe("order lists", () => {
       const pickup = await order(restaurant, product.id);
       const delivery = await order(restaurant, product.id);
       await pool.query(
-        `UPDATE orders SET fulfilment_method = 'DELIVERY', delivery_address = 'Butmirska cesta 2', delivery_latitude = 43.83,
+        `UPDATE orders SET fulfilment_method = 'DELIVERY', delivery_mode = 'STANDARD', delivery_address = 'Butmirska cesta 2', delivery_latitude = 43.83,
            delivery_longitude = 18.31, delivery_fee_estimate = 3, delivery_estimated_at = NOW() WHERE id = $1`,
         [delivery],
       );
@@ -394,7 +394,7 @@ describe("order lists", () => {
       expect(details.body.order.items[0].image_url).toBe("suggested:bakery");
 
       await acceptItem(store, itemId);
-      const pickups = await store.get("/api/orders/pickups").query({ scope: "upcoming" });
+      const pickups = await store.get("/api/orders/pickups").query({ scope: "today" });
       expect(pickups.body.orders[0].party_logo_url).toBe("/uploads/logos/restaurant.png");
     });
 

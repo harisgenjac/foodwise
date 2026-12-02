@@ -11,6 +11,11 @@ describe("App", () => {
     expect(response.body.error).toBe("You are not logged in.");
   });
 
+  it("tells browsers not to keep API answers", async () => {
+    const response = await request(app).get("/api/cart");
+    expect(response.headers["cache-control"]).toBe("no-store");
+  });
+
   it("returns a JSON 404 for an unknown API route", async () => {
     const response = await request(app).get("/api/does-not-exist");
     expect(response.status).toBe(404);

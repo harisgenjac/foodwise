@@ -21,7 +21,7 @@ test("the store gets an email for a new order, and its link opens the order", as
   const restaurantContext = await browser.newContext({ storageState: storageState("restaurant") });
   const restaurant = await restaurantContext.newPage();
 
-  const code = await test.step("Restoran naručuje 2,5 kg", () =>
+  const { code, time } = await test.step("Restoran naručuje 2,5 kg", () =>
     orderFromMarketplace(restaurant, productName, { quantity: "2.5" }),
   );
   await restaurantContext.close();
@@ -34,7 +34,7 @@ test("the store gets an email for a new order, and its link opens the order", as
     expect(message.Text).toContain(`Narudžba: #${code}`);
     expect(message.Text).toContain(`- ${productName}, 2,5 kg: 5,00 KM`);
     expect(message.Text).toContain(`Restoran: ${ACCOUNTS.restaurant.businessName}`);
-    expect(message.Text).toContain(`Preuzimanje: ${sarajevoDate(1).replaceAll("/", ".")}. 12:00`);
+    expect(message.Text).toContain(`Preuzimanje: ${sarajevoDate(0).replaceAll("/", ".")}. ${time}`);
     expect(message.HTML).toContain(`Nova narudžba #${code}</h1>`);
     expect(message.HTML).toContain(">Otvori narudžbu</a>");
     return message;

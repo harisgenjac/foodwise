@@ -6,6 +6,7 @@ import OrderImage from "./OrderImage.js";
 import OrderItemThumbnails from "./OrderItemThumbnails.js";
 import { formatMoney, formatOrderCode, formatOrderDateTime, itemsSummary, ORDER_STATUS_STYLES, orderStatusLabel } from "../../utils/orders.js";
 import AnswerDeadline from "./AnswerDeadline.js";
+import { deliveryModeText } from "../../utils/delivery.js";
 import type { Order } from "../../types/index.js";
 
 interface OrderCardProps {
@@ -87,6 +88,11 @@ function OrderCard({ order, partyLabel, actions, viewer = "RESTAURANT" }: OrderC
                 order.fulfilment_method === "DELIVERY" && order.delivery_estimated_at
                   ? order.delivery_estimated_at
                   : order.pickup_at,
+              )}
+              {deliveryModeText(order, t) && (
+                <span data-testid="order-delivery-mode" className="block text-xs font-normal text-neutral-500">
+                  {deliveryModeText(order, t)}
+                </span>
               )}
             </dd>
           </div>

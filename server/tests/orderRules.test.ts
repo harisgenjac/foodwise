@@ -3,7 +3,7 @@ import {
   cleanupUsers,
   createProduct,
   futureDate,
-  futurePickup,
+  laterToday,
   productPayload,
   registerAndLogin,
   acceptItem,
@@ -17,7 +17,7 @@ let store: Agent;
 let restaurant: Agent;
 
 // Sends a one-item order at the test product's price (5 KM).
-const send = (productId: number | string, quantity: unknown, pickup_at = futurePickup()) =>
+const send = (productId: number | string, quantity: unknown, pickup_at = laterToday()) =>
   restaurant.post("/api/orders").send({ pickup_at, items: [{ product_id: productId, quantity, unit_price: 5 }] });
 
 // The item of a sent one-item order.
@@ -53,15 +53,13 @@ describe("Order rules", () => {
     });
 
     it.each([
-      ["in the past", `${futureDate(-1)}T10:00:00`],
-      ["after the expiry date", `${futureDate(31)}T10:00:00`],
-    ])("rejects a pickup date %s", async (_, pickupDate) => {
+      ["in the past", `${futureDate(-1)}T10:00:00`, "Pickup time must be in the future."],
+      ["after today", `${futureDate(1)}T10:00:00`, "Pickup must be today, within the store's pickup hours."],
+    ])("rejects a pickup date %s", async (_, pickupDate, error) => {
       const product = await createProduct(store);
       const response = await send(product.id, 2, pickupDate);
       expect(response.status).toBe(400);
-      expect(response.body.error).toBe(
-        "Pickup date must be between today and the products' expiry date.",
-      );
+      expect(response.body.error).toBe(error);
     });
 
     it("returns 404 for a non-numeric product id", async () => {

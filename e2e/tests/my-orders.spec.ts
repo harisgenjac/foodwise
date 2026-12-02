@@ -75,9 +75,9 @@ test("a restaurant follows, filters and cancels its orders on My orders", async 
   await acceptOrder(store, orders.today.id);
   await acceptOrder(store, orders.yesterday.id);
   await acceptOrder(store, orders.delivery.id, new Date(Date.now() + 20 * 60_000));
-  // sendOrder picks tomorrow at 12:00: today at 00:01 (passed, not late) and yesterday at 13:30.
-  await shiftPickup(orders.today.id, "-1 day -11 hours -59 minutes");
-  await shiftPickup(orders.yesterday.id, "-2 days +1 hour +30 minutes");
+  // sendOrder picks today at 23:59: today at 00:01 (passed, not late) and yesterday at 13:30.
+  await shiftPickup(orders.today.id, "-23 hours -58 minutes");
+  await shiftPickup(orders.yesterday.id, "-1 day -10 hours -29 minutes");
   await store.dispose();
 
   const context = await browser.newContext({ storageState: fresh.storageState });

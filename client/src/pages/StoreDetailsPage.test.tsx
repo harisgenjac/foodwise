@@ -259,7 +259,7 @@ describe("StoreDetailsPage", () => {
   describe("cart bar", () => {
     it("shows this store's cart with the count, the total and the saving", async () => {
       cart = makeCart([makeCartLine({ product_id: 3, name: "Hljeb", quantity: "2", original_price: "10.00", unit_price_seen: "5.00" })], {
-        store: { id: 2, business_name: "Market Centar", orders_paused: false, orders_paused_until: null },
+        store: { ...makeCart().store!, business_name: "Market Centar" },
         totals: { lines: 1, total: "10.00" },
       });
       renderPage();

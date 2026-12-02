@@ -9,7 +9,7 @@ import {
   cleanupCompanies,
   cleanupUsers,
   createProduct,
-  futurePickup,
+  laterToday,
   insertCompany,
   insertUser,
   login,
@@ -321,7 +321,7 @@ describe("Companies", () => {
       expect((await restaurant.post("/api/favorites").send({ store_id: product.store_id })).status).toBe(404);
       const order = await restaurant
         .post("/api/orders")
-        .send({ pickup_at: futurePickup(1), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
+        .send({ pickup_at: laterToday(), items: [{ product_id: product.id, quantity: 1, unit_price: 5 }] });
       expect(order.status).toBe(409);
       expect(order.body.code).toBe("ORDER_NOT_SENT");
 

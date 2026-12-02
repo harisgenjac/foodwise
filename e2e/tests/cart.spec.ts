@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, runId, storageState } from "../support/accounts.js";
 import { apiAs, cancelOrder, createProduct, recordShopSale, setProductPrice } from "../support/api.js";
-import { addToCart, checkout, emptyCart, open, searchMarketplace, sentOrderId, settleOverlays, toast } from "../support/ui.js";
+import { addToCart, checkout, emptyCart, open, pickupSlots, searchMarketplace, sentOrderId, settleOverlays, toast } from "../support/ui.js";
 
-// The restaurant's cart (docs/product.md): one store per cart, the flags of
-// lines whose offer changed, and what sending does with them with partial fulfilment on and off.
-// The seeded restaurant is shared by the specs, so each test starts and ends with an empty cart
-// and cancels the orders it sent (they would count towards the pending-order limit).
+// The restaurant's cart (docs/product.md): one store per cart, how the cart follows the store's
+// changes (a new price and a lower available quantity are taken with a toast, a sold-out product
+// must be removed), and what sending does with partial fulfilment on and off. The seeded restaurant
+// is shared by the specs, so each test starts and ends with an empty cart and cancels the orders it
+// sent (they would count towards the pending-order limit).
 
 const cartLine = (page: Page, name: string) => page.getByTestId("cart-line").filter({ hasText: name });
 
@@ -61,7 +62,7 @@ test.describe("cart", () => {
     await expect(cartLine(restaurant, mine)).toHaveCount(0);
   });
 
-  test("with partial fulfilment on, sends what it can and keeps the rest in the cart", async () => {
+  test("takes a new price and less stock with a toast, and a sold-out product must be removed", async () => {
     const id = runId();
     const chicken = `E2E Piletina ${id}`;
     const milk = `E2E Mlijeko ${id}`;
@@ -75,34 +76,34 @@ test.describe("cart", () => {
     await addToCart(restaurant, milk, "2");
     await addToCart(restaurant, cheese, "1");
 
-    // The cheese gets more expensive before the cart is opened: the cart shows it.
+    // Before the cart is opened the cheese gets more expensive, the store sells chicken in its shop
+    // (2 kg left) and the milk sells out.
     await setProductPrice(storeApi, cheeseProduct.id, 3.5);
-    await open(restaurant, "/cart");
-    await expect(cartLine(restaurant, cheese).getByText("Cijena je porasla na 3.50 KM (bila je 3.00 KM).", { exact: false })).toBeVisible();
-
-    // While the cart is open, the store sells in its shop: chicken down to 2 kg, the milk sold out.
     await recordShopSale(storeApi, chickenProduct.id, 8);
     await recordShopSale(storeApi, milkProduct.id, 5);
     await storeApi.dispose();
 
+    await open(restaurant, "/cart");
+    await expect(toast(restaurant, `${cheese}: nova cijena 3,50 KM`)).toBeVisible();
+    await expect(toast(restaurant, `${chicken}: količina smanjena na 2 kg, toliko je dostupno.`)).toBeVisible();
+    await expect(cartLine(restaurant, cheese).getByText("3,50 KM").first()).toBeVisible();
+    await expect(cartLine(restaurant, chicken).getByTestId("cart-line-total")).toHaveText("4,00 KM");
+
+    const milkLine = cartLine(restaurant, milk);
+    await expect(milkLine.getByText("Više nije dostupno. Uklonite ga iz korpe.")).toBeVisible();
+    await expect(milkLine.getByTestId("cart-stepper")).toHaveCount(0);
+    await pickupSlots(restaurant).getByRole("button").first().click();
+    await expect(restaurant.getByRole("button", { name: "Pošalji narudžbu" })).toBeDisabled();
+    await expect(restaurant.getByTestId("cart-send-reason")).toHaveText("Uklonite proizvode koji više nisu dostupni.");
+
+    await restaurant.getByRole("button", { name: "Ukloni nedostupne" }).click();
+    await expect(restaurant.getByTestId("cart-line")).toHaveCount(2);
     await checkout(restaurant, { acceptPartial: true });
     sentOrders.push(await sentOrderId(restaurant));
-    await expect(restaurant.getByText("Iznos 4.00 KM.", { exact: false })).toBeVisible();
-    await expect(restaurant.getByText(`${chicken}: 2 kg umjesto 4 kg, nema više na stanju`)).toBeVisible();
-    await expect(restaurant.getByText(`${milk} nije poslan: rasprodano`)).toBeVisible();
-    await expect(restaurant.getByText(`${cheese} nije poslan: cijena je porasla na 3.50 KM`)).toBeVisible();
-
-    // The lines that were not sent wait in the cart with their flag.
-    await restaurant.getByRole("button", { name: "Nazad u korpu" }).click();
-    await expect(restaurant.getByTestId("cart-line")).toHaveCount(2);
-    await expect(cartLine(restaurant, milk).getByText("Više nije dostupno")).toBeVisible();
-    await cartLine(restaurant, cheese).getByRole("button", { name: "Prihvati novu cijenu" }).click();
-    await expect(cartLine(restaurant, cheese).getByText("Cijena je porasla", { exact: false })).toHaveCount(0);
-    await restaurant.getByRole("button", { name: "Ukloni nedostupne" }).click();
-    await expect(restaurant.getByTestId("cart-line")).toHaveCount(1);
+    await expect(restaurant.getByText("Iznos 7,50 KM.", { exact: false })).toBeVisible();
   });
 
-  test("with partial fulfilment off, sends nothing until the marked line is fixed", async () => {
+  test("with partial fulfilment off, a change while sending sends nothing; the cart adjusts and sends", async () => {
     const bread = `E2E Hljeb ${runId()}`;
     const storeApi = await apiAs("store");
     const breadProduct = await createProduct(storeApi, { name: bread, quantity: 5 });
@@ -110,20 +111,19 @@ test.describe("cart", () => {
     await addToCart(restaurant, bread, "5");
     await open(restaurant, "/cart");
     await expect(cartLine(restaurant, bread)).toBeVisible();
+    // The store sells in its shop while the cart is open.
     await recordShopSale(storeApi, breadProduct.id, 2);
     await storeApi.dispose();
 
     await checkout(restaurant, { acceptPartial: false });
-    await expect(toast(restaurant, "Narudžba nije poslana. Ispravite označene stavke ili prihvatite djelimičnu isporuku.")).toBeVisible();
-    const line = cartLine(restaurant, bread);
-    await expect(line.getByText("Zbog ove stavke narudžba nije poslana.")).toBeVisible();
-    await expect(line.getByText("Dostupno još samo 3 kg.")).toBeVisible();
+    await expect(toast(restaurant, "Narudžba nije poslana jer se korpa u međuvremenu promijenila.")).toBeVisible();
+    // The cart reloads and lowers the quantity to what is left.
+    await expect(toast(restaurant, `${bread}: količina smanjena na 3 kg, toliko je dostupno.`)).toBeVisible();
+    await expect(cartLine(restaurant, bread).getByTestId("cart-line-total")).toHaveText("6,00 KM");
 
-    await line.getByRole("button", { name: "Smanji na 3 kg" }).click();
-    await expect(line.getByText("Dostupno još samo", { exact: false })).toHaveCount(0);
     await restaurant.getByRole("button", { name: "Pošalji narudžbu" }).click();
     sentOrders.push(await sentOrderId(restaurant));
-    await expect(restaurant.getByText("Iznos 6.00 KM.", { exact: false })).toBeVisible();
+    await expect(restaurant.getByText("Iznos 6,00 KM.", { exact: false })).toBeVisible();
     await expect(restaurant.getByRole("link", { name: "Korpa", exact: true })).toBeVisible();
   });
 });

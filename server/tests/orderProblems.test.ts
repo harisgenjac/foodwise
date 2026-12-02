@@ -98,7 +98,7 @@ describe("POST /api/orders/:id/problems", () => {
   it("delivery orders take the delivery reasons", async () => {
     const { orderId } = await pickupOrder();
     await pool.query(
-      `UPDATE orders SET fulfilment_method = 'DELIVERY', delivery_address = 'Butmirska 2, Sarajevo', delivery_latitude = 43.8,
+      `UPDATE orders SET fulfilment_method = 'DELIVERY', delivery_mode = 'STANDARD', delivery_address = 'Butmirska 2, Sarajevo', delivery_latitude = 43.8,
          delivery_longitude = 18.3, delivery_fee_estimate = 5, delivery_estimated_at = NOW() WHERE id = $1`,
       [orderId],
     );

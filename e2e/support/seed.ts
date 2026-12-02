@@ -27,10 +27,11 @@ export const assertE2eDatabase = (databaseUrl: string) => {
 
 type Business = { email: string; firstName: string; lastName: string; businessName: string };
 
-// Open all day every day, so the store page says "open now" whenever a test runs; pickup
-// 10:00–18:00 every day.
+// Open all day every day, so the store page says "open now" whenever a test runs, and pickup all
+// day too: a pickup (and a scheduled delivery) is only for today, so the specs can send orders at
+// any time of day (until the last slot, 23:30).
 const OPEN_ALL_DAY = everyDay("00:00", "24:00");
-const PICKUP_HOURS = everyDay("10:00", "18:00");
+const PICKUP_HOURS = everyDay("00:00", "24:00");
 // The specs publish many products with the shared stores, and the chromium and iPhone projects
 // both run some of them, so a Standard plan's 50 credits are not enough for a full run.
 const EXTRA_CREDITS = 150;

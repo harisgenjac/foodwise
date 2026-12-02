@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { deliveryModeText } from "../../utils/delivery.js";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import SendChangesList from "../order/SendChangesList.js";
 import { formatOrderDateTime, orderStatusLabel } from "../../utils/orders.js";
@@ -81,6 +82,8 @@ function OrderDetailsAccordion({ order }: { order: OrderDetails }) {
   const rows: Row[] = [];
   if (order.fulfilment_method === "DELIVERY") {
     rows.push({ label: t("orders.delivery.address"), value: order.delivery_address ?? "–" });
+    const mode = deliveryModeText(order, t);
+    if (mode) rows.push({ label: t("orders.delivery.mode"), value: mode });
   }
   rows.push({ label: t("orderPage.details.orderedAt"), value: formatOrderDateTime(order.created_at) });
   rows.push({ label: t("orders.partialSetting"), value: order.accept_partial ? t("orders.partialOn") : t("orders.partialOff") });

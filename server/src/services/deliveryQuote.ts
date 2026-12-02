@@ -23,6 +23,8 @@ interface DeliveryEstimate {
   price: string;
   estimated_pickup_at: string;
   estimated_delivery_at: string;
+  // A standard delivery's range in minutes (the cart shows it).
+  standard_minutes: { min: number; max: number };
 }
 
 type DeliveryOption =
@@ -94,6 +96,10 @@ export const quoteDelivery = async (
     goods_amount: goodsAmount.toFixed(2),
   });
   if (!result.available) return { available: false, reason: result.code };
-  const { price, estimated_pickup_at, estimated_delivery_at } = result.quote;
-  return { available: true, estimate: { price, estimated_pickup_at, estimated_delivery_at }, dropoff };
+  const { price, estimated_pickup_at, estimated_delivery_at, standard_minutes } = result.quote;
+  return {
+    available: true,
+    estimate: { price, estimated_pickup_at, estimated_delivery_at, standard_minutes },
+    dropoff,
+  };
 };
