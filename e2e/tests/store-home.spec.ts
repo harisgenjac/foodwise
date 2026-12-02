@@ -106,7 +106,7 @@ test("the sidebar lists the store's pages in order, ends with My profile and the
   await field.fill("sir");
   await field.press("Enter");
   await expect(page).toHaveURL(/\/my-products\?q=sir$/);
-  await expect(page.getByPlaceholder("Pretraga po imenu")).toHaveValue("sir");
+  await expect(page.getByPlaceholder("Pretraga po nazivu proizvoda")).toHaveValue("sir");
   await expect(field).toHaveValue("");
 });
 

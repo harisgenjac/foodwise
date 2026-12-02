@@ -102,3 +102,12 @@ export function formatTimeTyping(next: string, previous: string): string {
   if (digits.length < 2 || (digits.length === 2 && deleting)) return digits;
   return `${digits.slice(0, 2)}:${digits.slice(2)}`;
 }
+
+// A date (YYYY-MM-DD or a timestamp) as the design shows it: 02.12.2026.
+export const formatDotDate = (value: string) => {
+  const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (plain) return `${plain[3]}.${plain[2]}.${plain[1]}.`;
+  const date = new Date(value);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}.`;
+};

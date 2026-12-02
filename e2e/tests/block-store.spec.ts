@@ -32,7 +32,7 @@ test("a blocked store loses its session and its offers until the admin unblocks 
   await test.step("Prodavnica je prijavljena, restoran vidi ponudu", async () => {
     await expect(await searchMarketplace(restaurant, productName)).toHaveCount(1);
     await open(store, "/my-products");
-    await expect(store.getByRole("heading", { level: 1, name: "Moji Proizvodi" })).toBeVisible();
+    await expect(store.getByRole("heading", { level: 1, name: "Moji proizvodi" })).toBeVisible();
   });
 
   await test.step("Admin blokira prodavnicu s razlogom", async () => {

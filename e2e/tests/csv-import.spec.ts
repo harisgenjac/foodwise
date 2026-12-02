@@ -17,7 +17,7 @@ const csvFile = (rows: [string, string, string][]) => {
 
 const myProducts = async (page: Page, prefix: string) => {
   await open(page, "/my-products");
-  await page.getByPlaceholder("Pretraga po imenu").fill(prefix);
+  await page.getByPlaceholder("Pretraga po nazivu proizvoda").fill(prefix);
   return page.getByTestId("product-card").filter({ hasText: prefix });
 };
 
@@ -70,7 +70,7 @@ test("a store imports products from a CSV, and a CSV with an invalid row imports
     await expect(page.getByRole("dialog")).toBeHidden();
 
     await open(page, "/my-products");
-    await page.getByPlaceholder("Pretraga po imenu").fill(prefix);
+    await page.getByPlaceholder("Pretraga po nazivu proizvoda").fill(prefix);
     await expect(page.getByText("Nema rezultata", { exact: true })).toBeVisible();
     await expectAvailableCredits(page, before);
   });

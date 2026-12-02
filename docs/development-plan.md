@@ -140,7 +140,7 @@ First a web app that looks and works well on a phone (step 1, done except the it
 
 ### Step 1: what is left
 
-- [ ] My products cards: the edit, donate and delete icon buttons are 40×40 (below the 44 px target), and a card is about 460 px high (one product per screen).
+- [ ] My products cards: a card is still about 420 px high on a phone (one product per screen). The 40×40 icon buttons are gone since the redesign (2026-12-02): the actions are in a 44 px "⋯" menu.
 - [ ] Cart as a bottom sheet on phones (today a cart bar opens `/cart`).
 - [ ] The remaining main flows in a phone viewport too: the CSV import and donation specs still run only on desktop Chromium.
 - [ ] Check on real devices: iOS Safari's toolbar, keyboard and `100vh` behaviour are emulated (WebKit with the iPhone 13 profile), not checked on a device.

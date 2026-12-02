@@ -34,7 +34,7 @@ const OPEN_ALL_DAY = everyDay("00:00", "24:00");
 const PICKUP_HOURS = everyDay("00:00", "24:00");
 // The specs publish many products with the shared stores, and the chromium and iPhone projects
 // both run some of them, so a Standard plan's 50 credits are not enough for a full run.
-const EXTRA_CREDITS = 150;
+const EXTRA_CREDITS = 170;
 
 export const seedE2e = async (databaseUrl: string) => {
   assertE2eDatabase(databaseUrl);
