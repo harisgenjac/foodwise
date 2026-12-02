@@ -28,6 +28,9 @@ type MyProductCardProps =
 // days left), "Detalji" and the "⋯" actions menu.
 function MyProductCard(props: MyProductCardProps) {
   const { product } = props;
+  // The preview shows what restaurants will see: without an image of its own the generic product
+  // image (ProductImage's fallback). The list shows the category's tint and icon instead.
+  const showImage = Boolean(product.image_url) || props.preview === true;
   const { t, i18n } = useTranslation();
   const categories = t("categories", { returnObjects: true }) as Record<string, string>;
   const original = Number(product.original_price);
@@ -52,10 +55,10 @@ function MyProductCard(props: MyProductCardProps) {
     >
       <div
         className={`relative flex h-[150px] items-center justify-center overflow-hidden rounded-t-[19px] ${
-          product.image_url ? "bg-neutral-100" : getCategoryTint(product.category)
+          showImage ? "bg-neutral-100" : getCategoryTint(product.category)
         }`}
       >
-        {product.image_url ? (
+        {showImage ? (
           <ProductImage imageUrl={product.image_url} alt={product.name} className="h-full w-full object-cover" />
         ) : (
           <CategoryIcon className="h-14 w-14" strokeWidth={1.5} aria-hidden="true" />

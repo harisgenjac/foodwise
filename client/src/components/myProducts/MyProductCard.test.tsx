@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { Pencil } from "lucide-react";
 import MyProductCard from "./MyProductCard.js";
 import { makeProduct, t } from "../../test/utils.js";
+import { GENERIC_PRODUCT_IMAGE } from "../../utils/productImages.js";
 import type { Product } from "../../types/index.js";
 
 const renderCard = (overrides: Partial<Product> = {}) =>
@@ -102,5 +103,14 @@ describe("MyProductCard", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(within(card()).getByRole("heading", { name: "Pastrmka" })).toBeInTheDocument();
     expect(within(card()).getByText(t("myProducts.details"))).toHaveClass("opacity-60");
+  });
+
+  it("as a preview without an image shows the generic product image, not the category's icon", () => {
+    render(
+      <MemoryRouter>
+        <MyProductCard product={makeProduct({ name: "Pastrmka", image_url: null, category: "Fish" })} preview />
+      </MemoryRouter>,
+    );
+    expect(within(card()).getByRole("img")).toHaveAttribute("src", GENERIC_PRODUCT_IMAGE);
   });
 });
