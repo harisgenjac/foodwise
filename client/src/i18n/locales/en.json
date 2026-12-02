@@ -4,11 +4,8 @@
     "myProfile": "My Profile",
     "stores": "Stores",
     "myProducts": "My Products",
-    "addProduct": "Add Product",
     "donateFood": "Donate Food",
     "sponsor": "Become a Sponsor",
-    "humanitarian": "Humanitarian",
-    "pickups": "Pickups",
     "packing": "Packing",
     "reports": "Reports",
     "adminDashboard": "Platform overview",
@@ -33,7 +30,10 @@
     "orders": "Orders",
     "myOrders": "My orders",
     "search": "Search",
-    "donateFoodStore": "Donate food"
+    "donateFoodStore": "Donate food",
+    "handover": "Handover",
+    "language": "Language",
+    "languageCurrent": "Language: {{language}}"
   },
   "breadcrumbs": {
     "label": "Breadcrumb",
@@ -59,11 +59,11 @@
     "label": "Main navigation",
     "dashboard": "Home",
     "myProducts": "Products",
-    "pickups": "Pickups",
     "more": "More",
     "orders": "Orders",
     "search": "Search",
-    "stores": "Stores"
+    "stores": "Stores",
+    "handover": "Handover"
   },
   "auth": {
     "welcomeBack": "Welcome back",

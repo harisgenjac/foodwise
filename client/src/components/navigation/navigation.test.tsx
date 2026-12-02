@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import Layout from "../Layout.js";
 import { BOTTOM_NAV_ITEMS } from "./bottomNavItems.js";
+import i18n from "../../i18n/config.js";
 import { LocationDisplay, makeUser, renderWithProviders, t } from "../../test/utils.js";
 
 const store = makeUser({
@@ -50,6 +51,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   localStorage.clear();
+  await i18n.changeLanguage("bs");
   // A closed drawer goes back over its history entry asynchronously; the next test starts after it.
   cleanup();
   await waitFor(() => expect(window.history.state?.overlayDepth).toBeUndefined());
@@ -65,8 +67,14 @@ describe("MobileDrawer", () => {
 
     await userEvent.click(button);
     const drawer = screen.getByRole("dialog", { name: t("sidebar.menu") });
-    expect(within(drawer).getByRole("link", { name: t("sidebar.addProduct") })).toHaveAttribute("href", "/add-product");
-    expect(within(drawer).getByText(t("sidebar.humanitarian"))).toBeInTheDocument();
+    expect(within(drawer).getByRole("link", { name: t("sidebar.handover") })).toHaveAttribute("href", "/pickups");
+    expect(within(drawer).getByRole("link", { name: t("sidebar.sponsor") })).toHaveAttribute("href", "/sponsor");
+    // The account block at the bottom: My profile and the language.
+    const account = within(drawer).getByTestId("sidebar-account");
+    expect(within(account).getByRole("link", { name: "Moj profil" })).toHaveAttribute("href", "/my-profile");
+    // 48 px buttons, side by side.
+    expect(within(account).getByRole("link", { name: "Moj profil" })).toHaveClass("h-12", "flex-1");
+    expect(within(account).getByRole("button", { name: "Jezik: Bosanski" })).toHaveClass("h-12");
     expect(within(drawer).getByRole("button", { name: t("sidebar.closeMenu") })).toHaveFocus();
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(document.documentElement.style.overflow).toBe("hidden");
@@ -117,22 +125,35 @@ describe("MobileDrawer", () => {
     renderLayout(store);
     await userEvent.click(await menuButton());
     const drawer = screen.getByRole("dialog");
-    // The close button has focus; before it comes the logo, then Shift+Tab wraps to the last link.
+    // The close button has focus; before it comes the logo, then Shift+Tab wraps to the last button
+    // (the language button at the bottom).
     await userEvent.tab({ shift: true });
     expect(within(drawer).getAllByRole("link")[0]).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(within(drawer).getByRole("link", { name: t("sidebar.sponsor") })).toHaveFocus();
+    expect(within(drawer).getByRole("button", { name: "Jezik: Bosanski" })).toHaveFocus();
     await userEvent.tab();
     expect(within(drawer).getAllByRole("link")[0]).toHaveFocus();
   });
 
-  it("cannot be opened while the account setup is unfinished", async () => {
-    renderLayout(lockedStore);
+  it("opens while the account setup is unfinished, with only My profile and the language usable", async () => {
+    renderLayout(lockedStore, "/my-profile");
     const button = await menuButton();
-    expect(button).toBeDisabled();
+    expect(button).toBeEnabled();
     await userEvent.click(button);
-    // Only the account setup dialog is shown.
-    expect(screen.queryByRole("dialog", { name: t("sidebar.menu") })).not.toBeInTheDocument();
+    const drawer = screen.getByRole("dialog", { name: t("sidebar.menu") });
+    const nav = within(drawer).getByRole("navigation", { hidden: true });
+    expect(nav).toHaveAttribute("inert");
+    expect(nav).toHaveAttribute("aria-disabled", "true");
+    const account = within(drawer).getByTestId("sidebar-account");
+    expect(account.closest("[inert]")).toBeNull();
+    // Switching the language works while locked.
+    await userEvent.click(within(account).getByRole("button", { name: "Jezik: Bosanski" }));
+    await userEvent.click(within(account).getByRole("button", { name: "English" }));
+    expect(i18n.language).toBe("en");
+    expect(within(account).getByRole("button", { name: "Language: English" })).toBeInTheDocument();
+    // My profile is reachable too (the drawer closes on the link).
+    await userEvent.click(within(account).getByRole("link", { name: "My Profile" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/my-profile");
   });
 
   it("gives admins their links in the drawer", async () => {
@@ -155,14 +176,15 @@ describe("BottomNav", () => {
     expect(itemLinks()).toEqual(["/dashboard", "/my-products", "/orders", "/pickups"]);
     const bar = within(bottomBar()!);
     expect(bar.getByRole("link", { name: t("bottomNav.myProducts") })).toBeInTheDocument();
+    expect(bar.getByRole("link", { name: "Predaja" })).toHaveAttribute("href", "/pickups");
     expect(bar.getAllByRole("listitem").at(-1)).toHaveTextContent(t("bottomNav.more"));
   });
 
   it("shows the restaurant's pages from the config", async () => {
     renderLayout(restaurant);
     await waitFor(() => expect(bottomBar()).toBeInTheDocument());
-    // Pickups is the store's page; the restaurant gets Stores in its place.
-    expect(itemLinks()).toEqual(["/dashboard", "/search", "/my-orders", "/stores"]);
+    // Handover (Pickups) is the store's page; the restaurant gets Stores.
+    expect(itemLinks()).toEqual(["/dashboard", "/search", "/stores", "/my-orders"]);
     expect(within(bottomBar()!).getByRole("link", { name: t("bottomNav.search") })).toBeInTheDocument();
     expect(within(bottomBar()!).getByRole("link", { name: t("bottomNav.stores") })).toHaveAttribute("href", "/stores");
   });
@@ -187,11 +209,18 @@ describe("BottomNav", () => {
     expect(bottomBar()).not.toBeInTheDocument();
   });
 
-  it("is locked while the account setup is unfinished", async () => {
+  it("locks its pages while the account setup is unfinished, but More still opens the drawer", async () => {
     renderLayout(lockedStore, "/my-profile");
     await waitFor(() => expect(bottomBar()).toBeInTheDocument());
-    expect(bottomBar()).toHaveAttribute("aria-disabled", "true");
-    expect(bottomBar()).toHaveAttribute("inert");
+    const items = bottomBar()!.querySelectorAll("li");
+    for (const item of Array.from(items).slice(0, -1)) {
+      expect(item).toHaveAttribute("inert");
+      expect(item).toHaveAttribute("aria-disabled", "true");
+    }
+    const more = within(bottomBar()!).getByRole("button", { name: t("bottomNav.more") });
+    expect(more.closest("[inert]")).toBeNull();
+    await userEvent.click(more);
+    expect(screen.getByRole("dialog", { name: t("sidebar.menu") })).toBeInTheDocument();
   });
 
   it("opens the drawer from More and gives focus back to More when it closes", async () => {

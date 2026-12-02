@@ -18,15 +18,14 @@ import {
   Megaphone,
   Package,
   PackageCheck,
-  PackagePlus,
   ShieldCheck,
   Search,
   Store,
   UserPlus,
-  UserRound,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import SidebarAccount from "./SidebarAccount.js";
 
 interface SidebarLink {
   to: string;
@@ -42,7 +41,8 @@ interface SidebarLink {
 interface SidebarNavProps {
   // Labels shown (the open rail and the phone drawer) or icons only (the collapsed rail).
   expanded: boolean;
-  // `locked`: the account setup is unfinished, so the badge counts are not loaded.
+  // `locked`: the account setup is unfinished: the links are dimmed and inert and the badge counts
+  // are not loaded; the bottom block (My profile and the language) stays usable.
   locked?: boolean;
   // Called after a link is followed (the drawer closes).
   onNavigate?: () => void;
@@ -51,7 +51,8 @@ interface SidebarNavProps {
   replace?: boolean;
 }
 
-// The role's links, shared by the desktop rail (Sidebar) and the phone drawer (MobileDrawer).
+// The role's links as one flat list, shared by the desktop rail (Sidebar) and the phone drawer
+// (MobileDrawer), with SidebarAccount (My profile and the language) at the bottom.
 function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: SidebarNavProps) {
   const { user } = useAuth();
   const { t } = useTranslation();
@@ -96,32 +97,32 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
 
   useLiveOrderRefresh(loadPendingOrders);
 
-  // The store home page's design (design/store-home/store.dc.html) orders the first six; the pages
-  // it does not show (pickups, add product, my profile) follow them.
+  // The donation and sponsorship pages end the store's and the restaurant's lists.
+  const humanitarianLinks: SidebarLink[] = [
+    { to: "/donate-food", label: t(isStore ? "sidebar.donateFoodStore" : "sidebar.donateFood"), icon: HeartHandshake },
+    { to: "/sponsor", label: t("sidebar.sponsor"), icon: Handshake },
+  ];
+
+  // Adding a product is a button on the store home page and My products, not a link here.
   const storeLinks: SidebarLink[] = [
     { to: "/dashboard", label: t("sidebar.dashboard"), icon: LayoutDashboard },
     { to: "/my-products", label: t("sidebar.myProducts"), icon: Package },
     { to: "/orders", label: t("sidebar.orders"), icon: ReceiptText, badge: pendingOrders, badgeTone: "accent" },
     { to: "/packing", label: t("sidebar.packing"), icon: ClipboardList },
-    { to: "/reports", label: t("sidebar.reports"), icon: FileChartColumn },
+    { to: "/pickups", label: t("sidebar.handover"), icon: PackageCheck },
     { to: "/credits", label: t("sidebar.credits"), icon: Coins },
-    { to: "/pickups", label: t("sidebar.pickups"), icon: PackageCheck },
-    { to: "/add-product", label: t("sidebar.addProduct"), icon: PackagePlus },
-    { to: "/my-profile", label: t("sidebar.myProfile"), icon: UserRound },
+    { to: "/reports", label: t("sidebar.reports"), icon: FileChartColumn },
+    ...humanitarianLinks,
   ];
 
+  // The cart is in the header only.
   const restaurantLinks: SidebarLink[] = [
     { to: "/dashboard", label: t("sidebar.dashboard"), icon: LayoutDashboard },
-    { to: "/my-profile", label: t("sidebar.myProfile"), icon: UserRound },
-    { to: "/stores", label: t("sidebar.stores"), icon: Store },
     { to: "/search", label: t("sidebar.search"), icon: Search },
+    { to: "/stores", label: t("sidebar.stores"), icon: Store },
     { to: "/my-orders", label: t("sidebar.myOrders"), icon: ReceiptText },
     { to: "/reports", label: t("sidebar.reports"), icon: FileChartColumn },
-  ];
-
-  const humanitarianLinks: SidebarLink[] = [
-    { to: "/donate-food", label: t(isStore ? "sidebar.donateFoodStore" : "sidebar.donateFood"), icon: HeartHandshake },
-    { to: "/sponsor", label: t("sidebar.sponsor"), icon: Handshake },
+    ...humanitarianLinks,
   ];
 
   // A company headquarters manages its chain only; it never acts as a store.
@@ -131,7 +132,6 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
     { to: "/company/credits", label: t("sidebar.companyCredits"), icon: CreditCard, badge: pendingRequests },
     { to: "/company/reports", label: t("sidebar.companyReports"), icon: FileChartColumn },
     { to: "/company/profile", label: t("sidebar.companyProfile"), icon: Building2 },
-    { to: "/my-profile", label: t("sidebar.myProfile"), icon: UserRound },
   ];
 
   const adminLinks: SidebarLink[] = [
@@ -146,7 +146,6 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
     { to: "/admin/credit-requests", label: t("sidebar.adminCreditRequests"), icon: Inbox, badge: pendingRequests },
     { to: "/admin/announcements", label: t("sidebar.adminAnnouncements"), icon: Megaphone },
     { to: "/admin/actions", label: t("sidebar.adminActions"), icon: ClipboardList },
-    { to: "/my-profile", label: t("sidebar.myProfile"), icon: UserRound },
   ];
 
   const links = isAdmin
@@ -168,12 +167,13 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
         onClick={onNavigate}
         replace={replace}
         className={({ isActive }) =>
-          `relative flex items-center gap-3 rounded-lg py-2.5 text-sm transition-colors ${
+          // 48 px rows (the same height as the account buttons below), 16 px text, 22 px icons.
+          `relative flex h-12 items-center gap-3.5 rounded-[10px] text-base transition-colors ${
             expanded ? "px-3" : "justify-center px-0"
           } ${
             isActive
-              ? "bg-brand-50 text-brand-800 font-medium"
-              : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+              ? "bg-brand-50 text-brand-800 font-bold"
+              : "font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
           }`
         }
       >
@@ -182,7 +182,7 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
             {isActive && (
               <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-brand-800" />
             )}
-            <Icon className="h-5 w-5 shrink-0" strokeWidth={1.8} />
+            <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={1.8} />
             {expanded && <span className="truncate">{label}</span>}
             {badge !== undefined && badge > 0 && (
               <span
@@ -201,21 +201,18 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
   );
 
   return (
-    <nav className="px-3 py-4">
-      <ul className="space-y-1">{links.map(renderLink)}</ul>
-
-      {!isAdmin && !isCompany && (
-        <>
-          <div className="my-4 border-t border-neutral-100" />
-          {expanded && (
-            <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              {t("sidebar.humanitarian")}
-            </p>
-          )}
-          <ul className="space-y-1">{humanitarianLinks.map(renderLink)}</ul>
-        </>
-      )}
-    </nav>
+    // A column as tall as the rail or the drawer, so the account block sits at its bottom however
+    // many links there are.
+    <div className="flex min-h-full flex-col">
+      <nav
+        aria-disabled={locked}
+        inert={locked}
+        className={`px-3 py-4 ${locked ? "pointer-events-none select-none opacity-50" : ""}`}
+      >
+        <ul className="space-y-1">{links.map(renderLink)}</ul>
+      </nav>
+      <SidebarAccount expanded={expanded} onNavigate={onNavigate} replace={replace} />
+    </div>
   );
 }
 

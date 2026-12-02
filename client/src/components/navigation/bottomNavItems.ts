@@ -17,13 +17,13 @@ export const BOTTOM_NAV_ITEMS: Record<BottomNavRole, BottomNavItem[]> = {
     { to: "/dashboard", labelKey: "bottomNav.dashboard", icon: LayoutDashboard },
     { to: "/my-products", labelKey: "bottomNav.myProducts", icon: Package },
     { to: "/orders", labelKey: "bottomNav.orders", icon: ReceiptText },
-    { to: "/pickups", labelKey: "bottomNav.pickups", icon: PackageCheck },
+    { to: "/pickups", labelKey: "bottomNav.handover", icon: PackageCheck },
   ],
   RESTAURANT: [
     { to: "/dashboard", labelKey: "bottomNav.dashboard", icon: LayoutDashboard },
     { to: "/search", labelKey: "bottomNav.search", icon: Search },
-    { to: "/my-orders", labelKey: "bottomNav.orders", icon: ReceiptText },
     { to: "/stores", labelKey: "bottomNav.stores", icon: Store },
+    { to: "/my-orders", labelKey: "bottomNav.orders", icon: ReceiptText },
   ],
 };
 

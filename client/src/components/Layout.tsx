@@ -99,7 +99,7 @@ function Layout() {
             </div>
           </div>
           <div className="contents print:hidden">
-            {isMenuOpen && !setup.locked && <MobileDrawer onClose={closeMenu} />}
+            {isMenuOpen && <MobileDrawer onClose={closeMenu} locked={setup.locked} />}
             {bottomNavRole && (
               <BottomNav role={bottomNavRole} onOpenMore={openMenu} isMoreOpen={isMenuOpen} locked={setup.locked} />
             )}

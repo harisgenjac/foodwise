@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { assetUrl } from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -21,7 +20,8 @@ import {
 import Logo from "./brand/Logo.js";
 import { useNotifications } from "../context/NotificationsContext.js";
 import { useCart } from "../context/CartContext.js";
-import LanguageSwitcher from "./LanguageSwitcher.js";
+import UserAvatar from "./common/UserAvatar.js";
+import { userIdentity } from "../utils/userIdentity.js";
 import NotificationItem from "./notifications/NotificationItem.js";
 import { MOBILE_DRAWER_ID } from "./navigation/MobileDrawer.js";
 
@@ -71,7 +71,8 @@ interface HeaderProps {
   // The phone drawer (below md).
   isMenuOpen?: boolean;
   onOpenMenu?: () => void;
-  // While the account setup is unfinished only the profile menu (and the language) can be used.
+  // While the account setup is unfinished only the profile menu and the phone menu button (the
+  // drawer, for My profile and the language) can be used.
   locked?: boolean;
 }
 
@@ -80,8 +81,6 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
   const { t } = useTranslation();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
-  // Logo URL that failed to load, so the avatar falls back to initials; a new upload gets a new URL.
-  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const { notifications, unreadCount, markAllAsRead } = useNotifications();
   const { count: cartCount } = useCart();
   const navigate = useNavigate();
@@ -139,35 +138,16 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
     ? t("header.collapseSidebar")
     : t("header.expandSidebar");
   const ToggleIcon = isSidebarOpen ? PanelLeftClose : PanelLeftOpen;
-  // A branch (a store of a company) shows its name and its chain instead of the role.
-  const isBranch = user?.role === "STORE" && Boolean(user.company_name);
-  const roleLabel = isBranch
-    ? t("header.branchOf", { branch: user?.business_name ?? "", company: user?.company_name ?? "" })
-    : user?.role === "ADMIN"
-      ? t("auth.adminRole")
-      : user?.role === "COMPANY"
-        ? t("auth.companyRole")
-        : user?.role === "STORE"
-          ? t("auth.storeRole")
-          : t("auth.restaurantRole");
-  // A company headquarters login shows its company's logo, a branch without its own logo too.
-  const avatarUrl =
-    user?.role === "COMPANY" ? user.company_logo_url : user?.logo_url || (isBranch ? user?.company_logo_url : null);
-  // Accounts created by an admin have no name until the profile is filled in.
-  const fullName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
-  const displayName = fullName || user?.business_name || user?.email || "";
-  const initials = fullName
-    ? `${user?.first_name?.[0] ?? ""}${user?.last_name?.[0] ?? ""}`
-    : displayName.slice(0, 1).toUpperCase();
+  const { roleLabel, avatarUrl, displayName, initials } = userIdentity(user, t);
 
   return (
     <header className="sticky top-0 z-50 flex items-center justify-between h-16 px-4 bg-white/90 backdrop-blur border-b border-neutral-200">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        {/* Phones open the drawer; from md up the same place collapses the rail. */}
+        {/* Phones open the drawer (also while locked: its bottom block holds My profile and the
+            language); from md up the same place collapses the rail. */}
         <button
           type="button"
           onClick={onOpenMenu}
-          disabled={locked}
           aria-label={t("header.openMenu")}
           aria-haspopup="dialog"
           aria-expanded={isMenuOpen}
@@ -206,8 +186,8 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
 
       {(user?.role === "RESTAURANT" || user?.role === "STORE") && !locked && <HeaderSearch role={user.role} />}
 
+      {/* The language is switched at the bottom of the sidebar and the drawer. */}
       <div className="flex shrink-0 items-center sm:gap-1">
-        <LanguageSwitcher />
 
         {user?.role === "RESTAURANT" && (
           <Link
@@ -317,18 +297,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
             // Below md only the 36 px avatar shows, so p-1 makes it a 44 px target.
             className="flex items-center gap-2 p-1 md:pr-2 rounded-full hover:bg-neutral-100 transition-colors cursor-pointer"
           >
-            {avatarUrl && failedLogo !== avatarUrl ? (
-              <img
-                src={assetUrl(avatarUrl)}
-                alt={displayName}
-                onError={() => setFailedLogo(avatarUrl)}
-                className="w-9 h-9 rounded-full object-cover ring-1 ring-neutral-200"
-              />
-            ) : (
-              <span className="w-9 h-9 rounded-full bg-brand-100 text-brand-800 text-sm font-semibold flex items-center justify-center">
-                {initials}
-              </span>
-            )}
+            <UserAvatar avatarUrl={avatarUrl} initials={initials} alt={displayName} className="h-9 w-9 text-sm" />
             <span className="hidden md:flex flex-col items-start leading-tight">
               <span className="text-sm font-medium text-neutral-800">{displayName}</span>
               <span className="text-xs text-neutral-500">{roleLabel}</span>

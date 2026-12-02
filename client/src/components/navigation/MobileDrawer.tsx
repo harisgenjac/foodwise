@@ -15,7 +15,9 @@ const DESKTOP_QUERY = "(min-width: 48rem)";
 // while open. Closes on a link, the backdrop, the close button, Escape, Back and any page change;
 // focus moves into it and goes back to the button that opened it (the header menu button or
 // "More"). Links replace the drawer's history entry, so Back then leaves the new page.
-function MobileDrawer({ onClose }: { onClose: () => void }) {
+// `locked`: the account setup is unfinished; the drawer still opens, so My profile and the language
+// at its bottom are reachable on a phone, but its links are dimmed and inert.
+function MobileDrawer({ onClose, locked = false }: { onClose: () => void; locked?: boolean }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -54,7 +56,14 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
         className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl outline-none"
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-neutral-200 px-4">
-          <Link to="/dashboard" replace onClick={onClose} className="flex items-center gap-2">
+          <Link
+            to="/dashboard"
+            replace
+            onClick={onClose}
+            aria-disabled={locked || undefined}
+            tabIndex={locked ? -1 : undefined}
+            className={`flex items-center gap-2 ${locked ? "pointer-events-none" : ""}`}
+          >
             <Logo variant="full" className="h-10 w-10" textClassName="text-xl" />
           </Link>
           <button
@@ -67,8 +76,8 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
             <X className="h-5 w-5" strokeWidth={1.8} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
-          <SidebarNav expanded onNavigate={onClose} replace />
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+          <SidebarNav expanded locked={locked} onNavigate={onClose} replace />
         </div>
       </div>
     </div>

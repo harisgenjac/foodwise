@@ -4,11 +4,8 @@
     "myProfile": "Moj profil",
     "stores": "Prodavnice",
     "myProducts": "Moji proizvodi",
-    "addProduct": "Dodaj Proizvod",
     "donateFood": "Doniraj obrok",
     "sponsor": "Budi sponzor",
-    "humanitarian": "Humanitarno",
-    "pickups": "Preuzimanja",
     "packing": "Pakovanje",
     "reports": "Izvještaji",
     "adminDashboard": "Pregled platforme",
@@ -33,7 +30,10 @@
     "orders": "Narudžbe",
     "myOrders": "Moje narudžbe",
     "search": "Pretraga",
-    "donateFoodStore": "Doniraj hranu"
+    "donateFoodStore": "Doniraj hranu",
+    "handover": "Predaja",
+    "language": "Jezik",
+    "languageCurrent": "Jezik: {{language}}"
   },
   "breadcrumbs": {
     "label": "Putanja",
@@ -60,11 +60,11 @@
     "label": "Glavna navigacija",
     "dashboard": "Početna",
     "myProducts": "Proizvodi",
-    "pickups": "Preuzimanja",
     "more": "Više",
     "orders": "Narudžbe",
     "search": "Pretraga",
-    "stores": "Prodavnice"
+    "stores": "Prodavnice",
+    "handover": "Predaja"
   },
   "auth": {
     "welcomeBack": "Dobrodošli nazad",

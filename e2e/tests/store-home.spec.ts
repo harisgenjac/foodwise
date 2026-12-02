@@ -78,22 +78,27 @@ test("Add product opens the add product page, and Orders the store's orders", as
   await expect(page).toHaveURL(/\/orders$/);
 });
 
-test("the sidebar follows the design, and the header search opens My products filtered by the text", async ({ page }) => {
+test("the sidebar lists the store's pages in order, ends with My profile and the language, and the header search opens My products filtered by the text", async ({ page }) => {
   await open(page, "/dashboard");
   const sidebar = page.locator("aside");
-  await expect(sidebar.getByRole("link")).toHaveText([
+  // One flat list, no section titles.
+  await expect(sidebar.getByRole("navigation").getByRole("link")).toHaveText([
     "Početna",
     "Moji proizvodi",
     /^Narudžbe(\d+)?$/,
     "Pakovanje",
-    "Izvještaji",
+    "Predaja",
     "Krediti",
-    "Preuzimanja",
-    "Dodaj Proizvod",
-    "Moj profil",
+    "Izvještaji",
     "Doniraj hranu",
     "Budi sponzor",
   ]);
+  await expect(sidebar.getByText("Humanitarno")).toHaveCount(0);
+  const account = sidebar.getByTestId("sidebar-account");
+  await expect(account.getByRole("link", { name: "Moj profil" })).toHaveAttribute("href", "/my-profile");
+  await expect(account.getByRole("button", { name: "Jezik: Bosanski" })).toHaveText("BS");
+  // The header has no language switcher any more.
+  await expect(page.getByRole("banner").getByRole("img", { name: "Bosanski" })).toHaveCount(0);
   // A store has no cart.
   await expect(page.getByRole("link", { name: /korp/i })).toHaveCount(0);
 

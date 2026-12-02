@@ -188,7 +188,7 @@ export const sentOrderId = async (page: Page) => {
   return Number(/\/orders\/(\d+)$/.exec(href ?? "")![1]);
 };
 
-// A pickup card on Preuzimanja, found by a product in it.
+// A pickup card on the store's Predaja page (/pickups), found by a product in it.
 export const pickupCard = (page: Page, productName: string) => page.getByTestId("pickup-card").filter({ hasText: productName });
 
 // An order card on the restaurant's Moje narudžbe, found by a product in it.

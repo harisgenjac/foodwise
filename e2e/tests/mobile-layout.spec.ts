@@ -480,6 +480,22 @@ test.describe("restaurant", () => {
     for (const path of [...RESTAURANT_PAGES, ...SHARED_PAGES, ...details]) await expectPhoneLayout(page, path);
   });
 
+  test("More opens the drawer with My profile and the language at its bottom, on screen and 44 px", async ({ page }) => {
+    await open(page, "/dashboard");
+    await bottomBar(page).getByRole("button", { name: "Više" }).click();
+    const drawer = page.getByRole("dialog", { name: "Meni" });
+    const account = drawer.getByTestId("sidebar-account");
+    await expect(account).toBeInViewport({ ratio: 1 });
+    await expect(account.getByRole("link", { name: "Moj profil" })).toBeVisible();
+    await expect(account.getByRole("button", { name: "Jezik: Bosanski" })).toBeVisible();
+    await expectTapTargets(account, "drawer account block");
+    // The language menu opens above its button, inside the screen.
+    await account.getByRole("button", { name: "Jezik: Bosanski" }).click();
+    await expect(account.getByTestId("language-menu")).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+  });
+
   test("Search opens its filters as a full-width panel with 44 px targets, and nothing scrolls sideways", async ({ page }) => {
     await expectPhoneLayout(page, "/search");
     await expect(page.getByPlaceholder("Pretraga po nazivu proizvoda")).toBeVisible();

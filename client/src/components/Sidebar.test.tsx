@@ -1,11 +1,16 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import Sidebar from "./Sidebar.js";
+import i18n from "../i18n/config.js";
 import { apiMock, makeUser, renderWithProviders, t } from "../test/utils.js";
 
-const renderSidebar = (user: ReturnType<typeof makeUser>, branchRequests = 0, pendingOrders = 0) =>
-  renderWithProviders(<Sidebar isSidebarOpen />, {
-    route: "/dashboard",
-    path: "/dashboard",
+const renderSidebar = (
+  user: ReturnType<typeof makeUser>,
+  { branchRequests = 0, pendingOrders = 0, open = true, locked = false, route = "/dashboard" } = {},
+) =>
+  renderWithProviders(<Sidebar isSidebarOpen={open} locked={locked} />, {
+    route,
+    path: route,
     user,
     get: {
       "/admin/credits/requests/pending-count": { count: 0 },
@@ -14,57 +19,87 @@ const renderSidebar = (user: ReturnType<typeof makeUser>, branchRequests = 0, pe
     },
   });
 
+// The role's list of links (the account block below it is not part of the list).
 const links = () =>
   within(screen.getByRole("navigation"))
     .getAllByRole("link")
     .map((link) => link.getAttribute("href"));
+const account = () => screen.getByTestId("sidebar-account");
+
+afterEach(async () => {
+  await i18n.changeLanguage("bs");
+});
 
 describe("Sidebar", () => {
-  it("shows a company headquarters only its overview, branches, credits, reports, company profile and own profile", async () => {
-    renderSidebar(makeUser({ role: "COMPANY", company_id: 3, phone: "035 000 111" }));
-    expect(await screen.findByRole("link", { name: t("sidebar.companyOverview") })).toHaveAttribute("href", "/dashboard");
-    expect(links()).toEqual(["/dashboard", "/company/branches", "/company/credits", "/company/reports", "/company/profile", "/my-profile"]);
-    // No marketplace, store pages or donations.
-    expect(screen.queryByText(t("sidebar.humanitarian"))).not.toBeInTheDocument();
-  });
-
-  it("shows the headquarters how many branch top-ups wait for it", async () => {
-    renderSidebar(makeUser({ role: "COMPANY", company_id: 3, phone: "035 000 111" }), 2);
-    const credits = await screen.findByRole("link", { name: new RegExp(t("sidebar.companyCredits")) });
-    expect(credits).toHaveAttribute("href", "/company/credits");
-    expect(await within(credits).findByText("2")).toBeInTheDocument();
-  });
-
-  it("gives admins the companies page", async () => {
-    renderSidebar(makeUser({ role: "ADMIN" }));
-    expect(await screen.findByRole("link", { name: t("sidebar.adminCompanies") })).toHaveAttribute(
-      "href",
-      "/admin/companies",
-    );
-  });
-
-  it("orders a store's links as the store home design, then the pages it does not show, then Donate food", async () => {
-    renderSidebar(makeUser({ role: "STORE" }));
+  it("shows a store one flat list: home, products, orders, packing, handover, credits, reports, donate, sponsor", async () => {
+    renderSidebar(makeUser({ role: "STORE", business_name: "Market" }));
     expect(await screen.findByRole("link", { name: "Moji proizvodi" })).toBeInTheDocument();
     expect(links()).toEqual([
       "/dashboard",
       "/my-products",
       "/orders",
       "/packing",
-      "/reports",
-      "/credits",
       "/pickups",
-      "/add-product",
-      "/my-profile",
+      "/credits",
+      "/reports",
       "/donate-food",
       "/sponsor",
     ]);
-    expect(screen.getByText(t("sidebar.humanitarian"))).toBeInTheDocument();
+    // "Preuzimanja" is now "Predaja"; the page and its route stay.
+    expect(screen.getByRole("link", { name: "Predaja" })).toHaveAttribute("href", "/pickups");
     expect(screen.getByRole("link", { name: "Doniraj hranu" })).toHaveAttribute("href", "/donate-food");
+    // No section titles, no Dodaj proizvod, no My profile link in the list.
+    expect(screen.queryByText("Humanitarno")).not.toBeInTheDocument();
+    expect(links()).not.toContain("/add-product");
+    expect(links()).not.toContain("/my-profile");
+  });
+
+  it("shows a restaurant one flat list: home, search, stores, my orders, reports, donate a meal, sponsor", async () => {
+    renderSidebar(makeUser({ role: "RESTAURANT", business_name: "Ukus" }));
+    expect(await screen.findByRole("link", { name: t("sidebar.search") })).toBeInTheDocument();
+    expect(links()).toEqual(["/dashboard", "/search", "/stores", "/my-orders", "/reports", "/donate-food", "/sponsor"]);
+    expect(screen.getByRole("link", { name: t("sidebar.donateFood") })).toHaveAttribute("href", "/donate-food");
+    // The cart is in the header only; restaurants have no Pickups or credits page.
+    expect(links()).not.toContain("/cart");
+    expect(links()).not.toContain("/pickups");
+    expect(links()).not.toContain("/credits");
+    expect(apiMock.get).not.toHaveBeenCalledWith("/orders/store", expect.anything());
+  });
+
+  it("keeps a company headquarters' links, without My profile in the list", async () => {
+    renderSidebar(makeUser({ role: "COMPANY", company_id: 3, phone: "035 000 111" }));
+    expect(await screen.findByRole("link", { name: t("sidebar.companyOverview") })).toHaveAttribute("href", "/dashboard");
+    expect(links()).toEqual(["/dashboard", "/company/branches", "/company/credits", "/company/reports", "/company/profile"]);
+  });
+
+  it("shows the headquarters how many branch top-ups wait for it", async () => {
+    renderSidebar(makeUser({ role: "COMPANY", company_id: 3, phone: "035 000 111" }), { branchRequests: 2 });
+    const credits = await screen.findByRole("link", { name: new RegExp(t("sidebar.companyCredits")) });
+    expect(credits).toHaveAttribute("href", "/company/credits");
+    expect(await within(credits).findByText("2")).toBeInTheDocument();
+  });
+
+  it("keeps the admin's links, without My profile in the list", async () => {
+    renderSidebar(makeUser({ role: "ADMIN" }));
+    expect(await screen.findByRole("link", { name: t("sidebar.adminCompanies") })).toHaveAttribute("href", "/admin/companies");
+    expect(links().at(-1)).toBe("/admin/actions");
+    expect(links()).not.toContain("/my-profile");
+  });
+
+  it("uses 48 px rows with 16 px text and 22 px icons, bold for the current page, and pins the account block", async () => {
+    renderSidebar(makeUser({ role: "ADMIN" }), { route: "/admin" });
+    const current = await screen.findByRole("link", { name: t("sidebar.adminDashboard") });
+    expect(current).toHaveClass("h-12", "text-base", "gap-3.5", "rounded-[10px]", "px-3", "font-bold", "bg-brand-50", "text-brand-800");
+    const other = screen.getByRole("link", { name: t("sidebar.adminUsers") });
+    expect(other).toHaveClass("h-12", "font-medium");
+    expect(other.querySelector("svg")).toHaveClass("h-[22px]", "w-[22px]");
+    // The longest list scrolls under the account block, which stays at the bottom.
+    expect(account()).toHaveClass("sticky", "bottom-0", "bg-white");
+    expect(within(account()).getByRole("link", { name: "Moj profil" })).toHaveClass("h-12");
   });
 
   it("shows a store how many orders wait for its answer, in orange, and nothing without any", async () => {
-    renderSidebar(makeUser({ role: "STORE" }), 0, 3);
+    renderSidebar(makeUser({ role: "STORE" }), { pendingOrders: 3 });
     const orders = await screen.findByRole("link", { name: t("sidebar.orders") });
     const badge = await within(orders).findByTestId("sidebar-badge");
     expect(badge).toHaveTextContent("3");
@@ -78,21 +113,80 @@ describe("Sidebar", () => {
     expect(screen.queryByTestId("sidebar-badge")).not.toBeInTheDocument();
   });
 
-  it("keeps Donate meal for a restaurant and asks no order count", async () => {
-    renderSidebar(makeUser({ role: "RESTAURANT" }));
-    expect(await screen.findByRole("link", { name: t("sidebar.donateFood") })).toHaveAttribute("href", "/donate-food");
+  it("ends with the My profile button and the language button, for every role", async () => {
+    for (const user of [
+      makeUser({ role: "STORE", business_name: "Market" }),
+      makeUser({ role: "RESTAURANT", business_name: "Ukus" }),
+      makeUser({ role: "ADMIN" }),
+      makeUser({ role: "COMPANY", company_id: 3, phone: "035 000 111" }),
+    ]) {
+      const { unmount } = renderSidebar(user);
+      const profile = await within(account()).findByRole("link", { name: "Moj profil" });
+      expect(profile).toHaveAttribute("href", "/my-profile");
+      expect(profile).toHaveAttribute("title", "Moj profil");
+      // Only the icon: no name, role or avatar.
+      expect(within(account()).queryByText("Amir Hodžić")).not.toBeInTheDocument();
+      const language = within(account()).getByRole("button", { name: "Jezik: Bosanski" });
+      expect(language).toHaveAttribute("title", "Jezik");
+      expect(language).toHaveTextContent("BS");
+      unmount();
+    }
+  });
+
+  it("marks My profile as the current page on /my-profile", async () => {
+    renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { route: "/my-profile" });
+    const profile = await within(account()).findByRole("link", { name: "Moj profil" });
+    expect(profile).toHaveAttribute("aria-current", "page");
+    expect(profile).toHaveClass("bg-brand-50", "border-brand-300", "text-brand-800");
+  });
+
+  it("switches the interface language from the language menu, which opens above the button and closes on Escape", async () => {
+    renderSidebar(makeUser({ role: "RESTAURANT", business_name: "Ukus" }));
+    const button = await within(account()).findByRole("button", { name: "Jezik: Bosanski" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveClass("bg-brand-50");
+    const menu = within(account()).getByTestId("language-menu");
+    expect(menu).toHaveClass("bottom-full", "right-0");
+    expect(within(menu).getByRole("button", { name: "Bosanski" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(within(account()).queryByTestId("language-menu")).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+
+    await userEvent.click(button);
+    await userEvent.click(within(account()).getByRole("button", { name: "English" }));
+    expect(i18n.language).toBe("en");
+    expect(within(account()).queryByTestId("language-menu")).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Search" })).toBeInTheDocument();
+    expect(within(account()).getByRole("button", { name: "Language: English" })).toHaveTextContent("EN");
+  });
+
+  it("collapsed: two 44 px squares, icon and flag only, and the menu opens to the right", async () => {
+    renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { open: false });
+    const profile = await within(account()).findByRole("link", { name: "Moj profil" });
+    expect(profile).toHaveClass("h-11", "w-11");
+    const language = within(account()).getByRole("button", { name: "Jezik: Bosanski" });
+    expect(language).toHaveClass("h-11", "w-11");
+    expect(language).not.toHaveTextContent("BS");
+    await userEvent.click(language);
+    expect(within(account()).getByTestId("language-menu")).toHaveClass("fixed");
+    await userEvent.click(within(account()).getByRole("button", { name: "English" }));
+    expect(i18n.language).toBe("en");
+  });
+
+  it("while locked: the links are dimmed and inert, My profile and the language still work", async () => {
+    renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { locked: true });
+    const profile = await within(account()).findByRole("link", { name: "Moj profil" });
+    const nav = screen.getByRole("navigation", { hidden: true });
+    expect(nav).toHaveAttribute("inert");
+    expect(nav).toHaveAttribute("aria-disabled", "true");
+    expect(account().closest("[inert]")).toBeNull();
+    expect(profile).toHaveAttribute("href", "/my-profile");
+    await userEvent.click(within(account()).getByRole("button", { name: "Jezik: Bosanski" }));
+    await userEvent.click(within(account()).getByRole("button", { name: "English" }));
+    expect(i18n.language).toBe("en");
+    // The order count is not loaded for a locked account.
     expect(apiMock.get).not.toHaveBeenCalledWith("/orders/store", expect.anything());
-  });
-
-  it("gives restaurants no Pickups page: they follow their orders on My orders", async () => {
-    renderSidebar(makeUser({ role: "RESTAURANT" }));
-    expect(await screen.findByRole("link", { name: t("sidebar.myOrders") })).toBeInTheDocument();
-    expect(links()).not.toContain("/pickups");
-  });
-
-  it("gives restaurants no credits page: they pay no credits", async () => {
-    renderSidebar(makeUser({ role: "RESTAURANT" }));
-    expect(await screen.findByRole("link", { name: t("sidebar.search") })).toBeInTheDocument();
-    expect(links()).not.toContain("/credits");
   });
 });
