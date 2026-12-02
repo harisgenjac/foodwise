@@ -27,7 +27,11 @@ describe("MyProductCard", () => {
     expect(screen.getByTestId("product-old-price")).toHaveClass("line-through");
     expect(screen.getByTestId("product-price")).toHaveTextContent("9,50 KM");
     expect(screen.getByTestId("product-price")).toHaveClass("text-accent-700");
-    expect(within(card()).getByText("8 kg")).toBeInTheDocument();
+    expect(screen.getByTestId("product-available")).toHaveTextContent("8 kg");
+    // Every value ends at the card's right edge, as the price.
+    for (const id of ["product-price", "product-available", "product-expiry"]) {
+      expect(screen.getByTestId(id).closest("dd")).toHaveClass("text-right");
+    }
     expect(within(card()).getByText(t("myProducts.addedOn", { date: "02.12.2026." }))).toBeInTheDocument();
   });
 

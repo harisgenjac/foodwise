@@ -119,11 +119,11 @@ function MyProductCard({ product, actions, menuOpen, onMenuOpenChange }: MyProdu
             </span>
           </dd>
           <dt className="text-neutral-600">{t("myProducts.available")}</dt>
-          <dd className="font-bold">
+          <dd data-testid="product-available" className="text-right font-bold">
             {formatNumber(available, i18n.language, 2, 0)} {product.unit}
           </dd>
           <dt className="text-neutral-600">{t("myProducts.expires")}</dt>
-          <dd data-testid="product-expiry" className={`font-bold ${expiresSoon ? "text-danger-700" : "text-neutral-900"}`}>
+          <dd data-testid="product-expiry" className={`text-right font-bold ${expiresSoon ? "text-danger-700" : "text-neutral-900"}`}>
             {expiry}
           </dd>
         </dl>
