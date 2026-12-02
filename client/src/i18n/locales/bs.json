@@ -177,7 +177,6 @@
     "notFoundSubtitle": "Proizvod ne postoji ili je uklonjen iz ponude.",
     "backToList": "Nazad na proizvode",
     "stockTitle": "Stanje zaliha",
-    "orderedQuantity": "Naručeno",
     "createdAt": "Dodano",
     "store": "Prodavnica",
     "availableQuantity": "Dostupna količina",
@@ -208,7 +207,21 @@
     "details": "Detalji",
     "moreActions": "Više akcija: {{name}}",
     "actionsMenu": "Akcije: {{name}}",
-    "donate": "Prebaci u donacije"
+    "donate": "Prebaci u donacije",
+    "stock": {
+      "available": "Dostupno",
+      "ordered": "Naručeno",
+      "soldInShop": "Prodano u radnji",
+      "barLabel": "Stanje zaliha: {{parts}}, od ukupno {{total}}",
+      "viewOrders": "Pogledaj narudžbe",
+      "noOrders": "Nema narudžbi za ovaj proizvod.",
+      "shortage": "{{amount}} prodanih u radnji nedostaje u narudžbama na čekanju."
+    },
+    "deleteDialog": {
+      "title": "Obrisati „{{name}}“?",
+      "text": "Proizvod nestaje iz ponude. Kredit se vraća samo ako je proizvod objavljen danas i niko ga nije naručio.",
+      "confirm": "Obriši proizvod"
+    }
   },
   "orderForm": {
     "placeholderMax": "Maksimalno",
@@ -1936,15 +1949,13 @@
     "confirmButton": "Upiši prodaju",
     "success": "Prodaja u radnji je upisana.",
     "error": "Prodaja nije upisana. Pokušajte ponovo.",
-    "stockLabel": "prodano u radnji",
     "historyTitle": "Prodano u vašoj radnji",
     "historyTotal": "Ukupno {{amount}} {{unit}}. Restorani vide samo manju dostupnu količinu.",
     "confirmShortage": "Odmah se upisuje {{free}} {{unit}}. Preostalih {{rest}} {{unit}} je u narudžbama na čekanju: pri odluci ih morate smanjiti ili odbiti.",
     "shortageTitle": "Narudžbe treba smanjiti",
     "shortageText": "{{product}}: u radnji ste prodali {{amount}} {{unit}} koje drže narudžbe na čekanju. Kad budete odlučivali, prihvatite manje ili ih odbijte:",
     "shortageOrder": "Narudžba {{code}} · {{restaurant}} · {{amount}} {{unit}}",
-    "close": "Zatvori",
-    "shortageLabel": "nedostaje u narudžbama na čekanju"
+    "close": "Zatvori"
   },
   "orders": {
     "title": "Narudžba {{code}}",

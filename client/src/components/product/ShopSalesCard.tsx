@@ -35,8 +35,8 @@ function ShopSalesCard({ productId, unit, reloadKey }: ShopSalesCardProps) {
   const total = sales.reduce((sum, sale) => sum + parseFloat(sale.quantity), 0);
 
   return (
-    <section className="rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm">
-      <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-neutral-900">
+    <section className="rounded-[20px] border border-[#EEEDEB] bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_16px_rgba(28,25,23,0.04)] sm:p-7">
+      <h2 className="mb-1 flex items-center gap-2 text-xl font-extrabold text-neutral-900">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-800">
           <Store className="h-4 w-4" strokeWidth={2} />
         </span>

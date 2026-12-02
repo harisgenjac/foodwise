@@ -100,10 +100,10 @@ describe("Sold in shop on the product page", () => {
       },
     });
 
-  it("gives the store the action, the amount in the stock line and the list of entries", async () => {
+  it("gives the store the action, the amount in the stock tiles and the list of entries", async () => {
     renderProduct(STORE);
     expect(await screen.findByRole("button", { name: t("soldInShop.button") })).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(t("soldInShop.stockLabel")))).toBeInTheDocument();
+    expect(within(screen.getByTestId("stock-soldInShop")).getByText("10 kg")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: t("soldInShop.historyTitle") })).toBeInTheDocument();
     expect(screen.getByText(t("soldInShop.historyTotal", { amount: 10, unit: t("units.kg") }))).toBeInTheDocument();
   });
