@@ -766,8 +766,6 @@
   "donations": {
     "title": "Donate food",
     "subtitle": "Give food away, or offer it at a donation price that a donor pays.",
-    "count_one": "{{count}} donation",
-    "count_other": "{{count}} donations",
     "newButton": "New donation",
     "editButton": "Edit",
     "types": {
@@ -817,12 +815,16 @@
     "filters": {
       "type": "Donation type",
       "status": "Status",
-      "allTypes": "All types",
-      "allStatuses": "All statuses"
+      "allTypes": "All",
+      "allStatuses": "All",
+      "types": {
+        "FREE": "Free",
+        "SPONSORED": "Paid"
+      }
     },
     "info": {
       "title": "Who sees donations?",
-      "text": "Only you, for now. Soon humanitarian organizations and public kitchens will collect them, and donors will pay for paid donations."
+      "text": "Only you, for now. Soon humanitarian organizations and public kitchens will collect them."
     },
     "emptyTitle": "No donations yet",
     "emptySubtitle": "Publish your first donation or move an expiring product to donations.",
@@ -833,7 +835,10 @@
       "free": "Free",
       "expiry": "Available until",
       "pickup": "Pickup",
-      "fromProduct": "From an offer"
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "published": "Published {{date}}",
+      "mealDetails": "Meal details"
     },
     "form": {
       "addTitle": "New donation",
@@ -845,26 +850,25 @@
       "name": "Name",
       "namePlaceholder": "e.g. Bean stew with sausage",
       "description": "Description",
-      "descriptionPlaceholder": "Ingredients, packaging, pickup notes...",
+      "descriptionPlaceholder": "Ingredients, packaging, pickup notes…",
       "category": "Category",
       "mealSection": "Meal details",
       "mealHint": "Allergens and serving temperature help organizations share meals safely.",
       "allergens": "Allergens",
       "temperature": "Serving",
       "noTemperature": "Not specified",
-      "priceSection": "Value",
-      "priceHint": "The food's value is used in reports on donated food.",
+      "priceHint": "For reports on donated food.",
       "originalPrice": "Value per unit",
-      "donationPrice": "Donation price per unit",
+      "donationPrice": "Donor pays per unit",
       "donorPays": "The donor pays {{price}} KM, you give away {{percent}}% of the value.",
-      "priceInvalid": "The donation price must be lower than the value.",
-      "stockSection": "Quantity and pickup",
+      "priceInvalid": "What the donor pays must be lower than the value.",
+      "stockSection": "Quantity, value and pickup",
       "quantity": "Quantity",
       "unit": "Unit",
       "expiryDate": "Can be collected until",
       "pickupFrom": "Pickup from",
       "pickupUntil": "Pickup until",
-      "pickupHint": "Optional: the time of day when the donation can be collected.",
+      "pickupHint": "The pickup time is optional.",
       "preview": "Preview",
       "invalidPickup": "The pickup start must be before its end.",
       "submitAdd": "Publish donation",
@@ -875,7 +879,14 @@
       "saveError": "The donation could not be saved.",
       "notFoundTitle": "Donation not found",
       "notFoundSubtitle": "It may have been deleted, it may have expired, or it is not yours.",
-      "backToList": "Back to donations"
+      "backToList": "Back to donations",
+      "imageSection": "Image",
+      "imageHint": "JPG, PNG or WEBP, at most 5 MB. Without an image, the category's generic image is shown.",
+      "inDays_one": "In {{count}} day",
+      "inDays_other": "In {{count}} days",
+      "otherDate": "Another date…",
+      "customDate": "Date it can be collected until",
+      "visibilityNote": "Only you can see it, for now. Soon humanitarian organizations and public kitchens will collect donations."
     },
     "delete": {
       "button": "Delete",
@@ -890,7 +901,8 @@
       "returnButton": "Return to offer",
       "deleteForGood": "Delete for good",
       "returnSuccess": "The product is back on offer.",
-      "returnError": "The product could not be returned to the offer."
+      "returnError": "The product could not be returned to the offer.",
+      "label": "Delete donation {{name}}"
     },
     "fromProduct": {
       "button": "Move to donations",
@@ -903,7 +915,9 @@
       "error": "The product could not be moved to donations.",
       "nothingAvailable": "No free quantity: everything is already ordered.",
       "loadError": "The free quantity could not be loaded. Try again."
-    }
+    },
+    "searchPlaceholder": "Search by name",
+    "editLabel": "Edit donation {{name}}"
   },
   "admin": {
     "roles": {
@@ -2244,7 +2258,9 @@
     "gallerySubtitle": "Choose the image that shows the product best.",
     "galleryOption": "Suggested image {{number}}",
     "select": "Select image",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "generic": "Generic image",
+    "dropHint": "Or drop an image here."
   },
   "schedule": {
     "closed": "closed",

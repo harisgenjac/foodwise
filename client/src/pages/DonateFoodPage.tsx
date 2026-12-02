@@ -1,46 +1,60 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import axios from "axios";
 import { useTranslation } from "react-i18next";
-import {
-  AlertTriangle,
-  CircleDot,
-  Gift,
-  HandCoins,
-  HandHeart,
-  HeartHandshake,
-  Info,
-  Pencil,
-  Search,
-  SearchX,
-  Trash2,
-  Undo2,
-} from "lucide-react";
+import { AlertTriangle, Eye, Gift, HandCoins, Heart, Pencil, Plus, SearchX, Trash2, Undo2 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import api, { apiErrorMessage } from "../api/axios.js";
 import LoadingSpinner from "../components/LoadingSpinner.js";
-import ProductPageHeader from "../components/product/ProductPageHeader.js";
-import FilterBar, { FilterField } from "../components/product/FilterBar.js";
-import EmptyState from "../components/product/EmptyState.js";
 import LoadErrorState from "../components/product/LoadErrorState.js";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../components/product/Modal.js";
+import EmptyCard from "../components/common/EmptyCard.js";
+import FilterBar, { type ActiveFilter } from "../components/filters/FilterBar.js";
+import FilterDrawer, { FilterPills } from "../components/filters/FilterDrawer.js";
 import DonationCard from "../components/donation/DonationCard.js";
-import { inputStyle } from "../components/form/FormField.js";
+import { DONATION_CARD, FOCUS_RING } from "../components/donation/donationStyles.js";
 import LoadMore from "../components/LoadMore.js";
 import { useFetch } from "../hooks/useFetch.js";
 import { usePagedLimit } from "../hooks/usePagedLimit.js";
 import { CARD_PAGE_SIZE } from "../utils/pagination.js";
 import { useDonationLabels } from "../hooks/useDonationLabels.js";
-import type { DonationOffer } from "../types/index.js";
+import type { DonationOffer, DonationType } from "../types/index.js";
 import InsufficientCreditsNotice from "../components/credits/InsufficientCreditsNotice.js";
 import { getCreditError, type CreditError } from "../utils/credits.js";
 
+const DRAWER_ID = "donation-filters";
+
+type TypeFilter = "" | DonationType;
+// "Removed" donations never reach the list, so it is not a filter.
+type StatusFilter = "" | "Available" | "Expired";
+
+const TYPE_FILTERS: TypeFilter[] = ["", "FREE", "SPONSORED"];
+const STATUS_FILTERS: StatusFilter[] = ["", "Available", "Expired"];
+
+function InfoCard({ icon: Icon, tile, title, text }: { icon: LucideIcon; tile: string; title: string; text: string }) {
+  return (
+    <div className={`flex gap-3 px-[18px] py-4 ${DONATION_CARD}`}>
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-brand-800 ${tile}`}>
+        <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <div>
+        <p className="text-[15px] font-extrabold text-neutral-900">{title}</p>
+        <p className="mt-0.5 text-[13px] leading-[1.45] text-neutral-600">{text}</p>
+      </div>
+    </div>
+  );
+}
+
+// Doniraj hranu (/donate-food, stores and restaurants; design/donations/): the header with
+// "Nova donacija", the three info cards, the FilterBar (name search, "Filteri" opening the panel with
+// type and status, "Očisti", the chips) and the donor's own donation cards, active first.
 function DonateFoodPage() {
   const { t } = useTranslation();
   const labels = useDonationLabels();
   const [name, setName] = useState("");
-  const [type, setType] = useState("");
-  const [status, setStatus] = useState("");
+  const [type, setType] = useState<TypeFilter>("");
+  const [status, setStatus] = useState<StatusFilter>("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedDonation, setSelectedDonation] = useState<DonationOffer | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [creditError, setCreditError] = useState<CreditError | null>(null);
@@ -100,148 +114,143 @@ function DonateFoodPage() {
     setStatus("");
   };
 
+  const typeLabel = (value: TypeFilter) => (value ? t(`donations.filters.types.${value}`) : t("donations.filters.allTypes"));
+  const statusLabel = (value: StatusFilter) => (value ? labels.statuses[value] : t("donations.filters.allStatuses"));
+
+  const activeFilters: ActiveFilter[] = [];
+  if (type) {
+    activeFilters.push({
+      key: "type",
+      label: typeLabel(type),
+      removeLabel: t("listFilters.remove", { filter: t("donations.filters.type") }),
+      onRemove: () => setType(""),
+    });
+  }
+  if (status) {
+    activeFilters.push({
+      key: "status",
+      label: statusLabel(status),
+      removeLabel: t("listFilters.remove", { filter: t("donations.filters.status") }),
+      onRemove: () => setStatus(""),
+    });
+  }
+  const canClear = name.trim() !== "" || activeFilters.length > 0;
+
   if (loading) {
     return <LoadingSpinner />;
   }
 
-  const hasActiveFilters = Boolean(name || type || status);
   // Only an active donation moved from a product can go back to the marketplace.
   const canReturn = Boolean(
     selectedDonation?.source_product_id && selectedDonation.status === "Available",
   );
 
-  return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-10">
-      <ProductPageHeader
-        title={t("donations.title")}
-        subtitle={t("donations.subtitle")}
-        icon={HeartHandshake}
-        count={t("donations.count", { count: total ?? donations.length })}
-        action={{ to: "/donate-food/new", label: t("donations.newButton"), icon: HandHeart }}
-      />
-
-      {creditError && <InsufficientCreditsNotice error={creditError} />}
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div className="flex gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
-          <Gift className="h-5 w-5 shrink-0 text-brand-800" strokeWidth={1.8} />
-          <div>
-            <p className="text-sm font-semibold text-neutral-900">{t("donations.types.FREE")}</p>
-            <p className="mt-0.5 text-xs text-neutral-600">{t("donations.typeDescriptions.FREE")}</p>
-          </div>
-        </div>
-        <div className="flex gap-3 rounded-2xl border border-info-100 bg-info-50/60 p-4">
-          <HandCoins className="h-5 w-5 shrink-0 text-info-700" strokeWidth={1.8} />
-          <div>
-            <p className="text-sm font-semibold text-neutral-900">{t("donations.types.SPONSORED")}</p>
-            <p className="mt-0.5 text-xs text-neutral-600">{t("donations.typeDescriptions.SPONSORED")}</p>
-          </div>
-        </div>
-        <div className="flex gap-3 rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm">
-          <Info className="h-5 w-5 shrink-0 text-brand-800" strokeWidth={1.8} />
-          <div>
-            <p className="text-sm font-semibold text-neutral-900">{t("donations.info.title")}</p>
-            <p className="mt-0.5 text-xs text-neutral-600">{t("donations.info.text")}</p>
-          </div>
-        </div>
-      </div>
-
-      <FilterBar
-        hasActiveFilters={hasActiveFilters}
-        activeCount={[type, status].filter(Boolean).length}
-        resultCount={total ?? undefined}
-        onClear={clearFilters}
-        columns={3}
-        search={
-          <FilterField icon={Search}>
-            <input
-              type="text"
-              placeholder={t("filters.searchByName")}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={inputStyle}
-            />
-          </FilterField>
-        }
-      >
-        <FilterField icon={HandHeart}>
-          <select
-            aria-label={t("donations.filters.type")}
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            className={inputStyle}
-          >
-            <option value="">{t("donations.filters.allTypes")}</option>
-            <option value="FREE">{t("donations.types.FREE")}</option>
-            <option value="SPONSORED">{t("donations.types.SPONSORED")}</option>
-          </select>
-        </FilterField>
-        <FilterField icon={CircleDot}>
-          <select
-            aria-label={t("donations.filters.status")}
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className={inputStyle}
-          >
-            <option value="">{t("donations.filters.allStatuses")}</option>
-            <option value="Available">{labels.statuses.Available}</option>
-            <option value="Expired">{labels.statuses.Expired}</option>
-          </select>
-        </FilterField>
-      </FilterBar>
-
-      {error && donations.length === 0 ? (
-        <LoadErrorState />
-      ) : donations.length === 0 ? (
-        hasActiveFilters ? (
-          <EmptyState
-            icon={SearchX}
-            title={t("donations.noResultsTitle")}
-            subtitle={t("donations.noResultsSubtitle")}
-          />
-        ) : (
-          <EmptyState
-            icon={HeartHandshake}
-            title={t("donations.emptyTitle")}
-            subtitle={t("donations.emptySubtitle")}
-            action={{ to: "/donate-food/new", label: t("donations.newButton") }}
-          />
-        )
+  const renderList = () => {
+    if (error && donations.length === 0) return <LoadErrorState />;
+    if (donations.length === 0) {
+      return canClear ? (
+        <EmptyCard
+          testId="donations-empty"
+          icon={SearchX}
+          title={t("donations.noResultsTitle")}
+          text={t("donations.noResultsSubtitle")}
+          action={{ label: t("filters.clear"), onClick: clearFilters }}
+        />
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {donations.map((donation) => (
+        <EmptyCard
+          testId="donations-empty"
+          icon={Heart}
+          title={t("donations.emptyTitle")}
+          text={t("donations.emptySubtitle")}
+          link={{ label: t("donations.newButton"), to: "/donate-food/new" }}
+        />
+      );
+    }
+    return (
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {donations.map((donation) => {
+          const active = donation.status === "Available";
+          return (
             <DonationCard
               key={donation.id}
               donation={donation}
               actions={
                 <>
-                  {donation.status === "Available" && (
+                  {active && (
                     <Link
                       to={`/donate-food/${donation.id}/edit`}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-50 py-2.5 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-900 hover:text-white"
+                      aria-label={t("donations.editLabel", { name: donation.name })}
+                      className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-50 px-[18px] text-sm font-bold text-brand-800 transition-colors hover:bg-brand-100 ${FOCUS_RING}`}
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
                       {t("donations.editButton")}
                     </Link>
                   )}
                   <button
                     type="button"
                     onClick={() => setSelectedDonation(donation)}
-                    title={t("donations.delete.button")}
-                    aria-label={t("donations.delete.button")}
-                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm text-neutral-600 transition-colors hover:border-danger-200 hover:bg-danger-50 hover:text-danger-700 ${
-                      donation.status === "Available" ? "" : "flex-1"
+                    aria-label={t("donations.delete.label", { name: donation.name })}
+                    className={`inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white text-sm font-bold text-neutral-600 transition-colors hover:border-danger-200 hover:bg-danger-50 hover:text-danger-700 ${FOCUS_RING} ${
+                      active ? "w-11 shrink-0" : "flex-1"
                     }`}
                   >
-                    <Trash2 className="h-4 w-4" />
-                    {donation.status !== "Available" && t("donations.delete.button")}
+                    <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                    {!active && t("donations.delete.button")}
                   </button>
                 </>
               }
             />
-          ))}
+          );
+        })}
+      </div>
+    );
+  };
+
+  return (
+    <div className="mx-auto flex max-w-[1120px] flex-col gap-6 pb-10 font-jakarta text-neutral-900">
+      <div className="flex flex-wrap items-center gap-4">
+        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
+          <Heart className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-[1_1_240px]">
+          <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">{t("donations.title")}</h1>
+          <p className="mt-1 text-[15px] text-neutral-600">{t("donations.subtitle")}</p>
         </div>
-      )}
+        <Link
+          to="/donate-food/new"
+          className={`inline-flex h-12 items-center gap-2 rounded-full bg-brand-800 px-[22px] text-[15px] font-extrabold text-white transition-colors hover:bg-brand-900 ${FOCUS_RING}`}
+        >
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          {t("donations.newButton")}
+        </Link>
+      </div>
+
+      {creditError && <InsufficientCreditsNotice error={creditError} />}
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <InfoCard icon={Gift} tile="bg-brand-100" title={t("donations.types.FREE")} text={t("donations.typeDescriptions.FREE")} />
+        <InfoCard
+          icon={HandCoins}
+          tile="bg-info-100"
+          title={t("donations.types.SPONSORED")}
+          text={t("donations.typeDescriptions.SPONSORED")}
+        />
+        <InfoCard icon={Eye} tile="bg-neutral-100" title={t("donations.info.title")} text={t("donations.info.text")} />
+      </div>
+
+      <FilterBar
+        search={name}
+        onSearchChange={setName}
+        searchPlaceholder={t("donations.searchPlaceholder")}
+        activeFilters={activeFilters}
+        onOpenFilters={() => setDrawerOpen(true)}
+        filtersOpen={drawerOpen}
+        drawerId={DRAWER_ID}
+        onClear={clearFilters}
+        canClear={canClear}
+      />
+
+      {renderList()}
 
       <LoadMore
         shown={donations.length}
@@ -249,6 +258,23 @@ function DonateFoodPage() {
         fetching={fetching}
         onLoadMore={loadMore}
       />
+
+      {drawerOpen && (
+        <FilterDrawer id={DRAWER_ID} onClose={() => setDrawerOpen(false)} onClear={clearFilters} canClear={canClear}>
+          <FilterPills
+            label={t("donations.filters.type")}
+            options={TYPE_FILTERS.map((value) => ({ value, label: typeLabel(value) }))}
+            value={type}
+            onChange={setType}
+          />
+          <FilterPills
+            label={t("donations.filters.status")}
+            options={STATUS_FILTERS.map((value) => ({ value, label: statusLabel(value) }))}
+            value={status}
+            onChange={setStatus}
+          />
+        </FilterDrawer>
+      )}
 
       {selectedDonation && (
         <Modal onClose={() => setSelectedDonation(null)} labelledBy="delete-donation-title">

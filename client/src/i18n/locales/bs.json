@@ -789,9 +789,6 @@
   "donations": {
     "title": "Doniraj hranu",
     "subtitle": "Poklonite hranu ili je ponudite po donacijskoj cijeni koju plaća donator.",
-    "count_one": "{{count}} donacija",
-    "count_few": "{{count}} donacije",
-    "count_other": "{{count}} donacija",
     "newButton": "Nova donacija",
     "editButton": "Uredi",
     "types": {
@@ -841,12 +838,16 @@
     "filters": {
       "type": "Vrsta donacije",
       "status": "Status",
-      "allTypes": "Sve vrste",
-      "allStatuses": "Svi statusi"
+      "allTypes": "Sve",
+      "allStatuses": "Svi",
+      "types": {
+        "FREE": "Besplatna",
+        "SPONSORED": "Uz plaćanje"
+      }
     },
     "info": {
       "title": "Ko vidi donacije?",
-      "text": "Za sada samo vi. Uskoro će ih preuzimati humanitarne organizacije i javne kuhinje, a donatori će plaćati donacije uz plaćanje."
+      "text": "Za sada samo vi. Uskoro će ih preuzimati humanitarne organizacije i javne kuhinje."
     },
     "emptyTitle": "Još nemate donacija",
     "emptySubtitle": "Objavite prvu donaciju ili prebacite proizvod koji ističe u donacije.",
@@ -857,7 +858,10 @@
       "free": "Besplatno",
       "expiry": "Najkasnije do",
       "pickup": "Preuzimanje",
-      "fromProduct": "Iz ponude"
+      "today": "Danas",
+      "tomorrow": "Sutra",
+      "published": "Objavljeno {{date}}",
+      "mealDetails": "Detalji obroka"
     },
     "form": {
       "addTitle": "Nova donacija",
@@ -869,26 +873,25 @@
       "name": "Naziv",
       "namePlaceholder": "npr. Grah s kobasicom",
       "description": "Opis",
-      "descriptionPlaceholder": "Sastojci, pakovanje, napomene za preuzimanje...",
+      "descriptionPlaceholder": "Sastojci, pakovanje, napomene za preuzimanje…",
       "category": "Kategorija",
       "mealSection": "Detalji obroka",
       "mealHint": "Alergeni i način serviranja pomažu organizacijama da sigurno podijele obroke.",
       "allergens": "Alergeni",
       "temperature": "Serviranje",
       "noTemperature": "Nije navedeno",
-      "priceSection": "Vrijednost",
-      "priceHint": "Vrijednost hrane se koristi u izvještajima o doniranoj hrani.",
+      "priceHint": "Za izvještaje o doniranoj hrani.",
       "originalPrice": "Vrijednost po jedinici",
-      "donationPrice": "Donacijska cijena po jedinici",
+      "donationPrice": "Donator plaća po jedinici",
       "donorPays": "Donator plaća {{price}} KM, vi poklanjate {{percent}}% vrijednosti.",
-      "priceInvalid": "Donacijska cijena mora biti manja od vrijednosti.",
-      "stockSection": "Količina i preuzimanje",
+      "priceInvalid": "Iznos koji plaća donator mora biti manji od vrijednosti.",
+      "stockSection": "Količina, vrijednost i preuzimanje",
       "quantity": "Količina",
       "unit": "Jedinica mjere",
-      "expiryDate": "Može se preuzeti najkasnije do",
+      "expiryDate": "Može se preuzeti najkasnije",
       "pickupFrom": "Preuzimanje od",
       "pickupUntil": "Preuzimanje do",
-      "pickupHint": "Neobavezno: vrijeme u danu kada se donacija može preuzeti.",
+      "pickupHint": "Vrijeme preuzimanja nije obavezno.",
       "preview": "Pregled",
       "invalidPickup": "Početak preuzimanja mora biti prije kraja.",
       "submitAdd": "Objavi donaciju",
@@ -899,7 +902,15 @@
       "saveError": "Donacija nije sačuvana.",
       "notFoundTitle": "Donacija nije pronađena",
       "notFoundSubtitle": "Moguće je da je obrisana, da je istekla ili da nije vaša.",
-      "backToList": "Nazad na donacije"
+      "backToList": "Nazad na donacije",
+      "imageSection": "Slika",
+      "imageHint": "JPG, PNG ili WEBP, najviše 5 MB. Bez slike se prikazuje opća slika za kategoriju.",
+      "inDays_one": "Za {{count}} dan",
+      "inDays_few": "Za {{count}} dana",
+      "inDays_other": "Za {{count}} dana",
+      "otherDate": "Drugi datum…",
+      "customDate": "Datum do kojeg se može preuzeti",
+      "visibilityNote": "Za sada je vidite samo vi. Uskoro će donacije preuzimati humanitarne organizacije i javne kuhinje."
     },
     "delete": {
       "button": "Obriši",
@@ -914,7 +925,8 @@
       "returnButton": "Vrati u ponudu",
       "deleteForGood": "Obriši skroz",
       "returnSuccess": "Proizvod je vraćen u ponudu.",
-      "returnError": "Vraćanje u ponudu nije uspjelo."
+      "returnError": "Vraćanje u ponudu nije uspjelo.",
+      "label": "Obriši donaciju {{name}}"
     },
     "fromProduct": {
       "button": "Prebaci u donaciju",
@@ -927,7 +939,9 @@
       "error": "Prebacivanje u donacije nije uspjelo.",
       "nothingAvailable": "Nema slobodne količine: sve je već naručeno.",
       "loadError": "Slobodnu količinu nije moguće učitati. Pokušajte ponovo."
-    }
+    },
+    "searchPlaceholder": "Pretraga po nazivu",
+    "editLabel": "Uredi donaciju {{name}}"
   },
   "admin": {
     "roles": {
@@ -2294,7 +2308,9 @@
     "gallerySubtitle": "Odaberite sliku koja najbolje prikazuje proizvod.",
     "galleryOption": "Predložena slika {{number}}",
     "select": "Odaberi sliku",
-    "cancel": "Odustani"
+    "cancel": "Odustani",
+    "generic": "Opća slika",
+    "dropHint": "Ili prevucite sliku ovdje."
   },
   "schedule": {
     "closed": "zatvoreno",

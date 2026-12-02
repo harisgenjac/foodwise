@@ -1,12 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { API_URL, runId, storageState, type SeededRole } from "../support/accounts.js";
-import { apiAs, createProduct, myId } from "../support/api.js";
+import { apiAs, createDonation, createProduct, myId } from "../support/api.js";
 import { emptyCart, open } from "../support/ui.js";
 
 const STORE_PAGE = "/stores/:store";
 const PRODUCT_PAGE = "/products/:product";
 const CART_PAGE = "/cart";
+const DONATIONS_PAGE = "/donate-food";
 
 // WCAG AA colour contrast (axe's color-contrast rule: 4.5:1 for text, 3:1 for large text) on the
 // main page of each role, on desktop. The page is checked once its data has loaded.
@@ -31,6 +32,9 @@ const PAGES: { role: SeededRole; url: string; name: string; tab?: string; toggle
   { role: "store", url: "/orders", name: "store orders" },
   { role: "restaurant", url: "/reports", name: "restaurant reports" },
   { role: "store", url: "/reports", name: "store reports" },
+  // With a new donation of the restaurant, so a card is checked too.
+  { role: "restaurant", url: DONATIONS_PAGE, name: "donations", toggles: ["Filteri"] },
+  { role: "restaurant", url: "/donate-food/new", name: "new donation" },
   { role: "admin", url: "/admin", name: "admin overview" },
 ];
 
@@ -66,6 +70,11 @@ for (const { role, url, name, tab, toggles = [] } of PAGES) {
         await storeApi.dispose();
         await emptyCart(page);
         expect((await page.request.put(`${API_URL}/api/cart/items/${product.id}`, { data: { quantity: 1 } })).ok()).toBe(true);
+        await open(page, url);
+      } else if (url === DONATIONS_PAGE) {
+        const restaurantApi = await apiAs("restaurant");
+        await createDonation(restaurantApi, `E2E Kontrast donacija ${runId()}`);
+        await restaurantApi.dispose();
         await open(page, url);
       } else {
         await open(page, url);

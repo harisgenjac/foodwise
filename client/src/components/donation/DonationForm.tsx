@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Info } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Breadcrumbs from "../Breadcrumbs.js";
 import DonationFormFields from "./DonationFormFields.js";
 import DonationCard from "./DonationCard.js";
+import { FOCUS_RING } from "./donationStyles.js";
 import RequiredHint from "../form/RequiredHint.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { validateDonationForm } from "../../utils/donations.js";
@@ -13,7 +15,9 @@ import type { DonationFormValues, DonationOffer } from "../../types/index.js";
 interface DonationFormProps {
   title: string;
   subtitle: string;
-  icon: LucideIcon;
+  // The last breadcrumb: "Nova donacija", or the donation's name when editing.
+  breadcrumb: string;
+  submitIcon: LucideIcon;
   initialValues: DonationFormValues;
   submitLabel: string;
   minExpiryDate?: string | undefined;
@@ -21,11 +25,14 @@ interface DonationFormProps {
   onSubmit: (values: DonationFormValues) => Promise<void>;
 }
 
-// Header, form sections and the sticky live preview shared by AddDonationPage and EditDonationPage.
+// The donation form shared by AddDonationPage and EditDonationPage (design/donations/): the
+// breadcrumbs, the title, the form sections on the left and, on the right (under the form below
+// lg), the sticky live preview, the note on who sees donations and the buttons.
 function DonationForm({
   title,
   subtitle,
-  icon: Icon,
+  breadcrumb,
+  submitIcon: SubmitIcon,
   initialValues,
   submitLabel,
   minExpiryDate,
@@ -48,6 +55,7 @@ function DonationForm({
     setSaving(false);
   };
 
+  const isMeal = form.category === "Meals";
   const preview: DonationOffer = {
     id: 0,
     donor_id: 0,
@@ -63,30 +71,30 @@ function DonationForm({
     expiry_date: form.expiry_date,
     pickup_from: form.pickup_from || null,
     pickup_until: form.pickup_until || null,
-    allergens: form.category === "Meals" ? form.allergens : [],
+    allergens: isMeal ? form.allergens : [],
     serving_temperature:
-      form.category === "Meals" && form.serving_temperature
-        ? (form.serving_temperature as DonationOffer["serving_temperature"])
-        : null,
+      isMeal && form.serving_temperature ? (form.serving_temperature as DonationOffer["serving_temperature"]) : null,
+    image_url: form.image_url || null,
     status: "Available",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
 
   return (
-    <div className="max-w-6xl mx-auto pb-16">
-      <div className="mb-6">
-        <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-neutral-900">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
-            <Icon className="h-5 w-5" strokeWidth={1.8} />
-          </span>
-          {title}
-        </h1>
-        <p className="mt-2 text-sm text-neutral-500">{subtitle}</p>
+    <div className="mx-auto flex max-w-[1120px] flex-col gap-6 pb-16 font-jakarta text-neutral-900">
+      <Breadcrumbs items={[{ label: t("donations.title"), to: "/donate-food" }, { label: breadcrumb }]} />
+      <div>
+        <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">{title}</h1>
+        <p className="mt-1 text-[15px] text-neutral-600">{subtitle}</p>
       </div>
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(300px,2fr)]"
+      >
+        <div className="flex min-w-0 flex-col gap-5">
           <DonationFormFields
             values={form}
             onChange={updateField}
@@ -96,30 +104,31 @@ function DonationForm({
           />
         </div>
 
-        <aside className="lg:sticky lg:top-22 lg:self-start space-y-4">
-          <p className="text-sm font-semibold text-neutral-700">{t("donations.form.preview")}</p>
-          <DonationCard donation={preview} />
-
-          <p className="flex gap-2 rounded-2xl border border-neutral-100 bg-white p-4 text-xs text-neutral-500 shadow-sm">
-            <Info className="h-4 w-4 shrink-0 text-brand-800" />
-            {t("donations.info.text")}
+        <aside className="flex flex-col gap-3.5 lg:sticky lg:top-6" aria-label={t("donations.form.preview")}>
+          <p className="text-[13px] font-bold text-neutral-600">{t("donations.form.preview")}</p>
+          {/* The preview is a picture of the card, so it is left out of the tab order and the screen reader. */}
+          <div data-testid="donation-preview" inert aria-hidden="true">
+            <DonationCard donation={preview} compact />
+          </div>
+          <p className="flex gap-2 text-[13px] text-neutral-600">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-800" aria-hidden="true" />
+            {t("donations.form.visibilityNote")}
           </p>
-
           <button
             type="submit"
             disabled={saving}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-800 py-3 font-semibold text-white shadow-sm shadow-brand-800/20 transition-all hover:-translate-y-0.5 hover:bg-brand-900 hover:shadow-md disabled:translate-y-0 disabled:opacity-60 cursor-pointer"
+            className={`flex h-[52px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-brand-800 text-base font-extrabold text-white transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60 ${FOCUS_RING}`}
           >
-            <Icon className="h-5 w-5" strokeWidth={1.8} />
+            <SubmitIcon className="h-5 w-5" aria-hidden="true" />
             {submitLabel}
           </button>
-          <RequiredHint className="text-center" />
           <Link
             to="/donate-food"
-            className="block w-full rounded-xl border border-neutral-200 bg-white py-2.5 text-center text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
+            className={`flex h-12 w-full items-center justify-center rounded-full border border-neutral-200 bg-white text-[15px] font-bold text-neutral-700 transition-colors hover:bg-neutral-50 ${FOCUS_RING}`}
           >
             {t("donations.form.cancel")}
           </Link>
+          <RequiredHint className="text-center" />
         </aside>
       </form>
     </div>

@@ -127,6 +127,8 @@ test.describe("store", () => {
   test.use({ storageState: storageState("store") });
 
   test("every page fits a phone screen", async ({ page }) => {
+    // About 20 pages, each waiting for its requests to finish: longer than the default 30 s on WebKit.
+    test.slow();
     const details = [`/products/${productId}`, `/edit-product/${productId}`, `/orders/${orderId}`, `/donate-food/${donationIds.store}/edit`];
     for (const path of [...STORE_PAGES, ...SHARED_PAGES, ...details]) await expectPhoneLayout(page, path);
   });
