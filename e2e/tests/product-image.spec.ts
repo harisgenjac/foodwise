@@ -17,7 +17,7 @@ const PNG = {
 
 const productCard = async (page: Page, name: string) => {
   await open(page, "/my-products");
-  await page.getByPlaceholder("Pretraga po imenu").fill(name);
+  await page.getByPlaceholder("Pretraga po nazivu proizvoda").fill(name);
   return page.getByTestId("product-card").filter({ hasText: name });
 };
 
@@ -39,7 +39,8 @@ test("a store gives a product its own image and changes it after publishing", as
 
   await test.step("Uređivanje: predložena slika umjesto postavljene", async () => {
     const card = await productCard(page, name);
-    await card.getByRole("link", { name: "Uredi" }).click();
+    await card.getByRole("button", { name: `Više akcija: ${name}` }).click();
+    await page.getByRole("menuitem", { name: "Uredi" }).click();
     await expect(page.getByAltText("Trenutna slika proizvoda")).toHaveAttribute("src", /\/uploads\/products\//);
 
     await page.getByRole("button", { name: "Predložene slike" }).click();
@@ -56,12 +57,14 @@ test("a store gives a product its own image and changes it after publishing", as
   });
 });
 
-test("a product without an image shows the generic product image", async ({ page }) => {
+test("a product without an image shows its category's icon on My products", async ({ page }) => {
   const name = uniqueName("E2E Bez slike");
   const api = await apiAs("store");
   await createProduct(api, { name, category: "Fish" });
   await api.dispose();
 
   const card = await productCard(page, name);
-  await expect(card.getByRole("img", { name })).toHaveAttribute("src", /^data:image\/svg\+xml|product-placeholder/);
+  await expect(card.getByText("Riba", { exact: true })).toBeVisible();
+  await expect(card.getByRole("img", { name })).toHaveCount(0);
+  await expect(card.locator("svg.lucide-fish")).toBeVisible();
 });

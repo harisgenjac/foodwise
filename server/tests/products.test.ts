@@ -361,6 +361,8 @@ describe("Products routes", () => {
       expect(await mineIds({ sort: "expiry" })).toEqual([soon.id, mid.id, late.id, sold.id]);
       expect(await mineIds({ sort: "price_asc" })).toEqual([late.id, mid.id, soon.id, sold.id]);
       expect(await mineIds({ sort: "price_desc" })).toEqual([soon.id, mid.id, late.id, sold.id]);
+      // Every original price is 10, so the cheapest has the biggest discount.
+      expect(await mineIds({ sort: "discount_desc" })).toEqual([late.id, mid.id, soon.id, sold.id]);
       expect(await mineIds()).toEqual([mid.id, soon.id, late.id, sold.id]);
       expect(await mineIds({ sort: "newest" })).toEqual([mid.id, soon.id, late.id, sold.id]);
     });

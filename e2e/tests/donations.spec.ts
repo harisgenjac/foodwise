@@ -24,9 +24,10 @@ test("a store donates a product's free quantity and returns it to the offer", as
 
   await test.step("Prodavnica prebacuje cijelu slobodnu količinu u donacije", async () => {
     await open(store, "/my-products");
-    await store.getByPlaceholder("Pretraga po imenu").fill(productName);
+    await store.getByPlaceholder("Pretraga po nazivu proizvoda").fill(productName);
     const card = store.getByTestId("product-card").filter({ has: store.getByRole("heading", { name: productName }) });
-    await card.getByRole("button", { name: "Prebaci u donaciju" }).click();
+    await card.getByRole("button", { name: `Više akcija: ${productName}` }).click();
+    await store.getByRole("menuitem", { name: "Prebaci u donacije" }).click();
     const dialog = dialogWith(store, "Slobodna količina ide u donacije");
     await expect(dialog.getByText("Dostupno: 5 kilogram (kg)")).toBeVisible();
     await expect(dialog.getByLabel("Količina za donaciju")).toHaveValue("5");

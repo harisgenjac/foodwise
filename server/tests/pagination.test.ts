@@ -112,7 +112,7 @@ describe("Pagination", () => {
       expect(first.body.products).toHaveLength(12);
       expect(first.body.total).toBe(14);
 
-      for (const sort of ["newest", "expiry", "price_asc", "price_desc"]) {
+      for (const sort of ["newest", "expiry", "price_asc", "price_desc", "discount_desc"]) {
         await expectStablePages(store, "/api/products/mine", "products", { sort });
       }
       const filtered = await store.get("/api/products/mine").query({ category: "Dairy", limit: 3, offset: 6 });

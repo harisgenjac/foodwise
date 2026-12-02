@@ -72,35 +72,27 @@ const expectStatLabelsWhole = async (page: Page) => {
   expect(cut, "stat labels cut off").toEqual([]);
 };
 
-// Below sm the search stays on screen and the other filters wait behind the Filters button; the
-// panel opens under the bar, counts what is set and closes with the results button.
-const expectFilterPanel = async (page: Page, path: string, search: string) => {
+// The search stays on screen and the other filters are in the FilterDrawer, full width on a phone,
+// with 44 px pills; a pill counts on the Filters button and Očisti takes every filter away.
+const expectFilterDrawer = async (page: Page, path: string, search: string, pill: string) => {
   await open(page, path);
   await page.waitForLoadState("networkidle");
-  const bar = page.getByTestId("filter-bar");
-  const category = bar.getByRole("combobox").filter({ has: page.locator('option[value="Dairy"]') });
-  await expect(bar.getByPlaceholder(search), path).toBeVisible();
-  await expect(category, path).toBeHidden();
-  const button = bar.getByRole("button", { name: /^Filteri/ });
+  await expect(page.getByPlaceholder(search), path).toBeVisible();
+  const button = page.getByRole("button", { name: /^Filteri/ });
   await expect(button, path).toHaveAttribute("aria-expanded", "false");
-  // The closed bar is one row: the search and the button side by side.
-  expect((await bar.boundingBox())!.height, path).toBeLessThan(90);
 
   await button.click();
-  await expect(category, path).toBeVisible();
-  await category.selectOption("Dairy");
-  await expect(button, path).toHaveAccessibleName(/^Filteri\s*1$/);
-  await expectTapTargets(bar, path);
+  const drawer = page.getByRole("dialog", { name: "Filteri" });
+  await expect(drawer, path).toBeVisible();
+  expect(Math.round((await drawer.boundingBox())!.width), path).toBe(WIDTH);
+  await expectTapTargets(drawer, path);
+  await drawer.getByRole("button", { name: pill, exact: true }).click();
+  await expect(drawer.getByRole("button", { name: pill, exact: true }), path).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(WIDTH);
 
-  await bar.getByRole("button", { name: /^Prikaži \d+ rezultat/ }).click();
-  await expect(category, path).toBeHidden();
-  await expect(button, path).toHaveAttribute("aria-expanded", "false");
-
-  // Clear filters in the panel resets the category and the count.
-  await button.click();
-  await bar.getByRole("button", { name: "Očisti filtere" }).click();
-  await expect(category, path).toHaveValue("");
+  await drawer.getByRole("button", { name: "Očisti" }).click();
+  await drawer.getByRole("button", { name: "Zatvori", exact: true }).click();
+  await expect(drawer, path).toBeHidden();
   await expect(button, path).toHaveAccessibleName(/^Filteri$/);
 };
 
@@ -133,8 +125,8 @@ test.describe("store", () => {
     for (const path of [...STORE_PAGES, ...SHARED_PAGES, ...details]) await expectPhoneLayout(page, path);
   });
 
-  test("My products keeps the search and puts the other filters behind the Filters button", async ({ page }) => {
-    await expectFilterPanel(page, "/my-products", "Pretraga po imenu");
+  test("My products keeps the search and puts the other filters in the full-width panel", async ({ page }) => {
+    await expectFilterDrawer(page, "/my-products", "Pretraga po nazivu proizvoda", "Mliječni proizvodi");
   });
 
   test("tabs, chips, report presets and footer links are 44 px", async ({ page }) => {

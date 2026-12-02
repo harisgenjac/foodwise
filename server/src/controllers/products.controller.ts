@@ -45,6 +45,7 @@ const MINE_SORT_ORDERS: Record<string, string> = {
   expiry: `${STATUS_GROUP}, expiry_date ASC, id DESC`,
   price_asc: `${STATUS_GROUP}, discounted_price ASC, id DESC`,
   price_desc: `${STATUS_GROUP}, discounted_price DESC, id DESC`,
+  discount_desc: `${STATUS_GROUP}, ${DISCOUNT.replaceAll("listed.", "")} DESC, id DESC`,
 };
 
 export const createProduct = async (req: Request, res: Response) => {
