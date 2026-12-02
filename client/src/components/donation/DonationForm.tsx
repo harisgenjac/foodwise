@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Info } from "lucide-react";
+import { Eye, Info } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Breadcrumbs from "../Breadcrumbs.js";
 import DonationFormFields from "./DonationFormFields.js";
 import DonationCard from "./DonationCard.js";
-import { FOCUS_RING } from "./donationStyles.js";
+import { DONATION_CARD, FOCUS_RING } from "./donationStyles.js";
 import RequiredHint from "../form/RequiredHint.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { validateDonationForm } from "../../utils/donations.js";
@@ -105,11 +105,17 @@ function DonationForm({
         </div>
 
         <aside className="flex flex-col gap-3.5 lg:sticky lg:top-6" aria-label={t("donations.form.preview")}>
-          <p className="text-[13px] font-bold text-neutral-600">{t("donations.form.preview")}</p>
-          {/* The preview is a picture of the card, so it is left out of the tab order and the screen reader. */}
-          <div data-testid="donation-preview" inert aria-hidden="true">
-            <DonationCard donation={preview} compact />
-          </div>
+          {/* A white frame around the preview, as on Add product. */}
+          <section className={`p-4 ${DONATION_CARD}`}>
+            <h2 className="mb-3 flex items-center gap-2 text-[15px] font-extrabold text-neutral-900">
+              <Eye className="h-4 w-4 text-brand-800" aria-hidden="true" />
+              {t("donations.form.preview")}
+            </h2>
+            {/* The preview is a picture of the card, so it is left out of the tab order and the screen reader. */}
+            <div data-testid="donation-preview" inert aria-hidden="true">
+              <DonationCard donation={preview} compact />
+            </div>
+          </section>
           <p className="flex gap-2 text-[13px] text-neutral-600">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-800" aria-hidden="true" />
             {t("donations.form.visibilityNote")}
