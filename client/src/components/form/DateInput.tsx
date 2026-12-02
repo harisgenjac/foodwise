@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { CalendarDays } from "lucide-react";
 import { inputStyle, invalidStyle, requiredMark } from "./FormField.js";
 import FieldError from "./FieldError.js";
-import { formatDateTyping, formatDisplayDate, parseDisplayDate } from "../../utils/expiry.js";
+import { formatDateTyping, formatDisplayDate, formatDotDate, parseDisplayDate } from "../../utils/expiry.js";
+import { CARD_INPUT, CARD_LABEL, cardRequiredMark } from "./cardFormStyles.js";
 
 interface DateInputProps {
   label: string;
@@ -17,11 +18,27 @@ interface DateInputProps {
   error?: string | undefined;
   // After the typed text has been committed (for useFormValidation's blur).
   onBlur?: () => void;
+  // "default": the app's form look, dd/mm/yyyy. "card": the redesigned forms (cardFormStyles: 48 px,
+  // bold label, orange asterisk) with the date as dd.mm.yyyy.
+  variant?: "default" | "card";
+  // Locks the field and hides the calendar button (a published product's expiry date).
+  disabled?: boolean;
 }
 
 // A date field shown as dd/mm/yyyy whatever the browser's locale (a native date input follows the
 // locale). The text can be typed; the calendar button opens the native picker of a hidden date input.
-function DateInput({ label, value, onChange, min, max, required = false, error, onBlur }: DateInputProps) {
+function DateInput({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  required = false,
+  error,
+  onBlur,
+  variant = "default",
+  disabled = false,
+}: DateInputProps) {
   const { t } = useTranslation();
   const id = useId();
   const errorId = useId();
@@ -29,8 +46,17 @@ function DateInput({ label, value, onChange, min, max, required = false, error, 
   // What the user is typing; null shows the current value.
   const [draft, setDraft] = useState<string | null>(null);
   // min-h-11 and pr-12 leave room for the 44 px calendar button at every width.
-  const textStyle = `${inputStyle.replace("pl-10", "pl-3").replace("pr-3", "pr-12")} min-h-11`;
-  const shown = draft ?? formatDisplayDate(value);
+  const card = variant === "card";
+  const textStyle = card
+    ? `${CARD_INPUT} pr-12 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500`
+    : `${inputStyle.replace("pl-10", "pl-3").replace("pr-3", "pr-12")} min-h-11`;
+  // The card look types with dots ("04.12.2026") and shows a saved date with the closing dot.
+  const display = (date: string) => (date ? (card ? formatDotDate(date) : formatDisplayDate(date)) : "");
+  const typed = (text: string, previous: string) => {
+    const next = formatDateTyping(text, previous.replace(/\.$/, "").replace(/\./g, "/"));
+    return card ? next.replace(/\//g, ".") : next;
+  };
+  const shown = draft ?? display(value);
 
   const commit = () => {
     if (draft === null) return;
@@ -39,7 +65,8 @@ function DateInput({ label, value, onChange, min, max, required = false, error, 
       setDraft(null);
       return;
     }
-    const parsed = parseDisplayDate(draft);
+    // A date typed as "04.12.2026." loses its closing dot first.
+    const parsed = parseDisplayDate(draft.trim().replace(/\.$/, ""));
     if (parsed && parsed !== value) onChange(parsed);
     setDraft(null);
   };
@@ -58,7 +85,12 @@ function DateInput({ label, value, onChange, min, max, required = false, error, 
 
   return (
     <div>
-      <label htmlFor={id} className={`mb-1.5 block text-sm font-medium text-neutral-700 ${required ? requiredMark : ""}`}>
+      <label
+        htmlFor={id}
+        className={`${card ? CARD_LABEL : "mb-1.5 block text-sm font-medium text-neutral-700"} ${
+          required ? (card ? cardRequiredMark : requiredMark) : ""
+        }`}
+      >
         {label}
       </label>
       <div className="relative">
@@ -66,10 +98,11 @@ function DateInput({ label, value, onChange, min, max, required = false, error, 
           id={id}
           type="text"
           inputMode="numeric"
-          placeholder={t("common.datePlaceholder")}
+          placeholder={t(card ? "common.dotDatePlaceholder" : "common.datePlaceholder")}
           value={shown}
           // The number pad has no "/": typed digits are shown as dd/mm/yyyy.
-          onChange={(e) => setDraft(formatDateTyping(e.target.value, shown))}
+          onChange={(e) => setDraft(typed(e.target.value, shown))}
+          disabled={disabled}
           onBlur={() => {
             commit();
             onBlur?.();
@@ -84,6 +117,7 @@ function DateInput({ label, value, onChange, min, max, required = false, error, 
           {...(required && { "aria-required": true })}
           {...(error && { "aria-invalid": true, "aria-describedby": errorId, "data-invalid": true })}
         />
+        {!disabled && (
         <button
           type="button"
           onClick={openPicker}
@@ -93,6 +127,7 @@ function DateInput({ label, value, onChange, min, max, required = false, error, 
         >
           <CalendarDays className="h-4 w-4" strokeWidth={1.8} />
         </button>
+        )}
         {/* Anchors the native calendar under the field; never focused or read by screen readers. */}
         <input
           ref={pickerRef}

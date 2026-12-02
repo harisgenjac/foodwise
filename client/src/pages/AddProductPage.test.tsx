@@ -1,8 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import AddProductPage from "./AddProductPage.js";
-import { dateInDays } from "../utils/expiry.js";
+import { dateInDays, formatDotDate } from "../utils/expiry.js";
 import { productImageSrc } from "../utils/productImages.js";
 import { apiMock, axiosError, creditError, makeUser, renderWithProviders, t } from "../test/utils.js";
 import type { ProductTemplate } from "../types/index.js";
@@ -32,6 +32,18 @@ const renderPage = (templates: ProductTemplate[] = []) =>
   });
 
 const categories = () => t("categories", { returnObjects: true }) as Record<string, string>;
+
+// The picker once the templates have loaded (it is disabled while they load).
+const picker = () =>
+  waitFor(() => {
+    const button = screen.getByTestId("template-picker");
+    expect(button).toBeEnabled();
+    return button;
+  });
+const openPicker = async () => userEvent.click(await picker());
+// An option is named by its text: the name, then the category, price and quantity.
+const option = (name: string) =>
+  screen.getByRole("option", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
 
 const fillForm = async () => {
   await userEvent.type(screen.getByLabelText(t("product.name")), "Jogurt");
@@ -199,28 +211,40 @@ describe("AddProductPage", () => {
     expect(screen.queryByText(t("product.addError"))).not.toBeInTheDocument();
   });
 
-  it("fills the form from a template and clears it when the template is clicked again", async () => {
+  it("fills the form from a template and clears it when the template is picked again", async () => {
     renderPage([TEMPLATE]);
-    const templateButton = await screen.findByRole("button", { name: new RegExp(TEMPLATE.name) });
+    await openPicker();
+    await userEvent.click(option(TEMPLATE.name));
 
-    await userEvent.click(templateButton);
     expect(screen.getByLabelText(t("product.name"))).toHaveValue(TEMPLATE.name);
-    expect(screen.getByLabelText(t("product.quantity"))).toHaveValue(40);
-    expect(screen.getByLabelText(t("product.expiryDate"))).toHaveValue(dateInDays(2));
+    expect(screen.getByLabelText(t("product.quantity"))).toHaveValue("40");
+    // Prices show the decimal comma; the form keeps the point.
+    expect(screen.getByLabelText(t("product.discountedPrice"), { exact: false })).toHaveValue("1,20");
+    expect(screen.getByLabelText(t("product.expiryDate"))).toHaveValue(formatDotDate(dateInDays(2)));
     expect(screen.getByText(t("templates.updateToggle"))).toBeInTheDocument();
+    // The panel closed and the button names the applied template.
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(await picker()).toHaveTextContent(TEMPLATE.name);
+    expect(await picker()).toHaveFocus();
 
-    await userEvent.click(templateButton);
+    await openPicker();
+    expect(option(TEMPLATE.name)).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(option(TEMPLATE.name));
     expect(screen.getByLabelText(t("product.name"))).toHaveValue("");
   });
 
   it("takes the template's image and publishes the product with it", async () => {
     apiMock.post.mockResolvedValue({ data: {} });
     renderPage([TEMPLATE]);
-    await userEvent.click(await screen.findByRole("button", { name: new RegExp(TEMPLATE.name) }));
+    await openPicker();
+    await userEvent.click(option(TEMPLATE.name));
     expect(screen.getByAltText(t("productImage.current"))).toHaveAttribute("src", productImageSrc("suggested:dairy"));
 
     await userEvent.click(screen.getByRole("button", { name: t("product.addButton") }));
-    expect(apiMock.post).toHaveBeenCalledWith("/products", expect.objectContaining({ image_url: "suggested:dairy" }));
+    expect(apiMock.post).toHaveBeenCalledWith(
+      "/products",
+      expect.objectContaining({ image_url: "suggested:dairy", discounted_price: "1.20" }),
+    );
   });
 
   it("saves the chosen image with the template", async () => {
@@ -243,34 +267,73 @@ describe("AddProductPage", () => {
   it("deletes a template after confirming", async () => {
     apiMock.delete.mockResolvedValue({ data: {} });
     renderPage([TEMPLATE]);
-    const item = (await screen.findByRole("button", { name: new RegExp(TEMPLATE.name) })).closest("li")!;
+    await openPicker();
 
-    await userEvent.click(within(item).getByRole("button", { name: t("templates.delete") }));
+    await userEvent.click(screen.getByRole("button", { name: t("templates.deleteNamed", { name: TEMPLATE.name }) }));
     expect(apiMock.delete).not.toHaveBeenCalled();
-    await userEvent.click(within(item).getByRole("button", { name: t("templates.deleteConfirm") }));
+    await userEvent.click(screen.getByRole("button", { name: t("templates.deleteConfirmNamed", { name: TEMPLATE.name }) }));
 
     expect(apiMock.delete).toHaveBeenCalledWith("/product-templates/3");
-    expect(screen.queryByRole("button", { name: new RegExp(TEMPLATE.name) })).not.toBeInTheDocument();
+    expect(screen.getByTestId("template-picker")).toBeDisabled();
+    expect(screen.getByTestId("template-picker")).toHaveTextContent(t("templates.none"));
   });
 
-  // jsdom applies no CSS, so the collapsed list below lg is checked by its classes: "hidden lg:block"
-  // while collapsed, always shown from lg up.
-  it("collapses the templates into one row below lg and again after applying one", async () => {
-    renderPage([TEMPLATE, { ...TEMPLATE, id: 4, name: "Kifla" }]);
-    const toggle = await screen.findByRole("button", { name: t("templates.toggle", { count: 2 }) });
-    const list = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    expect(toggle).toHaveClass("lg:hidden");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(list).toHaveClass("hidden", "lg:block");
+  it("picks a template with the keyboard and filters by the search", async () => {
+    renderPage([TEMPLATE, { ...TEMPLATE, id: 4, name: "Kifla", category: "Bakery" }]);
+    const button = await picker();
+    expect(button).toHaveAttribute("aria-haspopup", "listbox");
+    expect(button).toHaveAttribute("aria-expanded", "false");
 
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(list).not.toHaveClass("hidden");
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const search = screen.getByRole("combobox", { name: t("templates.search") });
+    expect(search).toHaveFocus();
+    expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(2);
 
-    await userEvent.click(within(list).getByRole("button", { name: new RegExp(TEMPLATE.name) }));
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(list).toHaveClass("hidden");
-    // The collapsed row says which template fills the form.
-    expect(toggle).toHaveTextContent(t("templates.appliedShort", { name: TEMPLATE.name }));
+    await userEvent.type(search, "kif");
+    expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(1);
+    await userEvent.clear(search);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(search).toHaveAttribute("aria-activedescendant", option("Kifla").id);
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByLabelText(t("product.name"))).toHaveValue("Kifla");
+    expect(button).toHaveFocus();
+  });
+
+  it("closes the template panel with Escape and a click outside", async () => {
+    renderPage([TEMPLATE]);
+    const button = await picker();
+    await userEvent.click(button);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("heading", { name: t("product.basicsSection") }));
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("disables the template picker while loading and without templates", async () => {
+    renderPage();
+    expect(screen.getByTestId("template-picker")).toBeDisabled();
+    expect(screen.getByTestId("template-picker")).toHaveTextContent(t("templates.choose"));
+    await waitFor(() => expect(screen.getByTestId("template-picker")).toHaveTextContent(t("templates.none")));
+    expect(screen.getByTestId("template-picker")).toBeDisabled();
+  });
+
+  it("links the CSV import and explains it in a tooltip", async () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: t("importProducts.link") })).toHaveAttribute("href", "/import-products");
+
+    const info = screen.getByRole("button", { name: t("quickEntry.csvHelp.title") });
+    const tooltip = screen.getByRole("tooltip", { hidden: true });
+    expect(info).toHaveAttribute("aria-describedby", tooltip.id);
+    expect(tooltip).toHaveAttribute("data-open", "false");
+    expect(tooltip).toHaveTextContent(t("quickEntry.csvHelp.good1", { rows: 500, size: 1 }));
+
+    act(() => info.focus());
+    expect(tooltip).toHaveAttribute("data-open", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(tooltip).toHaveAttribute("data-open", "false");
   });
 });

@@ -91,4 +91,16 @@ describe("MyProductCard", () => {
     expect(screen.getByTestId("product-expiry")).toHaveTextContent("02.12.2026.");
     expect(screen.getByTestId("product-expiry")).toHaveClass("text-danger-700");
   });
+
+  it("as a preview has no link, no menu and a greyed Details", () => {
+    render(
+      <MemoryRouter>
+        <MyProductCard product={makeProduct({ name: "Pastrmka" })} preview />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(within(card()).getByRole("heading", { name: "Pastrmka" })).toBeInTheDocument();
+    expect(within(card()).getByText(t("myProducts.details"))).toHaveClass("opacity-60");
+  });
 });

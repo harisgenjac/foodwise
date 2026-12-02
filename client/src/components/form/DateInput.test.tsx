@@ -96,4 +96,39 @@ describe("DateInput", () => {
     fireEvent.change(screen.getByTestId("date-picker"), { target: { value: "2026-04-10" } });
     expect(onChange).toHaveBeenCalledWith("2026-04-10");
   });
+
+  describe("card variant", () => {
+    const renderCard = (value = "2026-12-04", disabled = false) => {
+      const onChange = vi.fn();
+      render(<DateInput label="Datum" value={value} onChange={onChange} variant="card" required disabled={disabled} />);
+      return { onChange, input: screen.getByLabelText("Datum") };
+    };
+
+    it("shows the date as dd.mm.yyyy. with an orange asterisk", () => {
+      const { input } = renderCard();
+      expect(input).toHaveValue("04.12.2026.");
+      expect(input).toHaveAttribute("placeholder", t("common.dotDatePlaceholder"));
+      expect(screen.getByText("Datum")).toHaveClass("after:text-accent-700");
+    });
+
+    it("types with dots and sends YYYY-MM-DD, also with the closing dot", async () => {
+      const { input, onChange } = renderCard("");
+      await userEvent.type(input, "31122026");
+      expect(input).toHaveValue("31.12.2026");
+      await userEvent.tab();
+      expect(onChange).toHaveBeenCalledWith("2026-12-31");
+
+      onChange.mockClear();
+      await userEvent.clear(input);
+      await userEvent.type(input, "1.1.2027.");
+      await userEvent.tab();
+      expect(onChange).toHaveBeenCalledWith("2027-01-01");
+    });
+
+    it("locks the field without the calendar button", () => {
+      const { input } = renderCard("2026-12-04", true);
+      expect(input).toBeDisabled();
+      expect(screen.queryByRole("button", { name: t("common.pickDate") })).not.toBeInTheDocument();
+    });
+  });
 });

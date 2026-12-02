@@ -545,12 +545,8 @@
   },
   "templates": {
     "title": "Predlošci",
-    "subtitle": "Izaberite predložak da popunite formu, pa promijenite samo ono što se razlikuje.",
-    "empty": "Još nemate predložaka. Uključite \"Sačuvaj kao predložak\" kad dodajete proizvod i sljedeći put ga birate jednim klikom.",
     "search": "Pretraži predloške",
     "noResults": "Nema predložaka za ovu pretragu.",
-    "toggle": "Predlošci ({{count}})",
-    "appliedShort": "Primijenjen: {{name}}",
     "applied": "Predložak \"{{name}}\" je primijenjen.",
     "saveToggle": "Sačuvaj kao predložak",
     "updateToggle": "Ažuriraj predložak",
@@ -560,7 +556,12 @@
     "deleted": "Predložak je obrisan.",
     "deleteError": "Greška prilikom brisanja predloška.",
     "saved": "Predložak je sačuvan.",
-    "saveError": "Proizvod je dodan, ali predložak nije sačuvan."
+    "saveError": "Proizvod je dodan, ali predložak nije sačuvan.",
+    "choose": "Izaberite predložak",
+    "none": "Nemate sačuvanih predložaka",
+    "footer": "Novi predložak sačuvate prekidačem „Sačuvaj kao predložak“ pri dodavanju proizvoda.",
+    "deleteNamed": "Obriši predložak {{name}}",
+    "deleteConfirmNamed": "Potvrdi brisanje predloška {{name}}"
   },
   "importProducts": {
     "title": "Uvoz proizvoda iz CSV-a",
@@ -633,7 +634,8 @@
     "showingOf": "Prikazano {{shown}} od {{total}}",
     "fieldRequired": "Ovo polje je obavezno.",
     "closeToast": "Zatvori poruku",
-    "cancel": "Odustani"
+    "cancel": "Odustani",
+    "dotDatePlaceholder": "dd.mm.yyyy."
   },
   "footer": {
     "home": "Još vrijedi, početna",
@@ -3193,5 +3195,22 @@
     "moreFromStore": "Još iz prodavnice {{store}}",
     "allOffers": "Sve ({{count}})",
     "allOffersLabel": "Sve ({{count}}): sve ponude prodavnice {{store}}"
+  },
+  "quickEntry": {
+    "title": "Brzi unos",
+    "subtitle": "Popunite formu iz predloška ili uvezite više proizvoda odjednom.",
+    "or": "ili",
+    "csvHelp": {
+      "title": "Šta je CSV uvoz?",
+      "intro": "CSV je tabela (npr. iz Excela) s više proizvoda odjednom. Jedan red je jedan proizvod.",
+      "howTitle": "Kako uvesti",
+      "how1": "Na stranici za uvoz preuzmite šablon.",
+      "how2": "Popunite ga u Excelu: naziv, opis (nije obavezan), kategorija, originalna i snižena cijena, količina, jedinica i datum isteka (npr. 31.12.2026.).",
+      "how3": "Sačuvajte kao CSV i postavite fajl.",
+      "goodTitle": "Dobro je znati",
+      "good1": "Najviše {{rows}} proizvoda i {{size}} MB.",
+      "good2": "Prvo se provjere svi redovi. Ako neki ima grešku, vidite koji i ništa se ne uvozi.",
+      "good3": "Svaki proizvod troši 1 kredit. Prije uvoza potvrđujete broj proizvoda i kredita."
+    }
   }
 }
