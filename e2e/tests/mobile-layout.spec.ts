@@ -147,7 +147,7 @@ test.describe("store", () => {
     await expectTapTargets(page.getByRole("dialog").getByRole("button"), "/reports dialog buttons");
     await page.keyboard.press("Escape");
     await open(page, "/credits");
-    await expectTapTargets(page.getByRole("tablist"), "/credits tabs");
+    await expectTapTargets(page.getByRole("combobox", { name: "Godina" }), "/credits year select");
     await open(page, "/add-product");
     for (const name of ["Danas", "Sutra"]) {
       await expectTapTargets(page.getByRole("button", { name, exact: true }), `/add-product ${name}`);

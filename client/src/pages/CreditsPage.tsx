@@ -79,7 +79,7 @@ function CreditsPage() {
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="h-11 cursor-pointer appearance-none rounded-full border border-neutral-200 bg-white pr-10 pl-4 text-sm font-bold text-neutral-900 outline-none focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100"
+              className="h-11 cursor-pointer appearance-none rounded-full border border-neutral-200 bg-white pr-10 pl-4 text-base font-bold sm:text-sm text-neutral-900 outline-none focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100"
             >
               {years.map((option) => (
                 <option key={option} value={option}>

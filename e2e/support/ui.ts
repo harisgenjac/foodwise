@@ -106,11 +106,8 @@ export const fillProductForm = async (page: Page, name: string) => {
 // so the number is never a stale one from an earlier page.
 const availableOnCreditsPage = async (page: Page) => {
   await open(page, "/credits");
-  return page
-    .getByRole("region", { name: "Ovaj mjesec" })
-    .locator("div")
-    .filter({ has: page.getByText("Dostupno", { exact: true }) })
-    .locator("dd");
+  // The large lime number in the page's hero.
+  return page.getByTestId("credits-available");
 };
 
 // The available credits from the Credits page, as a number.
