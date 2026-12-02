@@ -90,7 +90,7 @@ describe("Input validation", () => {
     });
 
     it("returns 400 for a sort the store's products do not offer", async () => {
-      const response = await store.get("/api/products/mine?sort=discount_desc");
+      const response = await store.get("/api/products/mine?sort=discount_asc");
       expect(response.status).toBe(400);
       expect(response.body.error).toBe("Invalid filter.");
     });

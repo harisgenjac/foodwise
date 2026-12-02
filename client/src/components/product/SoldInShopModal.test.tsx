@@ -140,9 +140,11 @@ describe("Sold in shop on My products", () => {
       },
     });
     await screen.findByText("Slobodno");
-    const buttons = screen.getAllByRole("button", { name: t("soldInShop.button") });
-    expect(buttons).toHaveLength(1);
-    await userEvent.click(buttons[0]!);
+    // The action is in each card's "⋯" menu, only for the product with free quantity.
+    await userEvent.click(screen.getByRole("button", { name: t("myProducts.moreActions", { name: "Rezervisano" }) }));
+    expect(screen.queryByRole("menuitem", { name: t("soldInShop.button") })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: t("myProducts.moreActions", { name: "Slobodno" }) }));
+    await userEvent.click(screen.getByRole("menuitem", { name: t("soldInShop.button") }));
     expect(within(screen.getByRole("dialog")).getByText("Slobodno")).toBeInTheDocument();
   });
 });
