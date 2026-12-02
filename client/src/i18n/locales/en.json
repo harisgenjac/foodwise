@@ -174,7 +174,6 @@
     "notFoundSubtitle": "The product does not exist or has been removed.",
     "backToList": "Back to products",
     "stockTitle": "Stock",
-    "orderedQuantity": "Ordered",
     "createdAt": "Added",
     "productNotFoundTitle": "Product not found.",
     "store": "Store",
@@ -206,7 +205,21 @@
     "details": "Details",
     "moreActions": "More actions: {{name}}",
     "actionsMenu": "Actions: {{name}}",
-    "donate": "Move to donations"
+    "donate": "Move to donations",
+    "stock": {
+      "available": "Available",
+      "ordered": "Ordered",
+      "soldInShop": "Sold in shop",
+      "barLabel": "Stock: {{parts}}, out of {{total}} in total",
+      "viewOrders": "View orders",
+      "noOrders": "No orders for this product.",
+      "shortage": "{{amount}} sold in the shop is missing from pending orders."
+    },
+    "deleteDialog": {
+      "title": "Delete “{{name}}”?",
+      "text": "The product leaves the offer. The credit is refunded only if the product was published today and nobody has ordered it.",
+      "confirm": "Delete product"
+    }
   },
   "orderForm": {
     "placeholderMax": "Maximum",
@@ -1890,15 +1903,13 @@
     "confirmButton": "Record the sale",
     "success": "The sale in your shop was recorded.",
     "error": "The sale was not recorded. Please try again.",
-    "stockLabel": "sold in shop",
     "historyTitle": "Sold in your shop",
     "historyTotal": "{{amount}} {{unit}} in total. Restaurants see only the lower available quantity.",
     "confirmShortage": "{{free}} {{unit}} is recorded at once. The other {{rest}} {{unit}} is in pending orders: you must reduce or reject them when you decide.",
     "shortageTitle": "Orders to reduce",
     "shortageText": "{{product}}: you sold {{amount}} {{unit}} in the shop that pending orders hold. When you decide, accept less or reject them:",
     "shortageOrder": "Order {{code}} · {{restaurant}} · {{amount}} {{unit}}",
-    "close": "Close",
-    "shortageLabel": "missing in pending orders"
+    "close": "Close"
   },
   "orders": {
     "title": "Order {{code}}",

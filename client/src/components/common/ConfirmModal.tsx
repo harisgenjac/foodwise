@@ -10,6 +10,10 @@ import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
 
 type ConfirmVariant = "success" | "danger";
+// "center": icon, title and text centred, two equal buttons (the default). "start": the newer
+// dialogs' look (design/my-product-details/): a square icon tile, everything aligned left and two
+// pill buttons on the right.
+type ConfirmLayout = "center" | "start";
 
 interface ConfirmModalProps {
   title: string;
@@ -19,6 +23,7 @@ interface ConfirmModalProps {
   cancelLabel?: string;
   variant: ConfirmVariant;
   icon?: LucideIcon;
+  layout?: ConfirmLayout;
   busy: boolean;
   // Required reason, sent with the action and shown to the affected user.
   reason?: boolean;
@@ -31,9 +36,43 @@ interface ConfirmModalProps {
 
 const MAX_REASON_LENGTH = 500;
 
-const VARIANT_STYLES: Record<ConfirmVariant, { icon: string; button: string }> = {
-  success: { icon: "bg-brand-50 text-brand-800", button: "bg-brand-800 hover:bg-brand-900" },
-  danger: { icon: "bg-danger-50 text-danger-700", button: "bg-danger-600 hover:bg-danger-700" },
+const VARIANT_STYLES: Record<ConfirmVariant, { icon: string; button: string; startButton: string }> = {
+  success: {
+    icon: "bg-brand-50 text-brand-800",
+    button: "bg-brand-800 hover:bg-brand-900",
+    startButton: "bg-brand-800 hover:bg-brand-900",
+  },
+  danger: {
+    icon: "bg-danger-50 text-danger-700",
+    button: "bg-danger-600 hover:bg-danger-700",
+    startButton: "bg-danger-700 hover:bg-danger-800",
+  },
+};
+
+const LAYOUT_STYLES: Record<
+  ConfirmLayout,
+  { header: string; icon: string; title: string; message: string; footer: string; cancel: string; confirm: string }
+> = {
+  center: {
+    header: "flex flex-col items-center text-center",
+    icon: "mb-4 flex h-12 w-12 items-center justify-center rounded-full",
+    title: "text-lg font-bold text-neutral-900",
+    message: "text-center text-sm text-neutral-500",
+    footer: "pt-6",
+    cancel: "flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200",
+    confirm: "flex-1 cursor-pointer rounded-xl py-2.5 font-semibold text-white transition-colors disabled:cursor-wait disabled:opacity-60",
+  },
+  start: {
+    header: "flex flex-col items-start sm:px-7 sm:pt-7",
+    icon: "mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-2xl",
+    title: "text-[22px] leading-tight font-extrabold break-words text-neutral-900",
+    message: "text-[15px] leading-normal text-neutral-600",
+    footer: "flex-wrap justify-end pt-5 sm:px-7 sm:pb-7",
+    cancel:
+      "h-12 cursor-pointer rounded-full border border-neutral-200 bg-white px-5 text-[15px] font-bold text-neutral-900 transition-colors hover:bg-neutral-50 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300",
+    confirm:
+      "h-12 cursor-pointer rounded-full px-5 text-[15px] font-bold text-white transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300 disabled:cursor-wait disabled:opacity-60",
+  },
 };
 
 // The one confirmation dialog for actions that cannot be undone, notify another party or
@@ -47,6 +86,7 @@ function ConfirmModal({
   cancelLabel,
   variant,
   icon,
+  layout = "center",
   busy,
   reason: askReason = false,
   children,
@@ -61,6 +101,7 @@ function ConfirmModal({
   });
   const reasonError = errorFor("reason");
   const styles = VARIANT_STYLES[variant];
+  const look = LAYOUT_STYLES[layout];
   const Icon = icon ?? (variant === "danger" ? AlertTriangle : CheckCircle2);
   const isDanger = variant === "danger";
 
@@ -72,17 +113,17 @@ function ConfirmModal({
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader className="flex flex-col items-center text-center">
-        <span className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full ${styles.icon}`}>
-          <Icon className="h-6 w-6" strokeWidth={1.8} />
+      <ModalHeader className={look.header}>
+        <span className={`${look.icon} ${styles.icon}`}>
+          <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
         </span>
-        <h3 id={titleId} className="text-lg font-bold text-neutral-900">
+        <h3 id={titleId} className={look.title}>
           {title}
         </h3>
       </ModalHeader>
       <form ref={formRef} noValidate onSubmit={handleSubmit} className={modalFormStyle}>
-        <ModalBody className="pt-1">
-          <div className="text-center text-sm text-neutral-500">{message}</div>
+        <ModalBody className={layout === "start" ? "pt-2 sm:px-7" : "pt-1"}>
+          <div className={look.message}>{message}</div>
 
           {children}
 
@@ -105,12 +146,12 @@ function ConfirmModal({
           )}
         </ModalBody>
 
-        <ModalFooter className="pt-6">
+        <ModalFooter className={look.footer}>
           <button
             type="button"
             onClick={onClose}
             autoFocus={isDanger}
-            className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
+            className={look.cancel}
           >
             {cancelLabel ?? t("common.cancel")}
           </button>
@@ -118,7 +159,7 @@ function ConfirmModal({
             type="submit"
             disabled={busy}
             autoFocus={!isDanger}
-            className={`flex-1 cursor-pointer rounded-xl py-2.5 font-semibold text-white transition-colors disabled:cursor-wait disabled:opacity-60 ${styles.button}`}
+            className={`${look.confirm} ${layout === "start" ? styles.startButton : styles.button}`}
           >
             {confirmLabel}
           </button>

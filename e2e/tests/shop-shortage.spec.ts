@@ -73,7 +73,7 @@ test("the store sold part of an order at its till: it can accept only what is le
     await expect(row.getByTestId("item-note")).toContainText("Nema dovoljno na stanju");
     // 2 kg accepted + 8 kg sold in the shop: sold out.
     await open(store, `/products/${product.id}`);
-    await expect(store.getByText("Prodano", { exact: true }).first()).toBeVisible();
+    await expect(store.getByTestId("store-product-hero").getByTestId("product-status")).toHaveText("Rasprodano");
   });
 
   await storeContext.close();

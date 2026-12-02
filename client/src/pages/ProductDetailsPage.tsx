@@ -1,22 +1,8 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import {
-  CalendarClock,
-  Clock,
-  HandHeart,
-  Hourglass,
-  MapPin,
-  Package,
-  PackagePlus,
-  Pencil,
-  Phone,
-  Scale,
-  SearchX,
-  Store,
-  Trash2,
-} from "lucide-react";
+import { Clock, MapPin, Phone, SearchX, Store, Trash2 } from "lucide-react";
 import api, { apiErrorMessage } from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.js";
 import LoadingSpinner from "../components/LoadingSpinner.js";
@@ -24,22 +10,22 @@ import Breadcrumbs, { BreadcrumbPlaceholder } from "../components/Breadcrumbs.js
 import type { BreadcrumbItem } from "../components/Breadcrumbs.js";
 import EmptyState from "../components/product/EmptyState.js";
 import ConfirmModal from "../components/common/ConfirmModal.js";
-import DetailItem from "../components/product/DetailItem.js";
 import DonateProductModal from "../components/donation/DonateProductModal.js";
 import SoldInShopModal from "../components/product/SoldInShopModal.js";
 import ShopSalesCard from "../components/product/ShopSalesCard.js";
-import ProductImage from "../components/product/ProductImage.js";
 import { hoursText } from "../utils/schedule.js";
-import { PRODUCT_STATUS_STYLES } from "../utils/productStatus.js";
-import { getDaysUntilExpiry } from "../utils/expiry.js";
 import ChainLabel from "../components/store/ChainLabel.js";
 import RestaurantProductView from "../components/productPage/RestaurantProductView.js";
+import StoreProductHero from "../components/productPage/StoreProductHero.js";
+import StockCard from "../components/productPage/StockCard.js";
 import type { Product } from "../types/index.js";
 
 // The product page (/products/:id). A restaurant gets its own view (RestaurantProductView,
 // design/product-details/: the hero with the amount and "Dodaj u korpu", the details toggles, the
-// store's other offers and the cart bar); a store keeps this page: the owner with its actions (Edit,
-// move to donations, sold in shop, delete) and the shop sales, another store read-only.
+// store's other offers and the cart bar); a store gets design/my-product-details/: the dark hero
+// (StoreProductHero) with the owner's actions (Edit, move to donations, sold in shop, delete), the
+// "Stanje zaliha" card (StockCard) and the shop sales; another store sees it read-only with the
+// store's contact.
 function ProductDetailsPage() {
   const { user } = useAuth();
   const { id } = useParams();
@@ -54,14 +40,6 @@ function ProductDetailsPage() {
   // Changes after a "Sold in shop" entry, so the list of entries loads again.
   const [shopSalesKey, setShopSalesKey] = useState(0);
   const { t } = useTranslation();
-  const productStatuses = t("productStatus", { returnObjects: true }) as Record<
-    string,
-    string
-  >;
-  const categories = t("categories", { returnObjects: true }) as Record<
-    string,
-    string
-  >;
   const units = t("units", { returnObjects: true }) as Record<string, string>;
 
   const fetchProduct = async () => {
@@ -98,9 +76,7 @@ function ProductDetailsPage() {
 
   const isStore = user?.role === "STORE";
   const isRestaurant = user?.role === "RESTAURANT";
-  const page = isRestaurant
-    ? "mx-auto flex max-w-[1100px] flex-col gap-6 pb-10 font-jakarta text-neutral-900"
-    : "max-w-5xl mx-auto space-y-6 pb-10";
+  const page = "mx-auto flex max-w-[1100px] flex-col gap-6 pb-10 font-jakarta text-neutral-900";
   // A restaurant that opened the product from a store profile sees it under that store (link state from StoreDetailsPage).
   const fromStore =
     isRestaurant && (location.state as { fromStore?: boolean } | null)?.fromStore === true;
@@ -146,21 +122,6 @@ function ProductDetailsPage() {
   // What the till sold of Pending orders: the store must still reduce or reject them.
   const shopShortage = isOwner ? parseFloat(product.shop_shortage ?? "0") : 0;
   const inOrders = Math.max(quantity - available - soldInShop, 0);
-  const availablePercent = quantity > 0 ? Math.round((available / quantity) * 100) : 0;
-  const originalPrice = Number(product.original_price);
-  const discountedPrice = Number(product.discounted_price);
-  const discountPercent =
-    originalPrice > 0
-      ? Math.round(((originalPrice - discountedPrice) / originalPrice) * 100)
-      : 0;
-  const daysUntilExpiry = getDaysUntilExpiry(product);
-  const expiryLabel =
-    daysUntilExpiry <= 0
-      ? t("product.expiresToday")
-      : daysUntilExpiry === 1
-        ? t("product.expiresTomorrow")
-        : t("product.expiresInDays", { count: daysUntilExpiry });
-  const isUrgent = daysUntilExpiry <= 3;
   // The server refuses to delete Sold, Expired or Removed products.
   const canDelete = product.status === "Available";
   const breadcrumbs: BreadcrumbItem[] =
@@ -177,171 +138,37 @@ function ProductDetailsPage() {
     );
   }
 
+  const canSell = isOwner && product.status === "Available" && available > 0;
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-10">
+    <div className={page}>
       <Breadcrumbs items={breadcrumbs} />
 
-      <section className="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm md:flex">
-        <div className="relative h-56 shrink-0 md:h-auto md:w-2/5">
-          <ProductImage
-            imageUrl={product.image_url}
-            alt={product.name}
-            className="h-full w-full object-cover"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/25 via-transparent to-transparent" />
-          <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2 py-1 text-xs font-semibold">
-            {categories[product.category] || product.category}
-          </span>
-        </div>
+      <StoreProductHero
+        product={product}
+        actions={
+          isOwner
+            ? {
+                onDonate: canSell ? () => setDonating(true) : undefined,
+                onSellInShop: canSell ? () => setSellingInShop(true) : undefined,
+                onDelete: canDelete ? () => setShowDeleteConfirm(true) : undefined,
+              }
+            : null
+        }
+      />
 
-        <div className="flex flex-1 flex-col gap-5 p-6 md:p-8">
-          <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${PRODUCT_STATUS_STYLES[product.status]}`}
-              >
-                {productStatuses[product.status] || product.status}
-              </span>
-              {product.status === "Available" && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                    isUrgent ? "bg-danger-50 text-danger-700" : "bg-neutral-100 text-neutral-600"
-                  }`}
-                >
-                  <Hourglass className="h-3 w-3" />
-                  {expiryLabel}
-                </span>
-              )}
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-neutral-900 md:text-3xl">
-              {product.name}
-            </h1>
-            {!isOwner && product.business_name && (
-              <p className="mt-1 text-sm text-neutral-500">
-                {[product.business_name, product.city].filter(Boolean).join(" · ")}
-              </p>
-            )}
-            {product.description && (
-              <p className="mt-2 text-neutral-600">{product.description}</p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl font-bold text-accent-700">
-              {product.discounted_price} KM
-            </span>
-            <span className="text-lg text-neutral-500 line-through">
-              {product.original_price} KM
-            </span>
-            {discountPercent > 0 && (
-              <span className="rounded-full bg-accent-100 px-2 py-0.5 text-xs font-semibold text-accent-700">
-                {t("product.discountBadge", { percent: discountPercent })}
-              </span>
-            )}
-            <span className="text-sm text-neutral-500">/ {unit}</span>
-          </div>
-
-          <dl className="grid grid-cols-1 gap-4 rounded-xl bg-neutral-50 p-4 sm:grid-cols-2">
-            <DetailItem
-              icon={Scale}
-              label={t("myProducts.availableQuantity")}
-              value={`${available} ${unit}`}
-            />
-            <DetailItem
-              icon={Package}
-              label={t("myProducts.totalQuantity")}
-              value={`${product.quantity} ${unit}`}
-            />
-            <DetailItem
-              icon={CalendarClock}
-              label={t("dashboard.expiryDate")}
-              value={new Date(product.expiry_date).toLocaleDateString()}
-              valueClassName={isUrgent && product.status === "Available" ? "text-danger-700" : "text-neutral-900"}
-            />
-            <DetailItem
-              icon={PackagePlus}
-              label={t("myProducts.createdAt")}
-              value={new Date(product.created_at).toLocaleDateString()}
-            />
-          </dl>
-
-          <div>
-            <div className="mb-1.5 flex items-center justify-between text-sm">
-              <span className="font-medium text-neutral-700">{t("myProducts.stockTitle")}</span>
-              <span className="text-neutral-500">
-                {t("myProducts.orderedQuantity")}: {inOrders} {unit}
-                {soldInShop > 0 && (
-                  <>
-                    <span className="text-neutral-300"> · </span>
-                    {t("soldInShop.stockLabel")}: {soldInShop} {unit}
-                  </>
-                )}
-                {shopShortage > 0 && (
-                  <>
-                    <span className="text-neutral-300"> · </span>
-                    <span className="font-medium text-warning-700">
-                      {t("soldInShop.shortageLabel")}: {shopShortage} {unit}
-                    </span>
-                  </>
-                )}
-              </span>
-            </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-neutral-100">
-              <div
-                className="h-full rounded-full bg-brand-800 transition-all"
-                style={{ width: `${availablePercent}%` }}
-              />
-            </div>
-          </div>
-
-          {isOwner && (
-            <div className="mt-auto flex flex-col gap-2 sm:flex-row">
-              <Link
-                to={`/edit-product/${product.id}`}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-800 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
-              >
-                <Pencil className="h-4 w-4" />
-                {t("myProducts.editButton")}
-              </Link>
-              {product.status === "Available" && available > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setDonating(true)}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-200 py-2.5 font-semibold text-neutral-700 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
-                >
-                  <HandHeart className="h-4 w-4" />
-                  {t("donations.fromProduct.button")}
-                </button>
-              )}
-              {product.status === "Available" && available > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSellingInShop(true)}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-200 py-2.5 font-semibold text-neutral-700 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-900"
-                >
-                  <Store className="h-4 w-4" />
-                  {t("soldInShop.button")}
-                </button>
-              )}
-              {canDelete && (
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-200 py-2.5 font-semibold text-neutral-700 transition-colors hover:border-danger-200 hover:bg-danger-50 hover:text-danger-700"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {t("myProducts.deleteButton")}
-                </button>
-              )}
-            </div>
-          )}
-
-        </div>
-      </section>
+      <StockCard
+        unit={product.unit}
+        total={quantity}
+        available={available}
+        ordered={inOrders}
+        soldInShop={isOwner ? soldInShop : undefined}
+        shopShortage={shopShortage}
+      />
 
       {!isOwner && (
-        <section className="rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-neutral-900">
+        <section className="rounded-[20px] border border-[#EEEDEB] bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_16px_rgba(28,25,23,0.04)] sm:p-7">
+          <h2 className="mb-4 flex items-center gap-2 text-xl font-extrabold text-neutral-900">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-800">
               <Store className="h-4 w-4" strokeWidth={2} />
             </span>
@@ -405,10 +232,12 @@ function ProductDetailsPage() {
       {showDeleteConfirm && (
         <ConfirmModal
           variant="danger"
-          title={t("myProducts.deleteConfirmation")}
-          message={t("myProducts.deleteConfirmationText", { name: product.name })}
-          confirmLabel={t("myProducts.confirmDeleteButton")}
-          cancelLabel={t("myProducts.cancelButton")}
+          layout="start"
+          icon={Trash2}
+          title={t("myProducts.deleteDialog.title", { name: product.name })}
+          message={t("myProducts.deleteDialog.text")}
+          confirmLabel={t("myProducts.deleteDialog.confirm")}
+          cancelLabel={t("common.cancel")}
           busy={deleting}
           onConfirm={handleDelete}
           onClose={() => setShowDeleteConfirm(false)}

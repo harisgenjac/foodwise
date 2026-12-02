@@ -4,24 +4,11 @@ import { ArrowRight } from "lucide-react";
 import ActionsMenu, { type ActionsMenuItem } from "../common/ActionsMenu.js";
 import ProductImage from "../product/ProductImage.js";
 import { discountPercent, formatKm } from "../dashboard/OfferCard.js";
-import { getCategoryIcon } from "../../utils/categoryIcons.js";
+import { getCategoryIcon, getCategoryTint } from "../../utils/categoryIcons.js";
 import { formatDotDate, getDaysUntilExpiry } from "../../utils/expiry.js";
 import { formatNumber } from "../../utils/numbers.js";
 import { PRODUCT_STATUS_STYLES } from "../../utils/productStatus.js";
 import type { Product } from "../../types/index.js";
-
-// The tint of the image area of a product without its own image, per category (palette tokens).
-const CATEGORY_TINTS: Record<string, string> = {
-  Meat: "bg-danger-100 text-danger-700",
-  Fish: "bg-info-100 text-info-700",
-  Dairy: "bg-warning-100 text-warning-800",
-  Vegetables: "bg-brand-100 text-brand-800",
-  Fruits: "bg-accent-100 text-accent-700",
-  Bakery: "bg-accent-50 text-warning-800",
-  Drinks: "bg-info-100 text-info-700",
-  "Frozen Food": "bg-info-50 text-info-700",
-  Other: "bg-neutral-100 text-neutral-700",
-};
 
 interface MyProductCardProps {
   product: Product;
@@ -60,7 +47,7 @@ function MyProductCard({ product, actions, menuOpen, onMenuOpenChange }: MyProdu
     >
       <div
         className={`relative flex h-[150px] items-center justify-center overflow-hidden rounded-t-[19px] ${
-          product.image_url ? "bg-neutral-100" : (CATEGORY_TINTS[product.category] ?? CATEGORY_TINTS.Other)
+          product.image_url ? "bg-neutral-100" : getCategoryTint(product.category)
         }`}
       >
         {product.image_url ? (
