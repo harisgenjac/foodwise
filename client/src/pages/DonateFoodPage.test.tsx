@@ -4,8 +4,7 @@ import toast from "react-hot-toast";
 import DonateFoodPage from "./DonateFoodPage.js";
 import { apiMock, axiosError, makeDonation, makeUser, renderWithProviders, t } from "../test/utils.js";
 import { dateInDays, formatDisplayDate } from "../utils/expiry.js";
-import { SUGGESTED_IMAGES } from "../utils/productImages.js";
-import { getDonationImage } from "../utils/donations.js";
+import { GENERIC_PRODUCT_IMAGE, SUGGESTED_IMAGES } from "../utils/productImages.js";
 import type { DonationOffer } from "../types/index.js";
 
 const renderPage = (donations: DonationOffer[] | ((params: unknown) => unknown)) =>
@@ -90,13 +89,13 @@ describe("DonateFoodPage", () => {
     expect(detail(card("Mlijeko"), t("donations.card.expiry"))).toHaveTextContent(formatDisplayDate(dateInDays(5)));
   });
 
-  it("shows the donation's own image, or the category's", async () => {
+  it("shows the donation's own image, or the generic image whatever the category", async () => {
     renderPage([
       makeDonation({ id: 1, name: "Hljeb", image_url: "suggested:bakery" }),
       makeDonation({ id: 2, name: "Grah", category: "Meals" }),
     ]);
     expect(await screen.findByAltText("Hljeb")).toHaveAttribute("src", SUGGESTED_IMAGES[5]!.src);
-    expect(screen.getByAltText("Grah")).toHaveAttribute("src", getDonationImage("Meals"));
+    expect(screen.getByAltText("Grah")).toHaveAttribute("src", GENERIC_PRODUCT_IMAGE);
   });
 
   it("offers edit and a round delete for an active donation, only a full delete for an expired one", async () => {

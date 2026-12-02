@@ -8,7 +8,7 @@ import { requiredMark } from "../form/FormField.js";
 import DateInput from "../form/DateInput.js";
 import ProductImagePicker from "../product/ProductImagePicker.js";
 import { useDonationLabels } from "../../hooks/useDonationLabels.js";
-import { ALLERGENS, MEAL_CATEGORY, SERVING_TEMPERATURES, getDonationImage } from "../../utils/donations.js";
+import { ALLERGENS, MEAL_CATEGORY, SERVING_TEMPERATURES } from "../../utils/donations.js";
 import { dateInDays } from "../../utils/expiry.js";
 import { DONATION_CARD, DONATION_INPUT, DONATION_LABEL, allergenPill, choicePill } from "./donationStyles.js";
 import type { DonationField } from "../../utils/donations.js";
@@ -261,7 +261,6 @@ function DonationFormFields({
           value={values.image_url}
           onChange={(value) => onChange("image_url", value)}
           uploadPath="/donations/images"
-          fallbackSrc={getDonationImage(values.category)}
           variant="pill"
         />
       </Section>

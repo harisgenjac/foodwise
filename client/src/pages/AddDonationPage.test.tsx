@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import AddDonationPage from "./AddDonationPage.js";
 import { apiMock, axiosError, makeUser, renderWithProviders, t } from "../test/utils.js";
 import { dateInDays } from "../utils/expiry.js";
-import { SUGGESTED_IMAGES } from "../utils/productImages.js";
+import { GENERIC_PRODUCT_IMAGE, SUGGESTED_IMAGES } from "../utils/productImages.js";
 import type { User } from "../types/index.js";
 
 const renderPage = async (user: User = makeUser({ role: "STORE" })) => {
@@ -245,6 +245,15 @@ describe("AddDonationPage", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("keeps the generic image when the category changes", async () => {
+    await renderPage();
+    expect(screen.getByAltText(t("productImage.none"))).toHaveAttribute("src", GENERIC_PRODUCT_IMAGE);
+    await userEvent.click(screen.getByRole("button", { name: t("donations.categories.Meals") }));
+    await userEvent.click(screen.getByRole("button", { name: t("categories.Bakery") }));
+    expect(screen.getByAltText(t("productImage.none"))).toHaveAttribute("src", GENERIC_PRODUCT_IMAGE);
+    expect(preview().querySelector("img")).toHaveAttribute("src", GENERIC_PRODUCT_IMAGE);
+  });
+
   it("updates the live preview as the form changes", async () => {
     await renderPage();
     expect(preview()).toHaveAttribute("aria-hidden", "true");
@@ -253,8 +262,10 @@ describe("AddDonationPage", () => {
     await userEvent.click(screen.getByRole("radio", { name: new RegExp(t("donations.types.SPONSORED")) }));
     await fillBasics();
     await userEvent.type(field("donations.form.donationPrice"), "1.5");
+    await userEvent.type(field("donations.form.description"), "Jutarnja peciva");
 
     expect(within(preview()).getByText("Hljeb")).toBeInTheDocument();
+    expect(within(preview()).getByText("Jutarnja peciva")).toBeInTheDocument();
     expect(within(preview()).getByText(t("donations.typeBadges.SPONSORED"))).toBeInTheDocument();
     expect(within(preview()).getByText(t("categories.Bakery"))).toBeInTheDocument();
     expect(within(preview()).getByText("1,50 KM / kom")).toBeInTheDocument();

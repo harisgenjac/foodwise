@@ -881,7 +881,7 @@
       "notFoundSubtitle": "It may have been deleted, it may have expired, or it is not yours.",
       "backToList": "Back to donations",
       "imageSection": "Image",
-      "imageHint": "JPG, PNG or WEBP, at most 5 MB. Without an image, the category's generic image is shown.",
+      "imageHint": "JPG, PNG or WEBP, at most 5 MB. Without an image, the generic image is shown.",
       "inDays_one": "In {{count}} day",
       "inDays_other": "In {{count}} days",
       "otherDate": "Another date…",

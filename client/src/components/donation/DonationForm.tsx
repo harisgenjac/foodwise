@@ -92,9 +92,9 @@ function DonationForm({
         ref={formRef}
         noValidate
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(300px,2fr)]"
+        className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3"
       >
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
           <DonationFormFields
             values={form}
             onChange={updateField}

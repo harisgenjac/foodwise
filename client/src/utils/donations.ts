@@ -1,4 +1,3 @@
-import { CATEGORY_IMAGES } from "./categoryImages.js";
 import { isBlank, REQUIRED, type FieldErrors } from "./validation.js";
 import type { DonationFormValues, DonationOffer } from "../types/index.js";
 
@@ -22,12 +21,6 @@ export const ALLERGENS = [
   "molluscs",
 ];
 export const SERVING_TEMPERATURES = ["HOT", "COLD", "FROZEN"];
-
-const MEAL_IMAGE = "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800";
-
-// The generic image of a donation without its own image_url: the category's photo.
-export const getDonationImage = (category: string) =>
-  category === MEAL_CATEGORY ? MEAL_IMAGE : CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Other;
 
 export const DONATION_STATUS_STYLES: Record<DonationOffer["status"], string> = {
   Available: "bg-success-100 text-success-800",

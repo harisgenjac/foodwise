@@ -16,11 +16,9 @@ interface ProductImagePickerProps {
   // Where an upload goes: the product form's POST /products/images, the donation form's
   // POST /donations/images (same files and rules).
   uploadPath?: string;
-  // The generic image shown without one (by default the generic product image).
-  fallbackSrc?: string;
   // "section": the product form's FormSection with its own title and hint. "pill": only the
   // picker, in the redesigned pages' style (pill buttons, an "Opća slika" badge on the generic
-  // image, and a file can also be dropped on it); the page puts it in its own section.
+  // product image, and a file can also be dropped on it); the page puts it in its own section.
   variant?: "section" | "pill";
 }
 
@@ -36,7 +34,6 @@ function ProductImagePicker({
   value,
   onChange,
   uploadPath = "/products/images",
-  fallbackSrc,
   variant = "section",
 }: ProductImagePickerProps) {
   const { t } = useTranslation();
@@ -101,7 +98,6 @@ function ProductImagePicker({
         <ProductImage
           imageUrl={value || null}
           alt={value ? t("productImage.current") : t("productImage.none")}
-          fallbackSrc={fallbackSrc}
           className="h-full w-full object-cover"
         />
         {pill && !value && (

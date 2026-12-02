@@ -121,14 +121,14 @@ describe("ProductImagePicker as pills (the donation form)", () => {
   const renderPills = (value = "") => {
     const onChange = vi.fn();
     render(
-      <ProductImagePicker value={value} onChange={onChange} uploadPath="/donations/images" fallbackSrc="meal.jpg" variant="pill" />,
+      <ProductImagePicker value={value} onChange={onChange} uploadPath="/donations/images" variant="pill" />,
     );
     return onChange;
   };
 
-  it("shows the fallback image with the generic badge and the drop hint, without its own section", () => {
+  it("shows the generic image with its badge and the drop hint, without its own section", () => {
     renderPills();
-    expect(screen.getByAltText(t("productImage.none"))).toHaveAttribute("src", "meal.jpg");
+    expect(screen.getByAltText(t("productImage.none"))).toHaveAttribute("src", GENERIC_PRODUCT_IMAGE);
     expect(screen.getByText(t("productImage.generic"))).toBeInTheDocument();
     expect(screen.getByText(t("productImage.dropHint"))).toBeInTheDocument();
     expect(screen.queryByText(t("productImage.title"))).not.toBeInTheDocument();

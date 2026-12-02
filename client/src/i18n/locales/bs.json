@@ -904,7 +904,7 @@
       "notFoundSubtitle": "Moguće je da je obrisana, da je istekla ili da nije vaša.",
       "backToList": "Nazad na donacije",
       "imageSection": "Slika",
-      "imageHint": "JPG, PNG ili WEBP, najviše 5 MB. Bez slike se prikazuje opća slika za kategoriju.",
+      "imageHint": "JPG, PNG ili WEBP, najviše 5 MB. Bez slike se prikazuje opća slika.",
       "inDays_one": "Za {{count}} dan",
       "inDays_few": "Za {{count}} dana",
       "inDays_other": "Za {{count}} dana",

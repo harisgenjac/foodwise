@@ -8,7 +8,6 @@ import {
   DONATION_STATUS_STYLES,
   DONATION_TYPE_STYLES,
   PORTION_UNIT,
-  getDonationImage,
   shortTime,
 } from "../../utils/donations.js";
 import { daysFromToday, formatDisplayDate } from "../../utils/expiry.js";
@@ -20,13 +19,13 @@ interface DonationCardProps {
   donation: DonationOffer;
   // The buttons at the bottom (the list's Uredi and delete); none in the form's preview.
   actions?: ReactNode;
-  // The form's preview: a lower image and tighter spacing, no description.
+  // The form's preview: a lower image and tighter spacing, no date.
   compact?: boolean;
 }
 
 const CHIP = "inline-flex items-center rounded-full px-2.5 text-xs font-bold";
 
-// A donation on Doniraj hranu and in the form's preview: the image (own or the category's) with
+// A donation on Doniraj hranu and in the form's preview: the image (own, or the generic image) with
 // the type badge and the category, the name, the date and the status, the description, the details
 // box, the serving and allergen chips and the actions. An expired donation's image is greyscale.
 function DonationCard({ donation, actions, compact = false }: DonationCardProps) {
@@ -61,7 +60,6 @@ function DonationCard({ donation, actions, compact = false }: DonationCardProps)
       <div className={`relative overflow-hidden bg-neutral-100 ${compact ? "h-[130px]" : "h-[150px]"}`}>
         <ProductImage
           imageUrl={donation.image_url}
-          fallbackSrc={getDonationImage(donation.category)}
           alt={donation.name}
           className={`h-full w-full object-cover ${expired ? "grayscale" : ""}`}
         />
@@ -98,8 +96,10 @@ function DonationCard({ donation, actions, compact = false }: DonationCardProps)
           </span>
         </div>
 
-        {!compact && donation.description && (
-          <p className="line-clamp-2 text-sm leading-[1.45] text-neutral-600">{donation.description}</p>
+        {donation.description && (
+          <p className={`line-clamp-2 leading-[1.45] text-neutral-600 ${compact ? "text-[13px]" : "text-sm"}`}>
+            {donation.description}
+          </p>
         )}
 
         <dl
