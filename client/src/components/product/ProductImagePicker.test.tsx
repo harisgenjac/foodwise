@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import ProductImagePicker from "./ProductImagePicker.js";
@@ -114,5 +114,37 @@ describe("ProductImagePicker", () => {
     const onChange = renderPicker("suggested:dairy");
     await userEvent.click(screen.getByRole("button", { name: t("productImage.remove") }));
     expect(onChange).toHaveBeenCalledWith("");
+  });
+});
+
+describe("ProductImagePicker as pills (the donation form)", () => {
+  const renderPills = (value = "") => {
+    const onChange = vi.fn();
+    render(
+      <ProductImagePicker value={value} onChange={onChange} uploadPath="/donations/images" variant="pill" />,
+    );
+    return onChange;
+  };
+
+  it("shows the generic image with its badge and the drop hint, without its own section", () => {
+    renderPills();
+    expect(screen.getByAltText(t("productImage.none"))).toHaveAttribute("src", GENERIC_PRODUCT_IMAGE);
+    expect(screen.getByText(t("productImage.generic"))).toBeInTheDocument();
+    expect(screen.getByText(t("productImage.dropHint"))).toBeInTheDocument();
+    expect(screen.queryByText(t("productImage.title"))).not.toBeInTheDocument();
+  });
+
+  it("hides the badge once an image is set", () => {
+    renderPills("suggested:bakery");
+    expect(screen.queryByText(t("productImage.generic"))).not.toBeInTheDocument();
+  });
+
+  it("uploads to its own path, also a dropped file", async () => {
+    apiMock.post.mockResolvedValue({ data: { image_url: "/uploads/products/5-1-ab.png" } });
+    const onChange = renderPills();
+    fireEvent.drop(screen.getByTestId("image-picker"), { dataTransfer: { files: [file("image/png")] } });
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith("/uploads/products/5-1-ab.png"));
+    expect(apiMock.post).toHaveBeenCalledWith("/donations/images", expect.any(FormData));
   });
 });

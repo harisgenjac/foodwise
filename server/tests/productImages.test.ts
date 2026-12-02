@@ -3,7 +3,15 @@ import path from "path";
 import pool from "../src/config/db.js";
 import { UPLOADS_DIR } from "../src/services/storage.js";
 import { removeUnusedProductImages, UNUSED_UPLOAD_AGE_MS } from "../src/jobs/cleanupUploads.js";
-import { cleanupUsers, createProduct, productPayload, registerAndLogin, type Agent } from "./helpers.js";
+import {
+  cleanupUsers,
+  createDonation,
+  createProduct,
+  donationPayload,
+  productPayload,
+  registerAndLogin,
+  type Agent,
+} from "./helpers.js";
 
 const STORE_A = "images-store-a@test.com";
 const STORE_B = "images-store-b@test.com";
@@ -17,9 +25,9 @@ const exists = (url: string) => fs.existsSync(filePath(url));
 let storeA: Agent;
 let uploaded: string[] = [];
 
-const upload = async (agent: Agent) => {
+const upload = async (agent: Agent, route = "/api/products/images") => {
   const response = await agent
-    .post("/api/products/images")
+    .post(route)
     .attach("image", PNG_BYTES, { filename: "photo.png", contentType: "image/png" });
   expect(response.status).toBe(201);
   uploaded.push(response.body.image_url);
@@ -196,20 +204,97 @@ describe("Product images", () => {
     });
   });
 
+  describe("a donation's image", () => {
+    const uploadDonationImage = (agent: Agent) => upload(agent, "/api/donations/images");
+
+    it("is uploaded by a restaurant under its own name", async () => {
+      const restaurant = await registerAndLogin(RESTAURANT, "RESTAURANT");
+      const url = await uploadDonationImage(restaurant);
+      const restaurantId = (await pool.query("SELECT id FROM users WHERE email = $1", [RESTAURANT])).rows[0].id;
+      expect(url).toMatch(new RegExp(`^/uploads/products/${restaurantId}-\\d+-[0-9a-f]+\\.png$`));
+      expect(exists(url)).toBe(true);
+    });
+
+    it("upload keeps the product image rules", async () => {
+      const response = await storeA
+        .post("/api/donations/images")
+        .attach("image", Buffer.from("GIF89a"), { filename: "a.gif", contentType: "image/gif" });
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe("Only JPEG, PNG and WEBP images are allowed.");
+      expect((await storeA.post("/api/donations/images")).body.error).toBe("No image was uploaded.");
+    });
+
+    it("is empty by default and can be a suggested image or the donor's own upload", async () => {
+      const restaurant = await registerAndLogin(RESTAURANT, "RESTAURANT");
+      expect(await createDonation(restaurant)).toMatchObject({ image_url: null });
+      expect(await createDonation(restaurant, { image_url: "suggested:bakery" })).toMatchObject({
+        image_url: "suggested:bakery",
+      });
+      const url = await uploadDonationImage(restaurant);
+      expect(await createDonation(restaurant, { image_url: url })).toMatchObject({ image_url: url });
+    });
+
+    it("rejects an invalid value and another user's upload", async () => {
+      const restaurant = await registerAndLogin(RESTAURANT, "RESTAURANT");
+      const invalid = await restaurant.post("/api/donations").send(donationPayload({ image_url: "suggested:cake" }));
+      expect(invalid.status).toBe(400);
+      expect(invalid.body.error).toBe("Image is not valid.");
+
+      const url = await uploadDonationImage(storeA);
+      const foreign = await restaurant.post("/api/donations").send(donationPayload({ image_url: url }));
+      expect(foreign.status).toBe(400);
+      expect(foreign.body.error).toBe("Image is not valid.");
+    });
+
+    it("stays when an edit does not send it, and a replaced upload is deleted", async () => {
+      const first = await uploadDonationImage(storeA);
+      const donation = await createDonation(storeA, { image_url: first });
+
+      const kept = await storeA.put(`/api/donations/${donation.id}`).send(donationPayload({ name: "Kifle" }));
+      expect(kept.body.donation.image_url).toBe(first);
+
+      const replaced = await storeA
+        .put(`/api/donations/${donation.id}`)
+        .send(donationPayload({ image_url: "suggested:other" }));
+      expect(replaced.status).toBe(200);
+      expect(replaced.body.donation.image_url).toBe("suggested:other");
+      expect(exists(first)).toBe(false);
+    });
+
+    it("comes from the product moved to donations, and the file stays while the donation uses it", async () => {
+      const url = await upload(storeA);
+      const product = await createProduct(storeA, { image_url: url, quantity: 10 });
+      const moved = await storeA
+        .post(`/api/donations/from-product/${product.id}`)
+        .send({ donation_type: "FREE", quantity: 4 });
+      expect(moved.body.donation.image_url).toBe(url);
+
+      const edited = await storeA
+        .put(`/api/products/${product.id}`)
+        .send(productPayload({ quantity: 6, image_url: null }));
+      expect(edited.status).toBe(200);
+      expect(exists(url)).toBe(true);
+    });
+  });
+
   describe("the daily cleanup", () => {
     it("deletes old uploads nothing uses and keeps the rest", async () => {
       const unused = await upload(storeA);
       const used = await upload(storeA);
       await createProduct(storeA, { image_url: used });
+      const donated = await upload(storeA, "/api/donations/images");
+      await createDonation(storeA, { image_url: donated });
       const fresh = await upload(storeA);
       const old = new Date(Date.now() - UNUSED_UPLOAD_AGE_MS - 60_000);
       fs.utimesSync(filePath(unused), old, old);
       fs.utimesSync(filePath(used), old, old);
+      fs.utimesSync(filePath(donated), old, old);
 
       await removeUnusedProductImages();
 
       expect(exists(unused)).toBe(false);
       expect(exists(used)).toBe(true);
+      expect(exists(donated)).toBe(true);
       expect(exists(fresh)).toBe(true);
     });
   });

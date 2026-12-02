@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
-import { HandHeart, Pencil } from "lucide-react";
+import { HandHeart, Save } from "lucide-react";
 import api, { apiErrorMessage } from "../api/axios.js";
 import LoadingSpinner from "../components/LoadingSpinner.js";
 import Breadcrumbs, { BreadcrumbPlaceholder } from "../components/Breadcrumbs.js";
@@ -45,7 +45,7 @@ function EditDonationPage() {
     }
   };
 
-  const section = { label: t("sidebar.donateFood"), to: "/donate-food" };
+  const section = { label: t("donations.title"), to: "/donate-food" };
 
   if (loading) {
     return (
@@ -73,20 +73,18 @@ function EditDonationPage() {
 
   const today = toDateInput(new Date());
 
-  // There is no donation detail page, so the donation itself is the last item.
+  // There is no donation detail page, so the donation itself is the last breadcrumb.
   return (
-    <>
-      <Breadcrumbs className="mx-auto mb-4 max-w-6xl" items={[section, { label: donation.name }]} />
-      <DonationForm
-        title={t("donations.form.editTitle")}
-        subtitle={t("donations.form.editSubtitle")}
-        icon={Pencil}
-        initialValues={donationToForm(donation)}
-        submitLabel={t("donations.form.submitEdit")}
-        minExpiryDate={donation.expiry_date < today ? undefined : today}
-        onSubmit={handleSubmit}
-      />
-    </>
+    <DonationForm
+      title={t("donations.form.editTitle")}
+      subtitle={t("donations.form.editSubtitle")}
+      breadcrumb={donation.name}
+      submitIcon={Save}
+      initialValues={donationToForm(donation)}
+      submitLabel={t("donations.form.submitEdit")}
+      minExpiryDate={donation.expiry_date < today ? undefined : today}
+      onSubmit={handleSubmit}
+    />
   );
 }
 

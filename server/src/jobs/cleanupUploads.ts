@@ -15,7 +15,9 @@ export const removeUnusedProductImages = async (now = new Date()): Promise<numbe
   const used = await pool.query<{ image_url: string }>(
     `SELECT products.image_url FROM products WHERE products.image_url = ANY($1::text[])
      UNION
-     SELECT product_templates.image_url FROM product_templates WHERE product_templates.image_url = ANY($1::text[])`,
+     SELECT product_templates.image_url FROM product_templates WHERE product_templates.image_url = ANY($1::text[])
+     UNION
+     SELECT donation_offers.image_url FROM donation_offers WHERE donation_offers.image_url = ANY($1::text[])`,
     [files.map((file) => file.url)],
   );
   const usedUrls = new Set(used.rows.map((row) => row.image_url));

@@ -13,6 +13,7 @@ import { CARD_PAGE_SIZE, listPage, parsePage } from "../utils/pagination.js";
 import { freeQuantity, heldByOrderItems, markSoldIfFullyConfirmed, heldQuantity, soldInShop } from "../services/stock.js";
 import { sendError } from "../utils/httpError.js";
 import { chargeForProduct, hasOpenProductCharge, refundForProduct } from "../services/creditService.js";
+import { parseProductImage, releaseProductImage } from "../utils/productImages.js";
 
 const DONATION_COLUMNS = `
   donation_offers.id, donation_offers.donor_id, donation_offers.source_product_id,
@@ -20,7 +21,7 @@ const DONATION_COLUMNS = `
   donation_offers.category, donation_offers.quantity, donation_offers.unit,
   donation_offers.original_price, donation_offers.donation_price, donation_offers.expiry_date,
   donation_offers.pickup_from, donation_offers.pickup_until, donation_offers.allergens,
-  donation_offers.serving_temperature, donation_offers.status, donation_offers.created_at,
+  donation_offers.serving_temperature, donation_offers.image_url, donation_offers.status, donation_offers.created_at,
   donation_offers.updated_at,
   donation_offers.expiry_date - CURRENT_DATE AS days_until_expiry`;
 
@@ -32,11 +33,16 @@ export const createDonation = async (req: Request, res: Response) => {
   const donation = normalizeDonationFields(req.body as DonationFields);
 
   try {
+    // Without an image the client shows the category's generic image.
+    const image = await parseProductImage(req.body?.image_url, req.user!.id);
+    if (image && "error" in image) {
+      return res.status(400).json({ error: image.error });
+    }
     const result = await pool.query(
       `INSERT INTO donation_offers (donor_id, donation_type, name, description, category, quantity,
          unit, original_price, donation_price, expiry_date, pickup_from, pickup_until, allergens,
-         serving_temperature)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         serving_temperature, image_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        RETURNING ${DONATION_COLUMNS}`,
       [
         req.user!.id,
@@ -53,6 +59,7 @@ export const createDonation = async (req: Request, res: Response) => {
         donation.pickup_until,
         donation.allergens,
         donation.serving_temperature,
+        image?.value ?? null,
       ],
     );
     return res
@@ -141,13 +148,13 @@ export const getDonationById = async (req: Request, res: Response) => {
 
 const findOwnDonation = async (donationId: number, userId: number) => {
   const result = await pool.query(
-    "SELECT donation_offers.donor_id, donation_offers.status FROM donation_offers WHERE donation_offers.id = $1",
+    "SELECT donation_offers.donor_id, donation_offers.status, donation_offers.image_url FROM donation_offers WHERE donation_offers.id = $1",
     [donationId],
   );
   const donation = result.rows[0];
   if (!donation || donation.status === "Removed") return { error: 404 as const };
   if (donation.donor_id !== userId) return { error: 403 as const };
-  return { status: donation.status as string };
+  return { status: donation.status as string, imageUrl: donation.image_url as string | null };
 };
 
 export const updateDonation = async (req: Request, res: Response) => {
@@ -172,12 +179,19 @@ export const updateDonation = async (req: Request, res: Response) => {
     if (existing.status !== "Available") {
       return res.status(400).json({ error: "Only active donations can be edited." });
     }
+    // Not sent: the image stays as it is.
+    const image = await parseProductImage(req.body?.image_url, req.user!.id);
+    if (image && "error" in image) {
+      return res.status(400).json({ error: image.error });
+    }
+    const imageUrl = image ? image.value : existing.imageUrl;
 
     const result = await pool.query(
       `UPDATE donation_offers
        SET donation_type = $1, name = $2, description = $3, category = $4, quantity = $5,
            unit = $6, original_price = $7, donation_price = $8, expiry_date = $9,
-           pickup_from = $10, pickup_until = $11, allergens = $12, serving_temperature = $13
+           pickup_from = $10, pickup_until = $11, allergens = $12, serving_temperature = $13,
+           image_url = $15
        WHERE donation_offers.id = $14 AND donation_offers.status = 'Available'
        RETURNING ${DONATION_COLUMNS}`,
       [
@@ -195,10 +209,14 @@ export const updateDonation = async (req: Request, res: Response) => {
         donation.allergens,
         donation.serving_temperature,
         donationId,
+        imageUrl,
       ],
     );
     if (result.rows.length === 0) {
       return res.status(400).json({ error: "Only active donations can be edited." });
+    }
+    if (imageUrl !== existing.imageUrl) {
+      await releaseProductImage(pool, existing.imageUrl);
     }
     return res
       .status(200)
@@ -319,8 +337,8 @@ export const donateProduct = async (req: Request, res: Response) => {
         )
       : await client.query(
           `INSERT INTO donation_offers (donor_id, source_product_id, donation_type, name, description,
-             category, quantity, unit, original_price, donation_price, expiry_date)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+             category, quantity, unit, original_price, donation_price, expiry_date, image_url)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
            RETURNING ${DONATION_COLUMNS}`,
           [
             product.store_id,
@@ -334,6 +352,8 @@ export const donateProduct = async (req: Request, res: Response) => {
             product.original_price,
             price,
             product.expiry_date,
+            // The donation shows the product's image; the file stays while either uses it.
+            product.image_url,
           ],
         );
 

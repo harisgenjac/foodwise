@@ -158,8 +158,9 @@ export const importProducts = async (req: Request, res: Response) => {
   }
 };
 
-// Uploads a product or template image before the form is saved; the form then sends the
-// returned image_url. A file no product or template takes up is deleted by the daily cleanup.
+// Uploads a product, template or donation image before the form is saved (POST /products/images
+// and POST /donations/images); the form then sends the returned image_url. A file no product,
+// template or donation takes up is deleted by the daily cleanup.
 export const uploadProductImage = async (req: Request, res: Response) => {
   try {
     if (!req.file) {

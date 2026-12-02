@@ -649,6 +649,9 @@ export interface DonationOffer {
   pickup_until: string | null;
   allergens: string[];
   serving_temperature: "HOT" | "COLD" | "FROZEN" | null;
+  // Same values as Product.image_url (null: the category's generic image); a donation moved from a
+  // product takes the product's image.
+  image_url: string | null;
   status: "Available" | "Expired" | "Removed";
   created_at: string;
   updated_at: string;
@@ -670,6 +673,8 @@ export interface DonationFormValues {
   pickup_until: string;
   allergens: string[];
   serving_temperature: string;
+  // "" when the donation has no image of its own.
+  image_url: string;
 }
 
 // The restaurant home page's stats (GET /stats/my-impact), all numbers: food saved in kg (litres

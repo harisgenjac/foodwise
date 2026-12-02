@@ -1,35 +1,23 @@
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  AlertCircle,
-  CalendarDays,
-  Clock,
-  FileText,
-  Gift,
-  HandCoins,
-  HeartHandshake,
-  Package,
-  Scale,
-  Tag,
-  Thermometer,
-  UtensilsCrossed,
-} from "lucide-react";
-import FormSection from "../form/FormSection.js";
-import FormField, { inputStyle } from "../form/FormField.js";
-import PickerField from "../form/PickerField.js";
+import { FileText, Gift, HandCoins, Heart, ImageIcon, Package, UtensilsCrossed } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import ChoiceCard from "../cart/ChoiceCard.js";
+import FieldError from "../form/FieldError.js";
+import { requiredMark } from "../form/FormField.js";
+import DateInput from "../form/DateInput.js";
+import ProductImagePicker from "../product/ProductImagePicker.js";
 import { useDonationLabels } from "../../hooks/useDonationLabels.js";
-import {
-  ALLERGENS,
-  MEAL_CATEGORY,
-  SERVING_TEMPERATURES,
-  donationDiscountPercent,
-  getDonationIcon,
-} from "../../utils/donations.js";
+import { ALLERGENS, MEAL_CATEGORY, SERVING_TEMPERATURES } from "../../utils/donations.js";
 import { dateInDays } from "../../utils/expiry.js";
+import { DONATION_CARD, DONATION_INPUT, DONATION_LABEL, allergenPill, choicePill } from "./donationStyles.js";
 import type { DonationField } from "../../utils/donations.js";
 import type { DonationFormValues, DonationType } from "../../types/index.js";
 
 const EXPIRY_SHORTCUTS = [0, 1, 3, 7];
-const TYPE_ICONS = { FREE: Gift, SPONSORED: HandCoins };
+// The text fields with a red asterisk (the price only shows for a paid donation).
+const REQUIRED_INPUTS: DonationField[] = ["name", "quantity", "unit", "original_price", "donation_price"];
+const TYPE_ICONS: Record<DonationType, LucideIcon> = { FREE: Gift, SPONSORED: HandCoins };
 
 interface DonationFormFieldsProps {
   values: DonationFormValues;
@@ -40,7 +28,117 @@ interface DonationFormFieldsProps {
   onBlur?: (field: DonationField) => () => void;
 }
 
-// The form sections shared by AddDonationPage and EditDonationPage.
+// One card of the form: the icon tile, the title (an h2) and an optional line under it.
+function Section({
+  icon: Icon,
+  title,
+  description,
+  testId,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  testId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section data-testid={testId} className={`flex flex-col gap-4 px-4 py-5 sm:px-6 sm:py-[22px] ${DONATION_CARD}`}>
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
+          <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 pt-2">
+          <h2 className="text-[17px] font-extrabold leading-tight text-neutral-900">
+            {title}
+          </h2>
+          {description && <p className="mt-0.5 text-[13px] text-neutral-600">{description}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// A labelled text field or select; a red asterisk for a required one, its error under it.
+function Field({
+  id,
+  label,
+  required = false,
+  error,
+  hint,
+  suffix,
+  children,
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  error?: string | undefined;
+  hint?: string;
+  suffix?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className={`${DONATION_LABEL} ${required ? requiredMark : ""}`}>
+        {label}
+      </label>
+      <span className="relative block">
+        {children}
+        {suffix && (
+          <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm font-semibold text-neutral-600">
+            {suffix}
+          </span>
+        )}
+      </span>
+      {hint && <p className="mt-1 text-xs text-neutral-600">{hint}</p>}
+      <FieldError id={`${id}-error`} message={error} />
+    </div>
+  );
+}
+
+// A group of pills with a visible label (category, allergens, serving, the "najkasnije" shortcuts).
+function PillGroup({
+  label,
+  required = false,
+  error,
+  errorId,
+  onBlur,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  error?: string | undefined;
+  errorId?: string;
+  // Called when focus leaves the group (not when it moves between its pills).
+  onBlur?: () => void;
+  children: ReactNode;
+}) {
+  const labelId = useId();
+  return (
+    <div>
+      <div id={labelId} className={`mb-2 text-sm font-semibold text-neutral-900 ${required ? requiredMark : ""}`}>
+        {label}
+      </div>
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        aria-describedby={error ? errorId : undefined}
+        data-invalid={error ? true : undefined}
+        onBlur={(e) => {
+          if (onBlur && !e.currentTarget.contains(e.relatedTarget)) onBlur();
+        }}
+        className={`flex flex-wrap gap-2 ${error ? "-m-1 rounded-[26px] p-1 ring-2 ring-danger-300" : ""}`}
+      >
+        {children}
+      </div>
+      {errorId && <FieldError id={errorId} message={error} />}
+    </div>
+  );
+}
+
+// The form sections shared by AddDonationPage and EditDonationPage (design/donations/): type,
+// basics, image, meal details (meals only) and quantity, value and pickup.
 function DonationFormFields({
   values,
   onChange,
@@ -50,11 +148,15 @@ function DonationFormFields({
 }: DonationFormFieldsProps) {
   const { t } = useTranslation();
   const labels = useDonationLabels();
+  const idPrefix = useId();
+  const id = (field: string) => `${idPrefix}-${field}`;
   const isMeal = values.category === MEAL_CATEGORY;
   const isSponsored = values.donation_type === "SPONSORED";
-  const discountPercent = donationDiscountPercent(values.original_price, values.donation_price);
-  const hasPrices = Number(values.original_price) > 0 && Number(values.donation_price) > 0;
-  const donationPriceError = errorFor("donation_price");
+  const shortcutDates = EXPIRY_SHORTCUTS.map((days) => dateInDays(days));
+  // "Drugi datum…" shows the date field; it is on for a date that is not one of the shortcuts.
+  const [customDate, setCustomDate] = useState(
+    () => values.expiry_date !== "" && !shortcutDates.includes(values.expiry_date),
+  );
 
   const toggleAllergen = (allergen: string) => {
     onChange(
@@ -65,201 +167,146 @@ function DonationFormFields({
     );
   };
 
-  const chipStyle = (selected: boolean) =>
-    `min-h-11 sm:min-h-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-      selected
-        ? "border-brand-800 bg-brand-50 text-brand-800"
-        : "border-neutral-200 text-neutral-600 hover:border-brand-200 hover:bg-brand-50/50"
-    }`;
+  const inputProps = (field: DonationField) => {
+    const error = errorFor(field);
+    return {
+      id: id(field),
+      "aria-invalid": error ? true : undefined,
+      "data-invalid": error ? true : undefined,
+      "aria-required": REQUIRED_INPUTS.includes(field) ? true : undefined,
+      "aria-describedby": error ? `${id(field)}-error` : undefined,
+      onBlur: onBlur(field),
+    };
+  };
+  const inputClass = (field: DonationField, extra = "") =>
+    `${DONATION_INPUT} ${extra} ${errorFor(field) ? "border-danger-400 focus:border-danger-400 focus:ring-danger-100" : ""}`;
+
+  const shortcutLabel = (days: number) =>
+    days === 0
+      ? t("donations.card.today")
+      : days === 1
+        ? t("donations.card.tomorrow")
+        : t("donations.form.inDays", { count: days });
 
   return (
     <>
-      <FormSection title={t("donations.form.typeSection")} icon={HeartHandshake} required>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup">
-          {(["FREE", "SPONSORED"] as DonationType[]).map((type) => {
-            const Icon = TYPE_ICONS[type];
-            const selected = values.donation_type === type;
+      <Section icon={Heart} title={t("donations.form.typeSection")} testId="donation-type-section">
+        <fieldset>
+          <legend className="sr-only">{t("donations.form.typeSection")}</legend>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {(["FREE", "SPONSORED"] as DonationType[]).map((type) => (
+              <ChoiceCard
+                key={type}
+                name={id("donation_type")}
+                value={type}
+                checked={values.donation_type === type}
+                onChange={() => onChange("donation_type", type)}
+                icon={TYPE_ICONS[type]}
+                title={t(`donations.types.${type}`)}
+                subtitle={t(`donations.typeDescriptions.${type}`)}
+                testId={`donation-type-${type}`}
+              />
+            ))}
+          </div>
+        </fieldset>
+      </Section>
+
+      <Section icon={FileText} title={t("donations.form.basicsSection")}>
+        <Field id={id("name")} label={t("donations.form.name")} required error={errorFor("name")}>
+          <input
+            {...inputProps("name")}
+            type="text"
+            placeholder={t("donations.form.namePlaceholder")}
+            value={values.name}
+            onChange={(e) => onChange("name", e.target.value)}
+            className={inputClass("name")}
+          />
+        </Field>
+        <Field id={id("description")} label={t("donations.form.description")}>
+          <textarea
+            id={id("description")}
+            rows={3}
+            placeholder={t("donations.form.descriptionPlaceholder")}
+            value={values.description}
+            onChange={(e) => onChange("description", e.target.value)}
+            className={`${DONATION_INPUT} h-auto min-h-[88px] resize-y py-3`}
+          />
+        </Field>
+        <PillGroup
+          label={t("donations.form.category")}
+          required
+          error={errorFor("category")}
+          errorId={`${id("category")}-error`}
+          onBlur={onBlur("category")}
+        >
+          {Object.entries(labels.categories).map(([key, label]) => {
+            const selected = values.category === key;
             return (
               <button
-                key={type}
+                key={key}
                 type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => onChange("donation_type", type)}
-                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors cursor-pointer ${
-                  selected
-                    ? "border-brand-800 bg-brand-50 ring-4 ring-brand-100"
-                    : "border-neutral-200 bg-white hover:border-brand-200 hover:bg-brand-50/50"
-                }`}
+                aria-pressed={selected}
+                onClick={() => onChange("category", key)}
+                className={choicePill(selected)}
               >
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                    type === "FREE" ? "bg-brand-50 text-brand-800" : "bg-info-50 text-info-700"
-                  }`}
-                >
-                  <Icon className="h-5 w-5" strokeWidth={1.8} />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-neutral-900">{t(`donations.types.${type}`)}</span>
-                  <span className="mt-0.5 block text-xs text-neutral-500">{t(`donations.typeDescriptions.${type}`)}</span>
-                </span>
+                {label}
               </button>
             );
           })}
-        </div>
-      </FormSection>
+        </PillGroup>
+      </Section>
 
-      <FormSection title={t("donations.form.basicsSection")} icon={FileText}>
-        <div className="space-y-4">
-          <FormField label={t("donations.form.name")} icon={Package} required error={errorFor("name")}>
-            <input
-              type="text"
-              placeholder={t("donations.form.namePlaceholder")}
-              value={values.name}
-              onChange={(e) => onChange("name", e.target.value)}
-              onBlur={onBlur("name")}
-              className={inputStyle}
-            />
-          </FormField>
-          <FormField label={t("donations.form.description")} icon={FileText}>
-            <textarea
-              rows={3}
-              placeholder={t("donations.form.descriptionPlaceholder")}
-              value={values.description}
-              onChange={(e) => onChange("description", e.target.value)}
-              className={`${inputStyle} resize-none`}
-            />
-          </FormField>
-
-          <PickerField
-            label={t("donations.form.category")}
-            required
-            error={errorFor("category")}
-            onBlur={onBlur("category")}
-          >
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {Object.entries(labels.categories).map(([key, label]) => {
-                const Icon = getDonationIcon(key);
-                const selected = values.category === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => onChange("category", key)}
-                    aria-pressed={selected}
-                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
-                      selected
-                        ? "border-brand-800 bg-brand-50 text-brand-800 ring-4 ring-brand-100"
-                        : "border-neutral-200 bg-white text-neutral-700 hover:border-brand-200 hover:bg-brand-50/50"
-                    }`}
-                  >
-                    <Icon className={`h-4 w-4 shrink-0 ${selected ? "text-brand-800" : "text-neutral-500"}`} strokeWidth={1.8} />
-                    <span className="min-w-0 break-words leading-tight">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </PickerField>
-        </div>
-      </FormSection>
+      <Section icon={ImageIcon} title={t("donations.form.imageSection")} description={t("donations.form.imageHint")}>
+        <ProductImagePicker
+          value={values.image_url}
+          onChange={(value) => onChange("image_url", value)}
+          uploadPath="/donations/images"
+          variant="pill"
+        />
+      </Section>
 
       {isMeal && (
-        <FormSection
-          title={t("donations.form.mealSection")}
-          description={t("donations.form.mealHint")}
-          icon={UtensilsCrossed}
-        >
-          <div className="space-y-4">
-            <div>
-              <span className="mb-1.5 block text-sm font-medium text-neutral-700">{t("donations.form.allergens")}</span>
-              <div className="flex flex-wrap gap-2">
-                {ALLERGENS.map((allergen) => {
-                  const selected = values.allergens.includes(allergen);
-                  return (
-                    <button
-                      key={allergen}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleAllergen(allergen)}
-                      className={chipStyle(selected)}
-                    >
-                      {labels.allergens[allergen]}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <FormField label={t("donations.form.temperature")} icon={Thermometer}>
-              <select
-                value={values.serving_temperature}
-                onChange={(e) => onChange("serving_temperature", e.target.value)}
-                className={inputStyle}
-              >
-                <option value="">{t("donations.form.noTemperature")}</option>
-                {SERVING_TEMPERATURES.map((temperature) => (
-                  <option key={temperature} value={temperature}>
-                    {labels.temperatures[temperature]}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-          </div>
-        </FormSection>
+        <Section icon={UtensilsCrossed} title={t("donations.form.mealSection")} description={t("donations.form.mealHint")}>
+          <PillGroup label={t("donations.form.allergens")}>
+            {ALLERGENS.map((allergen) => {
+              const selected = values.allergens.includes(allergen);
+              return (
+                <button
+                  key={allergen}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => toggleAllergen(allergen)}
+                  className={allergenPill(selected)}
+                >
+                  {labels.allergens[allergen]}
+                </button>
+              );
+            })}
+          </PillGroup>
+          <PillGroup label={t("donations.form.temperature")}>
+            {["", ...SERVING_TEMPERATURES].map((temperature) => {
+              const selected = values.serving_temperature === temperature;
+              return (
+                <button
+                  key={temperature || "none"}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onChange("serving_temperature", temperature)}
+                  className={choicePill(selected)}
+                >
+                  {temperature ? labels.temperatures[temperature] : t("donations.form.noTemperature")}
+                </button>
+              );
+            })}
+          </PillGroup>
+        </Section>
       )}
 
-      <FormSection
-        title={t("donations.form.priceSection")}
-        description={t("donations.form.priceHint")}
-        icon={Tag}
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label={t("donations.form.originalPrice")} icon={Tag} suffix="KM" required error={errorFor("original_price")}>
+      <Section icon={Package} title={t("donations.form.stockSection")}>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <Field id={id("quantity")} label={t("donations.form.quantity")} required error={errorFor("quantity")}>
             <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-              value={values.original_price}
-              onChange={(e) => onChange("original_price", e.target.value)}
-              onBlur={onBlur("original_price")}
-              className={`${inputStyle} pr-12`}
-            />
-          </FormField>
-          {isSponsored && (
-            <FormField label={t("donations.form.donationPrice")} icon={HandCoins} suffix="KM" required error={donationPriceError}>
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={values.donation_price}
-                onChange={(e) => onChange("donation_price", e.target.value)}
-                onBlur={onBlur("donation_price")}
-                className={`${inputStyle} pr-12`}
-              />
-            </FormField>
-          )}
-        </div>
-        {isSponsored && hasPrices && !donationPriceError && (
-          discountPercent !== null ? (
-            <p className="mt-4 inline-flex items-center rounded-full bg-info-50 px-3 py-1 text-sm font-semibold text-info-700">
-              {t("donations.form.donorPays", { price: values.donation_price, percent: discountPercent })}
-            </p>
-          ) : (
-            <p className="mt-4 flex items-center gap-2 text-sm text-warning-700">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              {t("donations.form.priceInvalid")}
-            </p>
-          )
-        )}
-      </FormSection>
-
-      <FormSection title={t("donations.form.stockSection")} icon={Scale}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label={t("donations.form.quantity")} icon={Package} required error={errorFor("quantity")}>
-            <input
+              {...inputProps("quantity")}
               type="number"
               inputMode="decimal"
               min="0"
@@ -267,16 +314,15 @@ function DonationFormFields({
               placeholder="0"
               value={values.quantity}
               onChange={(e) => onChange("quantity", e.target.value)}
-              onBlur={onBlur("quantity")}
-              className={inputStyle}
+              className={inputClass("quantity")}
             />
-          </FormField>
-          <FormField label={t("donations.form.unit")} icon={Scale} required error={errorFor("unit")}>
+          </Field>
+          <Field id={id("unit")} label={t("donations.form.unit")} required error={errorFor("unit")}>
             <select
+              {...inputProps("unit")}
               value={values.unit}
               onChange={(e) => onChange("unit", e.target.value)}
-              onBlur={onBlur("unit")}
-              className={inputStyle}
+              className={inputClass("unit", "cursor-pointer")}
             >
               <option value="">{t("product.selectUnit")}</option>
               {Object.entries(labels.units).map(([key, label]) => (
@@ -285,58 +331,123 @@ function DonationFormFields({
                 </option>
               ))}
             </select>
-          </FormField>
-          <div className="sm:col-span-2">
-            <FormField label={t("donations.form.expiryDate")} icon={CalendarDays} required error={errorFor("expiry_date")}>
-              <input
-                type="date"
-                min={minExpiryDate}
-                value={values.expiry_date}
-                onChange={(e) => onChange("expiry_date", e.target.value)}
-                onBlur={onBlur("expiry_date")}
-                className={inputStyle}
-              />
-            </FormField>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {EXPIRY_SHORTCUTS.map((days) => {
-                const value = dateInDays(days);
-                return (
-                  <button
-                    key={days}
-                    type="button"
-                    onClick={() => onChange("expiry_date", value)}
-                    className={chipStyle(values.expiry_date === value)}
-                  >
-                    {days === 0
-                      ? t("product.expiresToday")
-                      : days === 1
-                        ? t("product.expiresTomorrow")
-                        : t("product.expiresInDays", { count: days })}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <FormField label={t("donations.form.pickupFrom")} icon={Clock}>
+          </Field>
+          <Field
+            id={id("original_price")}
+            label={t("donations.form.originalPrice")}
+            required
+            suffix="KM"
+            hint={t("donations.form.priceHint")}
+            error={errorFor("original_price")}
+          >
             <input
+              {...inputProps("original_price")}
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+              value={values.original_price}
+              onChange={(e) => onChange("original_price", e.target.value)}
+              className={inputClass("original_price", "pr-12")}
+            />
+          </Field>
+          {isSponsored && (
+            <Field
+              id={id("donation_price")}
+              label={t("donations.form.donationPrice")}
+              required
+              suffix="KM"
+              error={errorFor("donation_price")}
+            >
+              <input
+                {...inputProps("donation_price")}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                value={values.donation_price}
+                onChange={(e) => onChange("donation_price", e.target.value)}
+                className={inputClass("donation_price", "pr-12")}
+              />
+            </Field>
+          )}
+        </div>
+
+        <PillGroup
+          label={t("donations.form.expiryDate")}
+          required
+          error={customDate ? undefined : errorFor("expiry_date")}
+          errorId={`${id("expiry_date")}-error`}
+          onBlur={customDate ? undefined : onBlur("expiry_date")}
+        >
+          {EXPIRY_SHORTCUTS.map((days, index) => {
+            const date = shortcutDates[index]!;
+            const selected = !customDate && values.expiry_date === date;
+            return (
+              <button
+                key={days}
+                type="button"
+                aria-pressed={selected}
+                // A shortcut before the earliest allowed day (an old donation's edit allows only today on).
+                disabled={minExpiryDate !== undefined && date < minExpiryDate}
+                onClick={() => {
+                  setCustomDate(false);
+                  onChange("expiry_date", date);
+                }}
+                className={`${choicePill(selected)} disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                {shortcutLabel(days)}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            aria-pressed={customDate}
+            aria-controls={customDate ? id("custom-date") : undefined}
+            onClick={() => setCustomDate(true)}
+            className={choicePill(customDate)}
+          >
+            {t("donations.form.otherDate")}
+          </button>
+        </PillGroup>
+        {customDate && (
+          <div id={id("custom-date")} className="sm:max-w-[calc(50%-7px)]">
+            <DateInput
+              label={t("donations.form.customDate")}
+              value={values.expiry_date}
+              onChange={(value) => onChange("expiry_date", value)}
+              min={minExpiryDate}
+              required
+              error={errorFor("expiry_date")}
+              onBlur={onBlur("expiry_date")}
+            />
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <Field id={id("pickup_from")} label={t("donations.form.pickupFrom")}>
+            <input
+              id={id("pickup_from")}
               type="time"
               value={values.pickup_from}
               onChange={(e) => onChange("pickup_from", e.target.value)}
-              className={inputStyle}
+              className={DONATION_INPUT}
             />
-          </FormField>
-          <FormField label={t("donations.form.pickupUntil")} icon={Clock} error={errorFor("pickup_until")}>
+          </Field>
+          <Field id={id("pickup_until")} label={t("donations.form.pickupUntil")} error={errorFor("pickup_until")}>
             <input
+              {...inputProps("pickup_until")}
               type="time"
               value={values.pickup_until}
               onChange={(e) => onChange("pickup_until", e.target.value)}
-              onBlur={onBlur("pickup_until")}
-              className={inputStyle}
+              className={inputClass("pickup_until")}
             />
-          </FormField>
-          <p className="-mt-2 text-xs text-neutral-500 sm:col-span-2">{t("donations.form.pickupHint")}</p>
+          </Field>
         </div>
-      </FormSection>
+        <p className="-mt-1.5 text-xs text-neutral-600">{t("donations.form.pickupHint")}</p>
+      </Section>
     </>
   );
 }

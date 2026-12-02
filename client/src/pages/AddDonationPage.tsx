@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
-import { HandHeart } from "lucide-react";
+import { Heart } from "lucide-react";
 import api, { apiErrorMessage } from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.js";
 import LoadingSpinner from "../components/LoadingSpinner.js";
@@ -45,7 +45,8 @@ function AddDonationPage() {
     <DonationForm
       title={t("donations.form.addTitle")}
       subtitle={t("donations.form.addSubtitle")}
-      icon={HandHeart}
+      breadcrumb={t("donations.form.addTitle")}
+      submitIcon={Heart}
       initialValues={initialValues}
       submitLabel={t("donations.form.submitAdd")}
       minExpiryDate={toDateInput(new Date())}

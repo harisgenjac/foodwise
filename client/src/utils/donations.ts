@@ -1,7 +1,3 @@
-import { UtensilsCrossed } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { CATEGORY_IMAGES } from "./categoryImages.js";
-import { getCategoryIcon } from "./categoryIcons.js";
 import { isBlank, REQUIRED, type FieldErrors } from "./validation.js";
 import type { DonationFormValues, DonationOffer } from "../types/index.js";
 
@@ -25,14 +21,6 @@ export const ALLERGENS = [
   "molluscs",
 ];
 export const SERVING_TEMPERATURES = ["HOT", "COLD", "FROZEN"];
-
-const MEAL_IMAGE = "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800";
-
-export const getDonationImage = (category: string) =>
-  category === MEAL_CATEGORY ? MEAL_IMAGE : CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Other;
-
-export const getDonationIcon = (category: string): LucideIcon =>
-  category === MEAL_CATEGORY ? UtensilsCrossed : getCategoryIcon(category);
 
 export const DONATION_STATUS_STYLES: Record<DonationOffer["status"], string> = {
   Available: "bg-success-100 text-success-800",
@@ -70,6 +58,7 @@ export const EMPTY_DONATION_FORM: DonationFormValues = {
   pickup_until: "",
   allergens: [],
   serving_temperature: "",
+  image_url: "",
 };
 
 export const donationToForm = (donation: DonationOffer): DonationFormValues => ({
@@ -86,6 +75,7 @@ export const donationToForm = (donation: DonationOffer): DonationFormValues => (
   pickup_until: shortTime(donation.pickup_until),
   allergens: donation.allergens,
   serving_temperature: donation.serving_temperature ?? "",
+  image_url: donation.image_url ?? "",
 });
 
 export type DonationField = keyof DonationFormValues;
@@ -112,7 +102,7 @@ export const validateDonationForm = (form: DonationFormValues): FieldErrors<Dona
   return errors;
 };
 
-// Request body: FREE donations carry no price and only meals carry meal details.
+// Request body: FREE donations carry no price, only meals carry meal details, and no image is null.
 export const donationFormToPayload = (form: DonationFormValues) => {
   const isMeal = form.category === MEAL_CATEGORY;
   return {
@@ -122,5 +112,6 @@ export const donationFormToPayload = (form: DonationFormValues) => {
     pickup_until: form.pickup_until || null,
     allergens: isMeal ? form.allergens : [],
     serving_temperature: isMeal && form.serving_temperature ? form.serving_temperature : null,
+    image_url: form.image_url || null,
   };
 };
