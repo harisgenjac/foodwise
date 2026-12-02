@@ -1,10 +1,11 @@
 import type { Pool, PoolClient } from "pg";
 import { removeStoredFile, storedFileExists, storedFileName } from "../services/storage.js";
 
-// A product's or template's image (image_url) is one of:
+// A product's, template's or donation's image (image_url) is one of:
 // - null: the client shows the generic product image
 // - "suggested:<key>": one of the suggested images (the client holds the pictures)
-// - "/uploads/products/<storeId>-<...>": a file the store uploaded (POST /api/products/images)
+// - "/uploads/products/<userId>-<...>": a file the user uploaded (POST /api/products/images for a
+//   store's product or template, POST /api/donations/images for a store's or restaurant's donation)
 // Keep the keys in sync with client/src/utils/productImages.ts.
 const SUGGESTED_IMAGE_KEYS = [
   "meat",
@@ -39,37 +40,40 @@ export const suggestedImageFor = (category: string) =>
 const isSuggestedImage = (value: string) =>
   value.startsWith(SUGGESTED_PREFIX) && SUGGESTED_IMAGE_KEYS.includes(value.slice(SUGGESTED_PREFIX.length));
 
-// Uploaded product images are named after the store that uploaded them.
-export const productImageNamePrefix = (storeId: number) => `${storeId}-`;
+// Uploaded images are named after the user (store or restaurant) that uploaded them.
+export const productImageNamePrefix = (userId: number) => `${userId}-`;
 
-const isOwnUpload = (value: string, storeId: number) =>
-  storedFileName("products", value)?.startsWith(productImageNamePrefix(storeId)) ?? false;
+const isOwnUpload = (value: string, userId: number) =>
+  storedFileName("products", value)?.startsWith(productImageNamePrefix(userId)) ?? false;
 
 type ParsedImage = { value: string | null } | { error: string };
 
-// Checks an image value a store sends with a product or template. `undefined` means the field
+// Checks an image value a user sends with a product, template or donation. `undefined` means the field
 // was not sent; the caller decides what that means (keep the old image, or none).
 export const parseProductImage = async (
   value: unknown,
-  storeId: number,
+  userId: number,
 ): Promise<ParsedImage | undefined> => {
   if (value === undefined) return undefined;
   if (value === null || value === "") return { value: null };
   if (typeof value === "string" && isSuggestedImage(value)) return { value };
-  if (typeof value === "string" && isOwnUpload(value, storeId) && (await storedFileExists(value))) {
+  if (typeof value === "string" && isOwnUpload(value, userId) && (await storedFileExists(value))) {
     return { value };
   }
   return { error: "Image is not valid." };
 };
 
-// Deletes an uploaded image no product or template uses any more. Products are never deleted
-// (only marked Removed), so an image an old order still shows stays as long as its product.
+// Deletes an uploaded image no product, template or donation uses any more. Products and donations
+// are never deleted (only marked Removed), so an image an old order still shows stays as long as
+// its product.
 export const releaseProductImage = async (db: Pool | PoolClient, url: string | null | undefined) => {
   if (!url || storedFileName("products", url) === null) return;
   const used = await db.query(
     `SELECT 1 FROM products WHERE products.image_url = $1
      UNION ALL
      SELECT 1 FROM product_templates WHERE product_templates.image_url = $1
+     UNION ALL
+     SELECT 1 FROM donation_offers WHERE donation_offers.image_url = $1
      LIMIT 1`,
     [url],
   );
