@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { storageState, uniqueName } from "../support/accounts.js";
 import { apiAs, createProduct } from "../support/api.js";
 import { isoDate } from "../support/dates.js";
@@ -14,6 +14,22 @@ const cards = (page: Page, prefix: string) => page.getByTestId("product-card").f
 const cardNames = (page: Page, prefix: string) => cards(page, prefix).getByRole("heading").allTextContents();
 const filtersButton = (page: Page) => page.getByRole("button", { name: /^Filteri/ });
 
+// The products a test publishes for the shared e2e store. They are removed after each test: the
+// store page (store-page.spec.ts, later in the iPhone project) loads only the first 100 offers.
+const created: number[] = [];
+const publish = async (api: APIRequestContext, product: Parameters<typeof createProduct>[1]) => {
+  const { id } = await createProduct(api, product);
+  created.push(id);
+  return { id };
+};
+
+test.afterEach(async () => {
+  const api = await apiAs("store");
+  // A product the test already deleted answers 404.
+  for (const id of created.splice(0)) await api.delete(`/api/products/${id}`);
+  await api.dispose();
+});
+
 // Every axe rule (WCAG 2.1 AA) on the page's main content.
 const expectNoAxeViolations = async (page: Page, label: string) => {
   const results = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -25,9 +41,9 @@ test("filters by category and expiry in the drawer and sorts the cards", async (
   const prefix = uniqueName("E2E Moji");
   const api = await apiAs("store");
   // 50 % off, tomorrow; 20 % off, in 6 days; 70 % off, in 10 days.
-  await createProduct(api, { name: `${prefix} Jogurt`, category: "Dairy", original_price: 4, discounted_price: 2, expiry_date: isoDate(1) });
-  await createProduct(api, { name: `${prefix} Kobasica`, category: "Meat", original_price: 10, discounted_price: 8, expiry_date: isoDate(6) });
-  await createProduct(api, { name: `${prefix} Sir`, category: "Dairy", original_price: 10, discounted_price: 3, expiry_date: isoDate(10) });
+  await publish(api, { name: `${prefix} Jogurt`, category: "Dairy", original_price: 4, discounted_price: 2, expiry_date: isoDate(1) });
+  await publish(api, { name: `${prefix} Kobasica`, category: "Meat", original_price: 10, discounted_price: 8, expiry_date: isoDate(6) });
+  await publish(api, { name: `${prefix} Sir`, category: "Dairy", original_price: 10, discounted_price: 3, expiry_date: isoDate(10) });
   await api.dispose();
 
   await open(page, "/my-products");
@@ -81,7 +97,7 @@ test("filters by category and expiry in the drawer and sorts the cards", async (
 test("runs each action from a card's menu", async ({ page }) => {
   const name = uniqueName("E2E Meni");
   const api = await apiAs("store");
-  const product = await createProduct(api, { name, quantity: 6 });
+  const product = await publish(api, { name, quantity: 6 });
   await api.dispose();
 
   await open(page, "/my-products");
@@ -158,7 +174,7 @@ test("runs each action from a card's menu", async ({ page }) => {
 test("shows 12 cards and loads the rest with Prikaži još", async ({ page }) => {
   const prefix = uniqueName("E2E Stranica");
   const api = await apiAs("store");
-  for (let i = 1; i <= 13; i++) await createProduct(api, { name: `${prefix} ${String(i).padStart(2, "0")}` });
+  for (let i = 1; i <= 13; i++) await publish(api, { name: `${prefix} ${String(i).padStart(2, "0")}` });
   await api.dispose();
 
   await open(page, "/my-products");
