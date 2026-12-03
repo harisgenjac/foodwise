@@ -232,7 +232,7 @@ Older ideas moved here from `product.md`. Agreed as possible directions, not pla
 - [ ] A reminder an hour before the pickup.
 - [ ] Pickup time slots set by the store.
 - [ ] A rating after pickup.
-- [ ] Marking an order "Spakovano" on the packing list (stored, shared by the store's devices and live), if stores ask for more than printing.
+- [ ] Marking an order "Spakovano" on the packing list (stored, shared by the store's devices and live), if stores ask for more than printing. Decided Dec 3, 2026: the store's order page already has the tile "Spremno za kurira" ("Ne (ready time)" for now); this mark turns it into "Da" through `isReadyForCourier` in `client/src/utils/storeOrderPage.ts`.
 
 ### Store chains
 

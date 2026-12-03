@@ -39,7 +39,8 @@ test("a restaurant withdraws a pending order and the store finds it by its code"
     await open(store, "/notifications");
     await store.getByText(`${ACCOUNTS.restaurant.businessName} je otkazao narudžbu #${code}.`).click();
     await expect(store.getByRole("heading", { level: 1, name: `Narudžba #${code}` })).toBeVisible();
-    await expect(store.getByRole("button", { name: "Odluči" })).toHaveCount(0);
+    await expect(store.getByRole("button", { name: "Prihvati", exact: true })).toHaveCount(0);
+    await expect(store.getByRole("button", { name: "Odbij", exact: true })).toHaveCount(0);
 
     // The code search takes it with or without "#", in any case.
     for (const typed of [`#${code}`, code.toLowerCase()]) {

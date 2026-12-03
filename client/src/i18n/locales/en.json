@@ -1955,6 +1955,61 @@
       "cancelled": "The order was cancelled."
     }
   },
+  "storeOrderPage": {
+    "deliveryPill": "Delivery",
+    "deadlineTitle": "Why is it rejected automatically?",
+    "note": {
+      "courierComing": "The courier arrives at the store at {{time}}.",
+      "pickedUp": "The courier picked up the goods at {{time}}.",
+      "onTheWay": "The order is on its way to the restaurant.",
+      "delivered": "Delivered to the restaurant at {{time}}."
+    },
+    "steps": {
+      "label": "Delivery progress",
+      "accepted": "Accepted",
+      "courierAssigned": "Courier assigned",
+      "pickedUp": "Picked up by courier",
+      "delivered": "Delivered"
+    },
+    "call": "Call",
+    "callCourier": "Call courier {{name}}",
+    "tiles": {
+      "method": "Method",
+      "pickupTime": "Pickup time",
+      "readyForCourier": "Ready for the courier",
+      "ready": "Yes",
+      "notReady": "No ({{time}})",
+      "pickedUp": "Picked up by courier",
+      "orderedAt": "Ordered",
+      "acceptsPartial": "Accepts partial",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "itemsLabel": "Products in the order",
+    "unitPrice": "{{price}} / {{unit}}",
+    "reject": "Reject",
+    "accept": "Accept",
+    "restaurantKind": "Restaurant",
+    "history": {
+      "accepted": "You accepted the order",
+      "acceptedPartly": "You partly accepted the order",
+      "rejected": "You rejected the order",
+      "autoRejected": "The order was rejected automatically because you did not answer in time",
+      "pickedUp": "The courier picked up the goods",
+      "delivered": "The order was delivered to the restaurant",
+      "collected": "The restaurant picked up the order",
+      "courierAssigned": "Courier assigned: {{name}}",
+      "cancelled": {
+        "RESTAURANT": "The restaurant cancelled the order",
+        "STORE": "You cancelled the order",
+        "ADMIN": "An administrator cancelled the order",
+        "SYSTEM": "The order was cancelled",
+        "PROVIDER": "The delivery service cancelled the order"
+      },
+      "awaiting": "Waiting for your decision",
+      "awaitingUntil": "at the latest by {{when}}"
+    }
+  },
   "orders": {
     "title": "Order {{code}}",
     "statusDelivered": "Delivered",

@@ -30,7 +30,7 @@ test("the store accepts part of an order with reasons, and the restaurant sees t
 
   await test.step("Prodavnica prihvata 4 kg piletine i odbija mlijeko", async () => {
     await open(store, `/orders/${order.id}`);
-    await store.getByRole("button", { name: "Odluči" }).click();
+    await store.getByRole("button", { name: "Prihvati", exact: true }).click();
     const dialog = store.getByRole("dialog", { name: `Odluka o narudžbi ${code}` });
     const chickenLine = dialog.getByTestId("decision-line").filter({ hasText: chicken });
     const milkLine = dialog.getByTestId("decision-line").filter({ hasText: milk });
