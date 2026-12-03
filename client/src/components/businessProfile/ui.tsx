@@ -68,16 +68,30 @@ interface SwitchProps {
   showLabel?: boolean;
   disabled?: boolean;
   testId?: string;
+  // For a <label htmlFor> elsewhere in the row, and the id of a line that explains the switch.
+  id?: string;
+  describedBy?: string;
 }
 
 // A green on/off switch (role="switch"), 44 px tall to tap.
-export function Switch({ checked, onChange, label, showLabel = false, disabled = false, testId }: SwitchProps) {
+export function Switch({
+  checked,
+  onChange,
+  label,
+  showLabel = false,
+  disabled = false,
+  testId,
+  id,
+  describedBy,
+}: SwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={showLabel ? undefined : label}
+      aria-describedby={describedBy}
+      id={id}
       disabled={disabled}
       data-testid={testId}
       onClick={() => onChange(!checked)}

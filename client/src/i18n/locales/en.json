@@ -535,12 +535,8 @@
   },
   "templates": {
     "title": "Templates",
-    "subtitle": "Pick a template to fill in the form, then change only what is different.",
-    "empty": "You have no templates yet. Turn on \"Save as template\" when adding a product and pick it with one click next time.",
     "search": "Search templates",
     "noResults": "No templates match this search.",
-    "toggle": "Templates ({{count}})",
-    "appliedShort": "Applied: {{name}}",
     "applied": "Template \"{{name}}\" applied.",
     "saveToggle": "Save as template",
     "updateToggle": "Update template",
@@ -550,7 +546,12 @@
     "deleted": "Template deleted.",
     "deleteError": "Error deleting the template.",
     "saved": "The template was saved.",
-    "saveError": "The product was added, but the template was not saved."
+    "saveError": "The product was added, but the template was not saved.",
+    "choose": "Choose a template",
+    "none": "You have no saved templates",
+    "footer": "Save a new template with the “Save as template” switch when you add a product.",
+    "deleteNamed": "Delete template {{name}}",
+    "deleteConfirmNamed": "Confirm deleting template {{name}}"
   },
   "importProducts": {
     "title": "Import Products from CSV",
@@ -618,7 +619,8 @@
     "showingOf": "Showing {{shown}} of {{total}}",
     "fieldRequired": "This field is required.",
     "closeToast": "Close message",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "dotDatePlaceholder": "dd.mm.yyyy."
   },
   "footer": {
     "home": "Još vrijedi, home",
@@ -3119,5 +3121,22 @@
     "moreFromStore": "More from {{store}}",
     "allOffers": "All ({{count}})",
     "allOffersLabel": "All ({{count}}): all offers of {{store}}"
+  },
+  "quickEntry": {
+    "title": "Quick entry",
+    "subtitle": "Fill the form from a template or import several products at once.",
+    "or": "or",
+    "csvHelp": {
+      "title": "What is a CSV import?",
+      "intro": "A CSV is a table (e.g. from Excel) with several products at once. One row is one product.",
+      "howTitle": "How to import",
+      "how1": "Download the template on the import page.",
+      "how2": "Fill it in Excel: name, description (optional), category, original and discounted price, quantity, unit and expiry date (e.g. 31.12.2026.).",
+      "how3": "Save it as CSV and upload the file.",
+      "goodTitle": "Good to know",
+      "good1": "At most {{rows}} products and {{size}} MB.",
+      "good2": "All rows are checked first. If one has an error, you see which one and nothing is imported.",
+      "good3": "Each product uses 1 credit. Before the import you confirm the number of products and credits."
+    }
   }
 }

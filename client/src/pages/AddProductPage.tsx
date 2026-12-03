@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import api, { apiErrorMessage } from "../api/axios.js";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { Bookmark, FileUp, PackagePlus } from "lucide-react";
+import { Package } from "lucide-react";
 import ProductFormFields, { EMPTY_PRODUCT_FORM, validateProductForm } from "../components/product/ProductFormFields.js";
 import RequiredHint from "../components/form/RequiredHint.js";
 import { useFormValidation } from "../hooks/useFormValidation.js";
 import ProductPreview from "../components/product/ProductPreview.js";
-import ProductTemplatesPanel from "../components/product/ProductTemplatesPanel.js";
+import QuickEntryCard from "../components/product/QuickEntryCard.js";
+import { Switch } from "../components/businessProfile/ui.js";
+import { CARD, FOCUS_RING } from "../components/form/cardFormStyles.js";
 import { dateInDays, daysFromToday, toDateInput } from "../utils/expiry.js";
 import type { ProductFormValues, ProductTemplate } from "../types/index.js";
 import InsufficientCreditsNotice from "../components/credits/InsufficientCreditsNotice.js";
@@ -21,10 +23,12 @@ function AddProductPage() {
   const [form, setForm] = useState<ProductFormValues>(EMPTY_PRODUCT_FORM);
   const [creditError, setCreditError] = useState<CreditError | null>(null);
   const [saving, setSaving] = useState(false);
-  const [templates, setTemplates] = useState<ProductTemplate[]>([]);
+  const [templates, setTemplates] = useState<ProductTemplate[] | null>(null);
   const [appliedTemplateId, setAppliedTemplateId] = useState<number | null>(null);
   const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const { t } = useTranslation();
+  const switchId = useId();
+  const switchHintId = useId();
   const { formRef, errorFor, blur, validate, reset } = useFormValidation(validateProductForm(form));
 
   useEffect(() => {
@@ -34,6 +38,7 @@ function AddProductPage() {
         setTemplates(response.data.templates);
       } catch (err) {
         console.error("Error fetching templates:", err);
+        setTemplates([]);
       }
     };
     fetchTemplates();
@@ -74,7 +79,7 @@ function AddProductPage() {
   const deleteTemplate = async (template: ProductTemplate) => {
     try {
       await api.delete(`/product-templates/${template.id}`);
-      setTemplates((current) => current.filter((item) => item.id !== template.id));
+      setTemplates((current) => (current ?? []).filter((item) => item.id !== template.id));
       if (appliedTemplateId === template.id) setAppliedTemplateId(null);
       toast.success(t("templates.deleted"));
     } catch (err) {
@@ -98,7 +103,7 @@ function AddProductPage() {
         image_url: form.image_url || null,
       });
       const saved: ProductTemplate = response.data.template;
-      setTemplates((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
+      setTemplates((current) => [saved, ...(current ?? []).filter((item) => item.id !== saved.id)]);
       toast.success(t("templates.saved"));
     } catch (err) {
       console.error("Error saving template:", err);
@@ -131,38 +136,31 @@ function AddProductPage() {
     }
   };
 
-  const templateExists = templates.some(
+  const templateExists = (templates ?? []).some(
     (template) => template.name.trim().toLowerCase() === form.name.trim().toLowerCase(),
   );
 
   return (
-    <div className="max-w-6xl mx-auto pb-16">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-neutral-900">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
-              <PackagePlus className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            {t("product.addTitle")}
-          </h1>
-          <p className="mt-2 text-sm text-neutral-500">{t("product.addSubtitle")}</p>
+    // The store's pages' width and font (design/add-product/): the form on the left, the sticky
+    // preview, the template switch and the buttons on the right from lg up.
+    <div className="mx-auto max-w-[1136px] pb-16 font-jakarta text-neutral-900">
+      <div className="mb-6 flex items-start gap-4">
+        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
+          <Package className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] sm:text-[30px]">{t("product.addTitle")}</h1>
+          <p className="mt-1 text-[15px] text-neutral-600">{t("product.addSubtitle")}</p>
         </div>
-        <Link
-          to="/import-products"
-          className="inline-flex w-fit items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
-        >
-          <FileUp className="h-4 w-4" />
-          {t("importProducts.link")}
-        </Link>
       </div>
 
       {creditError && <InsufficientCreditsNotice error={creditError} className="mb-6" />}
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <ProductTemplatesPanel
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <QuickEntryCard
             templates={templates}
-            appliedId={appliedTemplateId}
+            appliedTemplateId={appliedTemplateId}
             onApply={applyTemplate}
             onDelete={deleteTemplate}
           />
@@ -176,50 +174,43 @@ function AddProductPage() {
           />
         </div>
 
-        <aside className="lg:sticky lg:top-22 lg:self-start space-y-4">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-22 lg:self-start">
           <ProductPreview values={form} />
 
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm transition-colors hover:border-brand-200">
-            <input
-              type="checkbox"
+          <div className={`flex items-start gap-3 px-4 py-3.5 ${CARD}`}>
+            <Switch
+              id={switchId}
               checked={saveAsTemplate}
-              onChange={(e) => setSaveAsTemplate(e.target.checked)}
-              className="peer sr-only"
+              onChange={setSaveAsTemplate}
+              label={templateExists ? t("templates.updateToggle") : t("templates.saveToggle")}
+              describedBy={switchHintId}
+              testId="save-as-template"
             />
-            <span
-              aria-hidden="true"
-              className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100 ${
-                saveAsTemplate ? "bg-brand-800" : "bg-neutral-200"
-              }`}
-            >
-              <span
-                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                  saveAsTemplate ? "translate-x-4.5" : "translate-x-0.5"
-                }`}
-              />
-            </span>
-            <span>
-              <span className="flex items-center gap-1.5 text-sm font-medium text-neutral-900">
-                <Bookmark className="h-4 w-4 text-brand-800" />
+            <div className="min-w-0 pt-1">
+              <label htmlFor={switchId} className="block cursor-pointer text-[15px] font-bold">
                 {templateExists ? t("templates.updateToggle") : t("templates.saveToggle")}
-              </span>
-              <span className="mt-0.5 block text-xs text-neutral-500">{t("templates.saveHint")}</span>
-            </span>
-          </label>
+              </label>
+              <p id={switchHintId} className="mt-0.5 text-[13px] leading-snug text-neutral-600">
+                {t("templates.saveHint")}
+              </p>
+            </div>
+          </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-800 py-3 font-semibold text-white shadow-sm shadow-brand-800/20 transition-all hover:-translate-y-0.5 hover:bg-brand-900 hover:shadow-md disabled:translate-y-0 disabled:opacity-60 cursor-pointer"
+            className={`flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-800 text-base font-bold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60 ${FOCUS_RING}`}
           >
-            <PackagePlus className="h-5 w-5" strokeWidth={1.8} />
+            <Package className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
             {t("product.addButton")}
           </button>
-          <CreditHint className="justify-center" />
-          <RequiredHint className="text-center" />
+          <div className="-mt-1 flex flex-col items-center gap-1 text-center">
+            <CreditHint className="justify-center" />
+            <RequiredHint />
+          </div>
           <Link
             to="/my-products"
-            className="block w-full rounded-xl border border-neutral-200 bg-white py-2.5 text-center text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
+            className={`mx-auto inline-flex h-11 items-center rounded-full px-5 text-[15px] font-bold text-neutral-900 transition-colors hover:bg-neutral-100 ${FOCUS_RING}`}
           >
             {t("product.cancel")}
           </Link>

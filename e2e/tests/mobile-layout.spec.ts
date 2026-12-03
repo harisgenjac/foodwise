@@ -154,7 +154,7 @@ test.describe("store", () => {
     }
   });
 
-  test("Add product starts with the templates collapsed into one row and the form on the first screen", async ({ page }) => {
+  test("Add product keeps the templates in one picker and the form on the first screen", async ({ page }) => {
     // Six templates, the number the review saw push the form to the third screen (saved by name,
     // so a rerun updates them).
     const storeApi = await apiAs("store");
@@ -167,23 +167,28 @@ test.describe("store", () => {
     await storeApi.dispose();
 
     await open(page, "/add-product");
-    const toggle = page.getByRole("button", { name: /^Predlošci \(\d+\)/ });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("button", { name: /^E2E Predložak 1 / })).toBeHidden();
+    const picker = page.getByTestId("template-picker");
+    await expect(picker).toBeEnabled();
+    await expect(picker).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("option", { name: /^E2E Predložak 1/ })).toBeHidden();
     await expect(page.getByLabel("Naziv proizvoda")).toBeInViewport();
-    await expectTapTargets(toggle, "templates row");
+    await expectTapTargets(picker, "templates row");
 
-    await toggle.click();
-    const template = page.getByRole("button", { name: /^E2E Predložak 3 / });
+    await picker.click();
+    const panel = page.getByTestId("template-panel");
+    const template = panel.getByRole("option", { name: /^E2E Predložak 3/ });
     await expect(template).toBeVisible();
-    await expectTapTargets(page.locator("section").filter({ has: toggle }), "templates list");
+    await expectTapTargets(panel.getByRole("button"), "templates list");
+    const panelBox = (await panel.boundingBox())!;
+    expect(panelBox.x).toBeGreaterThanOrEqual(0);
+    expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(WIDTH);
 
-    // Applying one fills the form, collapses the list and names the template in the row.
+    // Picking one fills the form, closes the list and names the template on the button.
     await template.click();
     await expect(page.getByLabel("Naziv proizvoda")).toHaveValue("E2E Predložak 3");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(template).toBeHidden();
-    await expect(toggle).toContainText("Primijenjen: E2E Predložak 3");
+    await expect(picker).toHaveAttribute("aria-expanded", "false");
+    await expect(panel).toBeHidden();
+    await expect(picker).toContainText("E2E Predložak 3");
   });
 
   test("form fields use at least 16 px text on My profile, Add product and New donation", async ({ page }) => {
