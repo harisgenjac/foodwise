@@ -8,7 +8,7 @@ import { OrderStatusPill } from "../storePage/StoreOrdersTab.js";
 import { useTooltip } from "../common/InfoTooltip.js";
 import { formatOrderCode } from "../../utils/orders.js";
 import { formatDotDate } from "../../utils/expiry.js";
-import { formatClock } from "../../utils/delivery.js";
+import { deliveryModeText, formatClock } from "../../utils/delivery.js";
 import { formatNumber } from "../../utils/numbers.js";
 import type { Order, OrderItem } from "../../types/index.js";
 
@@ -95,10 +95,18 @@ function StoreOrderCard({ order, onDecide, onComplete, onCancelOverdue }: StoreO
       key: "method",
       label: t("storeOrders.method"),
       value: (
-        <span className="inline-flex items-center gap-1.5">
-          {delivery ? <Truck className="h-4 w-4" aria-hidden="true" /> : <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
-          {delivery ? t("orders.delivery.cardLabel") : t("orders.pickup")}
-        </span>
+        <>
+          <span className="inline-flex items-center gap-1.5">
+            {delivery ? <Truck className="h-4 w-4" aria-hidden="true" /> : <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
+            {delivery ? t("orders.delivery.cardLabel") : t("orders.pickup")}
+          </span>
+          {/* A delivery's mode: "Standardna dostava" or "Zakazano za 16:00". */}
+          {deliveryModeText(order, t) && (
+            <span data-testid="order-delivery-mode" className="block text-xs font-medium text-neutral-600">
+              {deliveryModeText(order, t)}
+            </span>
+          )}
+        </>
       ),
     },
     { key: "time", label: timeRow.label, value: timeRow.value },

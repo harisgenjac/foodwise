@@ -30,6 +30,7 @@ const PENDING = makeOrder({
   total: "93.70",
   auto_reject_at: inMinutes(12),
   fulfilment_method: "DELIVERY",
+  delivery_mode: "STANDARD",
   items: [
     makeOrderItem({ id: 11, product_name: "Piletina", quantity: "2.5" }),
     makeOrderItem({ id: 12, product_name: "Mlijeko" }),
@@ -78,6 +79,8 @@ describe("StoreOrdersPage", () => {
     expect(row("AAAA", "items")).toHaveTextContent(t("orders.itemCount", { count: 4 }));
     expect(row("AAAA", "total")).toHaveTextContent("93,70 KM");
     expect(row("AAAA", "method")).toHaveTextContent(t("orders.delivery.cardLabel"));
+    expect(within(row("AAAA", "method")).getByTestId("order-delivery-mode")).toHaveTextContent(t("orders.delivery.standard"));
+    expect(within(row("DDDD", "method")).queryByTestId("order-delivery-mode")).not.toBeInTheDocument();
     // The courier's time is known only once the store accepts.
     expect(row("AAAA", "time")).toHaveTextContent(`${t("storeOrders.courierArrival")}—`);
     expect(row("AAAA", "partial")).toHaveTextContent(t("storeOrders.no"));
