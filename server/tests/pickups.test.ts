@@ -135,6 +135,34 @@ describe("Pickups", () => {
       expect(ids(response.body)).toEqual([await orderIdOf(milkItem)]);
     });
 
+    it("searches the handed-over orders by code, restaurant or product and filters them by day", async () => {
+      await pool.query("UPDATE users SET business_name = 'Bistro Avlija' WHERE email = $1", [RESTAURANT_A]);
+      const milk = await createProduct(store, { name: "Mlijeko", quantity: 10 });
+      const bread = await createProduct(store, { name: "Hljeb", quantity: 10 });
+      const milkOrder = await orderIdOf(await insertItem(milk.id, RESTAURANT_A, { status: "Completed" }));
+      const breadOrder = await orderIdOf(await insertItem(bread.id, RESTAURANT_A, { status: "Completed", days: -1 }));
+      // Handed over today at 10:00 and yesterday at 23:30, local time (the session time zone).
+      await pool.query("UPDATE orders SET picked_up_at = CURRENT_DATE + '10:00'::time WHERE id = $1", [milkOrder]);
+      await pool.query("UPDATE orders SET picked_up_at = CURRENT_DATE - 1 + '23:30'::time WHERE id = $1", [breadOrder]);
+      const { rows } = await pool.query<{ code: string }>("SELECT code FROM orders WHERE id = $1", [breadOrder]);
+      const breadCode = rows[0]!.code;
+      const { rows: days } = await pool.query<{ today: string; yesterday: string }>(
+        "SELECT to_char(CURRENT_DATE, 'YYYY-MM-DD') AS today, to_char(CURRENT_DATE - 1, 'YYYY-MM-DD') AS yesterday",
+      );
+
+      const search = async (params: string) => ids((await store.get(`/api/orders/pickups?scope=completed&${params}`)).body);
+      expect(await search("q=mlij")).toEqual([milkOrder]);
+      expect(await search("q=avlija")).toEqual([milkOrder, breadOrder]);
+      expect(await search(`q=${encodeURIComponent(`#${breadCode.slice(0, 2).toLowerCase()}`)}`)).toContain(breadOrder);
+      expect(await search(`date=${days[0]!.today}`)).toEqual([milkOrder]);
+      expect(await search(`date=${days[0]!.yesterday}`)).toEqual([breadOrder]);
+      expect(await search(`date=${days[0]!.today}&q=hljeb`)).toEqual([]);
+
+      const invalid = await store.get("/api/orders/pickups?scope=completed&date=2026-02-30");
+      expect(invalid.status).toBe(400);
+      expect(invalid.body.error).toBe("Invalid filter.");
+    });
+
     it.each(["", "scope=all"])("returns 400 for an invalid scope (%s)", async (query) => {
       const response = await store.get(`/api/orders/pickups?${query}`);
       expect(response.status).toBe(400);

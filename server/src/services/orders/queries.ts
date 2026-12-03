@@ -356,6 +356,31 @@ export const listPickupOrders = async (storeId: number, query: Request["query"])
     values.push(`%${name}%`);
     from += ` AND ${productNameMatches(`$${values.length}`)}`;
   }
+  // Predano: `q` matches a product, the restaurant's name or the start of the code (with or
+  // without #, any case), and `date` (YYYY-MM-DD) the local day the goods left the shop.
+  if (page) {
+    const { q, date } = query;
+    if (typeof q === "string" && q.trim()) {
+      values.push(`%${q.trim()}%`);
+      const p = `$${values.length}`;
+      let match = `${productNameMatches(p)} OR parties.business_name ILIKE ${p}`;
+      const code = parseOrderCode(q);
+      if (code !== null) {
+        values.push(`${code}%`);
+        match += ` OR orders.code LIKE $${values.length}`;
+      }
+      from += ` AND (${match})`;
+    } else if (q !== undefined && typeof q !== "string") {
+      return null;
+    }
+    const day = optionalDate(date);
+    if (day === null) return null;
+    if (day) {
+      // picked_up_at is a timestamptz; the session time zone is APP_TIMEZONE, so ::date is the local day.
+      values.push(day);
+      from += ` AND orders.picked_up_at::date = $${values.length}::date`;
+    }
+  }
   if (page) {
     const { rows, total } = await listPage(
       columns,

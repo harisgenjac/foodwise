@@ -655,42 +655,94 @@
     "copyright": "© {{year}} Još vrijedi. Sva prava zadržana."
   },
   "pickups": {
-    "title": "Preuzimanja",
-    "storeSubtitle": "Predajte robu restoranima i pratite današnja i buduća preuzimanja.",
     "tabs": {
-      "today": "Danas",
-      "upcoming": "Nadolazeće",
       "completed": "Preuzeto"
     },
-    "searchPlaceholder": "Pretraži po proizvodu",
     "sections": {
-      "today": "Danas",
       "tomorrow": "Sutra"
     },
-    "todayCount_one": "{{count}} preuzimanje danas",
-    "todayCount_few": "{{count}} preuzimanja danas",
-    "todayCount_other": "{{count}} preuzimanja danas",
-    "pickedUpAt": "Preuzeto {{date}}",
-    "total": "Ukupno",
     "completeButton": "Označi kao preuzeto",
-    "details": "Detalji",
     "completeConfirmation": "Potvrditi preuzimanje?",
     "completeConfirmationText": "{{business}} je preuzeo narudžbu {{code}} ({{items}}, {{total}}). Narudžba će biti označena kao preuzeta.",
     "keepButton": "Odustani",
-    "confirmCompleteButton": "Potvrdi preuzimanje",
-    "empty": {
-      "todayTitle": "Danas nema preuzimanja",
-      "todayStoreSubtitle": "Prihvaćene narudžbe s preuzimanjem danas pojavit će se ovdje.",
-      "upcomingTitle": "Nema nadolazećih preuzimanja",
-      "upcomingSubtitle": "Prihvaćene narudžbe s budućim datumom preuzimanja pojavit će se ovdje.",
-      "completedTitle": "Još nema preuzete robe",
-      "completedSubtitle": "Kada narudžba bude preuzeta, ovdje ćete vidjeti historiju.",
-      "noResultsTitle": "Nema rezultata",
-      "noResultsSubtitle": "Nijedno preuzimanje ne odgovara pretrazi."
+    "confirmCompleteButton": "Potvrdi preuzimanje"
+  },
+  "handover": {
+    "title": "Predaja",
+    "subtitle": "Predajte spremne narudžbe restoranima i kuririma.",
+    "tabs": {
+      "today": "Danas",
+      "history": "Predano"
     },
-    "courierCollects": "Preuzima kurir",
-    "courierPickedUpAt": "Kurir preuzeo {{date}}",
-    "packingLink": "Priprema"
+    "code": {
+      "label": "Kod narudžbe",
+      "placeholder": "npr. K7PM",
+      "hint": "Pitajte restoran ili kurira za kod narudžbe i upišite ga. Predajte robu tek kad se kod poklapa.",
+      "scan": "Skeniraj QR · uskoro",
+      "soon": "Uskoro",
+      "noMatch": "Nema spremne narudžbe s tim kodom za danas."
+    },
+    "readyTitle": "Spremno za predaju",
+    "filters": {
+      "label": "Ko dolazi",
+      "all": "Sve",
+      "pickup": "Restorani",
+      "delivery": "Kuriri"
+    },
+    "restaurantComes": "Restoran dolazi",
+    "courierComes": "Kurir dolazi",
+    "now": "sada",
+    "inMinutes": "za {{minutes}} min",
+    "inHours": "za {{hours}} h",
+    "inHoursMinutes": "za {{hours}} h {{minutes}} min",
+    "agoMinutes": "prije {{minutes}} min",
+    "agoHours": "prije {{hours}} h",
+    "agoHoursMinutes": "prije {{hours}} h {{minutes}} min",
+    "method": {
+      "pickup": "Preuzimanje",
+      "delivery": "Dostava"
+    },
+    "readyAt": "Spremno {{time}}",
+    "moreItems": "{{first}} + još {{count}}",
+    "courierAssigned": "Kurir dodijeljen",
+    "courierAssignedAt": "Kurir dodijeljen · dolazi u {{time}}",
+    "waitingForCourier": "Dostava naručena, čeka kurira",
+    "courierTakes": "Kurir preuzima robu. Narudžba prelazi u Predano kad je preuzme.",
+    "handOver": "Predaj",
+    "handOverLabel": "Predaj narudžbu {{code}}",
+    "rowLabel": "Narudžba {{code}}",
+    "footnote": "Preuzimanja koja ne budu predana do kraja dana automatski se otkazuju u ponoć.",
+    "empty": "Nema spremnih narudžbi",
+    "emptyText": "Narudžbe koje označite kao spremne u Pripremi pojavit će se ovdje.",
+    "emptyFilter": "Nema spremnih narudžbi za ovaj filter",
+    "emptyFilterText": "Odaberite „Sve” da vidite sve spremne narudžbe.",
+    "confirm": {
+      "title": "Predati narudžbu {{code}}?",
+      "text": "Restoran <b>{{restaurant}}</b> preuzima {{items}} u vrijednosti od <b>{{total}}</b>. Provjerite da se kod na kesi poklapa.",
+      "final": "Predaja se ne može poništiti. Restoran dobija obavijest.",
+      "cancel": "Odustani"
+    },
+    "history": {
+      "searchLabel": "Pretraga",
+      "searchPlaceholder": "Kod, restoran ili proizvod",
+      "dateLabel": "Datum predaje",
+      "table": "Predane narudžbe",
+      "code": "Kod",
+      "restaurant": "Restoran",
+      "products": "Proizvodi",
+      "status": "Status",
+      "handedOver": "Predano",
+      "total": "Ukupno",
+      "statuses": {
+        "pickedUp": "Preuzeto",
+        "courierPickedUp": "Kurir preuzeo",
+        "delivered": "Dostavljeno"
+      },
+      "empty": "Još ništa nije predano",
+      "emptyText": "Predane narudžbe i one koje preuzme kurir pojavit će se ovdje.",
+      "noResults": "Nema predanih narudžbi",
+      "noResultsText": "Promijenite pretragu ili datum."
+    }
   },
   "packing": {
     "title": "Priprema",

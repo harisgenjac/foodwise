@@ -23,6 +23,8 @@ interface DateInputProps {
   variant?: "default" | "card";
   // Locks the field and hides the calendar button (a published product's expiry date).
   disabled?: boolean;
+  // The label only for screen readers (a filter field whose purpose the page shows, e.g. Predano's date).
+  hideLabel?: boolean;
 }
 
 // A date field shown as dd/mm/yyyy whatever the browser's locale (a native date input follows the
@@ -38,6 +40,7 @@ function DateInput({
   onBlur,
   variant = "default",
   disabled = false,
+  hideLabel = false,
 }: DateInputProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -87,7 +90,7 @@ function DateInput({
     <div>
       <label
         htmlFor={id}
-        className={`${card ? CARD_LABEL : "mb-1.5 block text-sm font-medium text-neutral-700"} ${
+        className={hideLabel ? "sr-only" : `${card ? CARD_LABEL : "mb-1.5 block text-sm font-medium text-neutral-700"} ${
           required ? (card ? cardRequiredMark : requiredMark) : ""
         }`}
       >

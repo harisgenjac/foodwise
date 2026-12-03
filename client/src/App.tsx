@@ -24,7 +24,7 @@ import SponsorPage from './pages/SponsorPage.js';
 import NotificationsPage from './pages/NotificationsPage.js'
 import ProductDetailsPage from "./pages/ProductDetailsPage.js"
 import OrderDetailsPage from "./pages/OrderDetailsPage.js";
-import PickupsPage from './pages/PickupsPage.js';
+import HandoverPage from './pages/HandoverPage.js';
 import PreparationPage from './pages/PreparationPage.js';
 import ReportsPage from './pages/ReportsPage.js';
 import CreditsPage from './pages/CreditsPage.js';
@@ -84,7 +84,7 @@ function App() {
         <Route path="/my-orders" element={<ProtectedRoute role="RESTAURANT"><MyOrdersPage /></ProtectedRoute>} />
         <Route path="/cart" element={<ProtectedRoute role="RESTAURANT"><CartPage /></ProtectedRoute>} />
         {/* Pickups is the store's page; a restaurant follows its orders on My orders. */}
-        <Route path="/pickups" element={<ProtectedRoute role="STORE" redirectTo={{ RESTAURANT: "/my-orders" }}><PickupsPage /></ProtectedRoute>} />
+        <Route path="/pickups" element={<ProtectedRoute role="STORE" redirectTo={{ RESTAURANT: "/my-orders" }}><HandoverPage /></ProtectedRoute>} />
         <Route path="/packing" element={<ProtectedRoute role="STORE"><PreparationPage /></ProtectedRoute>} />
         <Route path="/reports" element={<ProtectedRoute role={["STORE", "RESTAURANT"]}><ReportsPage /></ProtectedRoute>} />
         <Route path="/credits" element={<ProtectedRoute role="STORE"><CreditsPage /></ProtectedRoute>} />
