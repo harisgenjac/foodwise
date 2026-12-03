@@ -8,7 +8,8 @@ export type NotificationType =
   // To the store: a restaurant sent an order, or withdrew it.
   | "ORDER_CREATED"
   | "ORDER_CANCELLED"
-  // To the restaurant: the store's decision, the pickup, a missed pickup, the 07:00 reminder.
+  // To the restaurant: the store's decision, the pickup, a missed pickup (cancelled at midnight),
+  // the 07:00 reminder.
   | "ORDER_ACCEPTED"
   | "ORDER_PARTIALLY_ACCEPTED"
   | "ORDER_REJECTED"
@@ -16,6 +17,9 @@ export type NotificationType =
   | "ORDER_AUTO_REJECTED"
   | "ORDER_COMPLETED"
   | "ORDER_PICKUP_MISSED"
+  // To the store: the midnight job cancelled a missed pickup (jobs/cancelMissedPickups.ts), and
+  // the restaurant gets ORDER_PICKUP_MISSED.
+  | "ORDER_AUTO_CANCELLED_NOT_PICKED_UP"
   | "ORDER_PICKUP_TODAY"
   // To the restaurant: the expiry job cancelled some (ITEMS) or all of its Pending items, or
   // moderation removed some of them (all of them: ORDER_CANCELLED_BY_ADMIN).

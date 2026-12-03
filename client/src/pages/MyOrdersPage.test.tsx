@@ -357,27 +357,18 @@ describe("MyOrdersPage", () => {
     });
   });
 
-  describe("the late rule", () => {
-    it("a pickup from today past its time is not late; one from yesterday is", async () => {
-      renderPage([
-        // The server's is_overdue: false while the pickup day is today, true from the next day.
-        order(10, "Jaja", { status: "Confirmed", decided_at: at(9, 0), pickup_at: at(10, 0), is_overdue: false, accepted_count: 1 }),
-        order(11, "Mlijeko", { status: "Confirmed", decided_at: at(10, 2, -1), pickup_at: at(13, 30, -1), is_overdue: true, accepted_count: 1 }),
-      ]);
+  describe("no late state", () => {
+    // A missed pickup is cancelled at midnight, so an accepted pickup is never shown as late.
+    it("a pickup from today past its time stays an ordinary accepted pickup", async () => {
+      renderPage([order(10, "Jaja", { status: "Confirmed", decided_at: at(9, 0), pickup_at: at(10, 0), accepted_count: 1 })]);
       await screen.findByText("Jaja 2 kg");
 
       expect(within(card("K10PM")).queryByTestId("late-badge")).not.toBeInTheDocument();
-      // An accepted pickup on its day: a grey dot; a late one keeps the red ring.
+      // An accepted pickup on its day: a grey dot.
       expect(markers("K10PM")).toEqual(["done", "done", "pending", "upcoming"]);
       expect(lines("K10PM")).toEqual(["true", "true", "false"]);
-      expect(markers("K11PM")).toEqual(["done", "done", "ringDanger", "upcoming"]);
       expect(within(card("K10PM")).getByTestId("order-when")).toHaveTextContent("Danas · 10:00");
       expect(within(card("K10PM")).getByTestId("order-when")).not.toHaveClass("text-danger-700");
-
-      expect(within(card("K11PM")).getByTestId("late-badge")).toHaveTextContent(t("pickups.overdueToday"));
-      expect(steps("K11PM").getByText("Kasni · bilo jučer u 13:30")).toBeInTheDocument();
-      expect(within(card("K11PM")).getByTestId("order-when")).toHaveTextContent("Jučer · 13:30");
-      expect(within(card("K11PM")).getByTestId("order-when")).toHaveClass("text-danger-700");
     });
   });
 
@@ -433,13 +424,12 @@ describe("MyOrdersPage", () => {
       expect(steps("K13PM").getByRole("tooltip")).toHaveTextContent("Djelimično prihvatanje: dozvoljeno");
     });
 
-    it("tells about a late pickup and a failed delivery", async () => {
+    it("tells about a pickup and a failed delivery", async () => {
       renderPage([
         order(14, "Mlijeko", {
           status: "Confirmed",
-          decided_at: at(10, 2, -1),
-          pickup_at: at(13, 30, -1),
-          is_overdue: true,
+          decided_at: at(9, 0),
+          pickup_at: at(13, 30),
           accepted_count: 1,
           party_address: "Zmaja od Bosne 8",
         }),
@@ -448,10 +438,9 @@ describe("MyOrdersPage", () => {
       await screen.findByText("Mlijeko 2 kg");
 
       act(() => steps("K14PM").getByRole("button", { name: /Preuzimanje/ }).focus());
-      const late = steps("K14PM").getByRole("tooltip");
-      expect(late).toHaveTextContent("Termin je bio jučer u 13:30 (kasni 1 dan).");
-      expect(late).toHaveTextContent("Adresa: Zmaja od Bosne 8, Sarajevo");
-      expect(late).toHaveTextContent(t("myOrders.info.storeMayCancel"));
+      const pickupInfo = steps("K14PM").getByRole("tooltip");
+      expect(pickupInfo).toHaveTextContent(t("myOrders.info.pickupAt", { when: "danas u 13:30" }));
+      expect(pickupInfo).toHaveTextContent("Adresa: Zmaja od Bosne 8, Sarajevo");
 
       act(() => steps("K15PM").getByRole("button", { name: /Dostava nije uspjela/ }).focus());
       const failed = steps("K15PM").getByRole("tooltip");

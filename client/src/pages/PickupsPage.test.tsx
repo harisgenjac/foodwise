@@ -9,7 +9,7 @@ import type { Order } from "../types/index.js";
 const pickup = ({ product_name = "Piletina", ...overrides }: Partial<Order> & { product_name?: string }) =>
   makeOrder({ ...overrides, items: [makeOrderItem({ product_name })] });
 
-const COUNTS = { today: 2, overdue: 1, upcoming: 1, completed: 3 };
+const COUNTS = { today: 2, upcoming: 1, completed: 3 };
 
 // Answers each scope with its own list and records the scopes asked for.
 const renderPage = (lists: Partial<Record<"today" | "upcoming" | "completed", Order[]>>) => {
@@ -30,26 +30,22 @@ const renderPage = (lists: Partial<Record<"today" | "upcoming" | "completed", Or
   return scopes;
 };
 
-const overdue = pickup({
-  id: 1,
-  status: "Confirmed",
-  product_name: "Piletina",
-  business_name: "Bistro Ukus",
-  is_overdue: true,
-  days_overdue: 2,
-});
-const onTime = pickup({ id: 2, status: "Confirmed", product_name: "Mlijeko", is_overdue: false, days_overdue: 0 });
+const earlier = pickup({ id: 1, status: "Confirmed", product_name: "Piletina", business_name: "Bistro Ukus" });
+const onTime = pickup({ id: 2, status: "Confirmed", product_name: "Mlijeko" });
 
 describe("PickupsPage", () => {
-  it("opens on today's pickups with the overdue ones in their own section", async () => {
-    const scopes = renderPage({ today: [overdue, onTime] });
+  // A missed pickup is cancelled at midnight: Today is one section, nothing is late.
+  it("opens on today's pickups in one section, without a late state", async () => {
+    const scopes = renderPage({ today: [earlier, onTime] });
 
     expect(await screen.findByText(/Piletina/)).toBeInTheDocument();
     expect(scopes[0]).toBe("today");
     expect(screen.getByRole("tab", { name: new RegExp(t("pickups.tabs.today")) })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: new RegExp(t("pickups.sections.overdue")) })).toBeInTheDocument();
-    expect(screen.getByText(t("pickups.overdueDays", { count: 2 }))).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+    expect(within(screen.getByRole("heading", { level: 2 })).getByText("2")).toBeInTheDocument();
     expect(screen.getByText(/Mlijeko/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: t("pickups.completeButton") })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: t("orders.cancelButton") })).not.toBeInTheDocument();
   });
 
   it("links to the packing list", async () => {
@@ -91,28 +87,16 @@ describe("PickupsPage", () => {
     expect(apiMock.get.mock.calls.filter(([url]) => url === "/orders/pickups/counts")).toHaveLength(2);
   });
 
-  it("offers cancelling only overdue pickups", async () => {
-    apiMock.post.mockResolvedValue({ data: { message: "Overdue order cancelled." } });
-    renderPage({ today: [overdue, onTime] });
-
-    const cancelButtons = await screen.findAllByRole("button", { name: t("pickups.cancelOverdueButton") });
-    expect(cancelButtons).toHaveLength(1);
-    await userEvent.click(cancelButtons[0]!);
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t("pickups.confirmCancelButton") }));
-
-    expect(apiMock.post).toHaveBeenCalledWith("/orders/1/cancel-overdue");
-  });
-
   it("keeps the dialog open and shows the server error when the action fails", async () => {
     const error = vi.spyOn(toast, "error");
     vi.spyOn(console, "error").mockImplementation(() => {});
-    apiMock.post.mockRejectedValue(axiosError(400, "Only overdue pickups can be cancelled."));
-    renderPage({ today: [overdue] });
+    apiMock.post.mockRejectedValue(axiosError(400, "Only accepted orders can be marked as picked up."));
+    renderPage({ today: [earlier] });
 
-    await userEvent.click(await screen.findByRole("button", { name: t("pickups.cancelOverdueButton") }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t("pickups.confirmCancelButton") }));
+    await userEvent.click(await screen.findByRole("button", { name: t("pickups.completeButton") }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t("pickups.confirmCompleteButton") }));
 
-    expect(error).toHaveBeenCalledWith("Only overdue pickups can be cancelled.");
+    expect(error).toHaveBeenCalledWith("Only accepted orders can be marked as picked up.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
@@ -286,7 +270,7 @@ describe("PickupsPage paging", () => {
         "/orders/pickups": (params: { scope: string; limit?: number }) =>
           params.scope === "completed"
             ? { orders: completed(Math.min(params.limit ?? 30, 30)), total: 30 }
-            : { orders: [overdue, onTime] },
+            : { orders: [earlier, onTime] },
         "/orders/pickups/counts": { counts: COUNTS },
       },
     });
@@ -309,8 +293,8 @@ describe("PickupsPage paging", () => {
 
   it("shows day counts on today but not on the paged history", async () => {
     renderPaged();
-    const overdueHeading = await screen.findByRole("heading", { name: new RegExp(t("pickups.sections.overdue")) });
-    expect(within(overdueHeading).getByText("1")).toBeInTheDocument();
+    const todayHeading = await screen.findByRole("heading", { name: new RegExp(t("pickups.sections.today")) });
+    expect(within(todayHeading).getByText("2")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("tab", { name: new RegExp(t("pickups.tabs.completed")) }));
     await screen.findByText(/Preuzeto 12/);

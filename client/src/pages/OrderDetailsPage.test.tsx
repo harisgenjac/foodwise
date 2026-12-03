@@ -151,10 +151,36 @@ describe("OrderDetailsPage (store)", () => {
     expect(apiMock.post).toHaveBeenCalledWith("/orders/8/complete");
   });
 
-  it("offers Otkaži next to the hand-over only for a late pickup", async () => {
-    renderPage(STORE, { ...PARTIAL, is_overdue: true });
-    expect(await screen.findByRole("button", { name: t("pickups.cancelOverdueButton") })).toBeInTheDocument();
-    expect(screen.getByText(t("pickups.overdueToday"))).toBeInTheDocument();
+  it("offers only the hand-over for an accepted pickup (a missed one is cancelled at midnight)", async () => {
+    renderPage(STORE, PARTIAL);
+    expect(await screen.findByRole("button", { name: t("pickups.completeButton") })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("orders.cancelButton") })).not.toBeInTheDocument();
+  });
+
+  it("shows the automatic cancellation of a missed pickup with its reason in Historija", async () => {
+    renderPage(STORE, {
+      ...PARTIAL,
+      status: "Cancelled",
+      history: [
+        ...PARTIAL.history,
+        {
+          id: 3,
+          item_id: null,
+          from_status: "Confirmed",
+          to_status: "Cancelled",
+          source: "SYSTEM",
+          reason: "Not picked up by the end of the pickup day.",
+          created_at: "2030-01-02T23:00:00.000Z",
+          product_name: null,
+        },
+      ],
+    });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("button", { name: t("pickups.completeButton") })).not.toBeInTheDocument();
+    await openSection(t("orders.history.title"));
+    const last = screen.getAllByTestId("order-history").at(-1)!;
+    expect(last).toHaveTextContent(t("storeOrderPage.history.cancelled.SYSTEM"));
+    expect(last).toHaveTextContent("Nije preuzeto do kraja dana preuzimanja.");
   });
 
   it("opens the whole decision from Prihvati, and rejecting the order from Odbij", async () => {

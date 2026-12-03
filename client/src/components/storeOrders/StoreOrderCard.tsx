@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
-import { AlertTriangle, CalendarX, Check, PackageCheck, ShoppingBag, Timer, Truck, X } from "lucide-react";
+import { Check, PackageCheck, ShoppingBag, Timer, Truck, X } from "lucide-react";
 import OrderImage from "../order/OrderImage.js";
 import ProductImage from "../product/ProductImage.js";
 import { OrderStatusPill } from "../storePage/StoreOrdersTab.js";
@@ -26,17 +26,9 @@ interface StoreOrderCardProps {
   // Opens the decision dialog: "decide" with every item accepted, "reject" on rejecting the order.
   onDecide: (order: Order, step: "decide" | "reject") => void;
   onComplete: (order: Order) => void;
-  onCancelOverdue: (order: Order) => void;
 }
 
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-// Whole local days from the pickup day to today (a late pickup is at least one).
-const daysLate = (pickupAt: string, now: number) => {
-  const start = new Date(pickupAt);
-  const today = new Date(now);
-  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  return Math.max(Math.round((day(today) - day(start)) / 86400000), 0);
-};
 
 // The current time, again every 15 s, for the countdown.
 function useNow() {
@@ -50,11 +42,11 @@ function useNow() {
 
 // One order on the store's Orders page (design/orders/): the restaurant's logo over the whole top
 // (as the old OrderCard; the generic order image without one) with the status pill, and top left the
-// auto-reject countdown (a Pending order 15 minutes or less from `auto_reject_at`) or "Kasni N dan" (a late confirmed pickup); the title (a stretched link to
-// the order, so the whole card opens it), the products' summary and thumbnails (their tooltip lists
-// every product), the info rows, and the actions: Odbij / Prihvati while Pending, Označi kao preuzeto
-// (and Otkaži when late) for a confirmed pickup, a short note otherwise.
-function StoreOrderCard({ order, onDecide, onComplete, onCancelOverdue }: StoreOrderCardProps) {
+// auto-reject countdown (a Pending order 15 minutes or less from `auto_reject_at`); the title (a
+// stretched link to the order, so the whole card opens it), the products' summary and thumbnails
+// (their tooltip lists every product), the info rows, and the actions: Odbij / Prihvati while
+// Pending, Označi kao preuzeto for a confirmed pickup, a short note otherwise.
+function StoreOrderCard({ order, onDecide, onComplete }: StoreOrderCardProps) {
   const { t, i18n } = useTranslation();
   const now = useNow();
   const code = formatOrderCode(order.code);
@@ -75,7 +67,6 @@ function StoreOrderCard({ order, onDecide, onComplete, onCancelOverdue }: StoreO
 
   const deadlineMs = order.status === "Pending" && order.auto_reject_at ? new Date(order.auto_reject_at).getTime() - now : null;
   const showDeadline = deadlineMs !== null && deadlineMs <= AUTO_REJECT_CHIP_MS;
-  const late = order.status === "Confirmed" && !delivery && order.is_overdue;
 
   // When the courier comes for the goods: known only once the store accepts.
   const courierAt = order.delivery?.estimated_pickup_at;
@@ -142,16 +133,6 @@ function StoreOrderCard({ order, onDecide, onComplete, onCancelOverdue }: StoreO
           <PackageCheck className="h-4 w-4" aria-hidden="true" />
           {t("pickups.completeButton")}
         </button>
-        {late && (
-          <button
-            type="button"
-            onClick={() => onCancelOverdue(order)}
-            className={`${ACTION_BUTTON} border border-danger-200 bg-white text-danger-700 hover:bg-danger-50`}
-          >
-            <CalendarX className="h-4 w-4" aria-hidden="true" />
-            {t("pickups.cancelOverdueButton")}
-          </button>
-        )}
       </div>
     );
   } else {
@@ -174,15 +155,6 @@ function StoreOrderCard({ order, onDecide, onComplete, onCancelOverdue }: StoreO
           imageClassName="transition-transform duration-500 group-hover:scale-105"
         />
         {showDeadline && <AutoRejectChip order={order} msLeft={deadlineMs} now={now} />}
-        {late && (
-          <span
-            data-testid="order-late"
-            className="absolute top-3 left-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-danger-700 px-2.5 text-xs font-extrabold text-white"
-          >
-            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("pickups.overdueDays", { count: Math.max(daysLate(order.pickup_at, now), 1) })}
-          </span>
-        )}
         <span className="absolute top-3 right-3">
           <OrderStatusPill order={order} />
         </span>

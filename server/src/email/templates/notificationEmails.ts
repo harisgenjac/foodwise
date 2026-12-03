@@ -113,6 +113,11 @@ const COPY: Record<EmailLanguage, Record<NotificationType, CopyFn>> = {
       heading: "Preuzimanje je propušteno",
       intro: [`Narudžba ${v.code} je otkazana jer nije preuzeta na vrijeme.`],
     }),
+    ORDER_AUTO_CANCELLED_NOT_PICKED_UP: (v) => ({
+      subject: `Narudžba ${v.code} je automatski otkazana`,
+      heading: "Narudžba je automatski otkazana",
+      intro: [`Narudžba ${v.code} restorana ${v.restaurant} je automatski otkazana jer nije preuzeta do kraja dana preuzimanja. Količina je ponovo u ponudi.`],
+    }),
     ORDER_PICKUP_TODAY: (v) => ({
       subject: `Podsjetnik: danas preuzimate narudžbu ${v.code}`,
       heading: "Danas je preuzimanje",
@@ -418,6 +423,11 @@ const COPY: Record<EmailLanguage, Record<NotificationType, CopyFn>> = {
       subject: `Pickup missed: ${v.code}`,
       heading: "Pickup missed",
       intro: [`Order ${v.code} was cancelled because it was not picked up in time.`],
+    }),
+    ORDER_AUTO_CANCELLED_NOT_PICKED_UP: (v) => ({
+      subject: `Order ${v.code} was cancelled automatically`,
+      heading: "Order cancelled automatically",
+      intro: [`Order ${v.code} from ${v.restaurant} was cancelled automatically because it was not picked up by the end of its pickup day. The quantity is back on offer.`],
     }),
     ORDER_PICKUP_TODAY: (v) => ({
       subject: `Reminder: pick up order ${v.code} today`,

@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { OrderDetails, OrderHistoryEntry } from "../types/index.js";
+import { translateServerMessage } from "../i18n/serverMessages.js";
 import { formatClock } from "./delivery.js";
 import { formatDotDate } from "./expiry.js";
 import { orderStatusLabel } from "./orders.js";
@@ -49,7 +50,8 @@ export const storeHistory = (order: OrderDetails, t: TFunction): StoreHistoryRow
   const rows: StoreHistoryRow[] = order.history.map((entry) => ({
     key: `h${entry.id}`,
     text: entryText(entry, order, t),
-    reason: entry.reason,
+    // An admin's reason, or the system's (a missed pickup), which is a server text.
+    reason: entry.reason ? translateServerMessage(entry.reason) : null,
     at: entry.created_at,
   }));
   const assignedAt = order.delivery?.courier_assigned_at ?? order.steps?.courier_assigned_at ?? null;

@@ -4,12 +4,12 @@ import { HttpError } from "../../utils/httpError.js";
 import { createNotification } from "../../utils/notifications.js";
 import { cancelOpenDelivery, failedBeforePickup, findOrderDelivery } from "../orderDelivery.js";
 import { releaseSoldProduct } from "../stock.js";
-import { formatOrderCode } from "./codes.js";
+import { formatOrderCode, type OrderRow } from "./codes.js";
 import { lockOrder, lockOrderItems, moveItems, syncOrderStatus } from "./status.js";
 
 // Actions on a whole order (docs/product.md): the restaurant withdraws a Pending
-// order, the store marks a Confirmed one picked up or cancels a missed pickup, an admin cancels
-// either. There are no single-item cancels and no partial pickups. Each runs inside the caller's
+// order, the store marks a Confirmed one picked up, the system cancels a missed pickup, an admin
+// cancels either. There are no single-item cancels and no partial pickups. Each runs inside the caller's
 // transaction and locks the order first.
 
 const NOT_FOUND = "Order not found.";
@@ -63,21 +63,41 @@ export const completeOrder = async (client: PoolClient, storeId: number, orderId
   return updated;
 };
 
-// The restaurant did not come: the store cancels a Confirmed order whose pickup day has passed.
-// The quantity goes back on offer. No credit is involved (restaurants pay none).
-export const cancelOverdueOrder = async (client: PoolClient, storeId: number, orderId: number) => {
-  const order = await lockOrder(client, orderId);
-  if (!order || order.store_id !== storeId) throw new HttpError(404, NOT_FOUND);
-  if (order.status !== "Confirmed" || !order.is_overdue) {
-    throw new HttpError(400, "Only overdue pickups can be cancelled.");
-  }
+// The history reason of an automatic cancellation of a missed pickup (English, like every server
+// text; the client translates it from server.bs.json).
+export const MISSED_PICKUP_REASON = "Not picked up by the end of the pickup day.";
+
+// A missed pickup: a Confirmed pickup order whose pickup day ended before `today` (YYYY-MM-DD in
+// APP_TIMEZONE) is cancelled (jobs/cancelMissedPickups.ts). The quantity goes back on offer (an
+// expired product stays expired), the history records source SYSTEM with the reason and both sides
+// are notified. Delivery orders are never late. The order is locked and checked again, so one the
+// store marked picked up meanwhile is left alone (null). No credit is involved (restaurants pay
+// none).
+export const cancelMissedPickup = async (client: PoolClient, orderId: number, today: string) => {
+  const locked = await client.query<OrderRow>(
+    `SELECT orders.* FROM orders
+     WHERE orders.id = $1 AND orders.status = 'Confirmed' AND orders.fulfilment_method = 'PICKUP'
+       AND orders.pickup_at::date < $2::date
+     FOR UPDATE`,
+    [orderId, today],
+  );
+  const order = locked.rows[0];
+  if (!order) return null;
+  await lockOrderItems(client, order.id);
   const moved = await moveItems(client, order.id, ["Confirmed"], "Cancelled");
   await releaseProducts(client, moved.map((item) => item.product_id));
-  const updated = await syncOrderStatus(client, order.id, { source: "STORE", actorId: storeId });
+  const updated = await syncOrderStatus(client, order.id, { source: "SYSTEM", reason: MISSED_PICKUP_REASON });
+  const code = formatOrderCode(order.code);
   await createNotification(client, {
     userId: order.restaurant_id,
     type: "ORDER_PICKUP_MISSED",
-    message: `Your order ${formatOrderCode(order.code)} was cancelled because it was not picked up.`,
+    message: `Your order ${code} was cancelled because it was not picked up.`,
+    orderId: order.id,
+  });
+  await createNotification(client, {
+    userId: order.store_id,
+    type: "ORDER_AUTO_CANCELLED_NOT_PICKED_UP",
+    message: `Order ${code} was cancelled automatically because it was not picked up.`,
     orderId: order.id,
   });
   return updated;

@@ -8,6 +8,7 @@ import { formatOrderDateTime, orderStatusLabel } from "../../utils/orders.js";
 import { hoursText } from "../../utils/schedule.js";
 import { CARD_LINK, PAGE_CARD } from "./styles.js";
 import type { OrderDetails, OrderProblem, ProblemStatus } from "../../types/index.js";
+import { translateServerMessage } from "../../i18n/serverMessages.js";
 
 interface Row {
   label: string;
@@ -155,7 +156,7 @@ function OrderDetailsAccordion({ order }: { order: OrderDetails }) {
             {order.history.map((entry) => (
               <li key={entry.id} data-testid="order-history" className="text-sm">
                 <p className="text-neutral-800">{historyText(entry)}</p>
-                {entry.reason && <p className="text-neutral-600">{entry.reason}</p>}
+                {entry.reason && <p className="text-neutral-600">{translateServerMessage(entry.reason)}</p>}
                 <time dateTime={entry.created_at} className="text-xs text-neutral-600">
                   {formatOrderDateTime(entry.created_at)}
                 </time>

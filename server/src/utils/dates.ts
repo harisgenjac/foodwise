@@ -1,14 +1,14 @@
 // Business dates (expiry, pickup, cron runs) follow the market's local day, not the host's time zone.
 export const APP_TIMEZONE = process.env.APP_TIMEZONE || "Europe/Sarajevo";
 
-// Today's date as YYYY-MM-DD in APP_TIMEZONE.
-export const todayInAppTimezone = (): string =>
+// Today's date (or that of `now`) as YYYY-MM-DD in APP_TIMEZONE.
+export const todayInAppTimezone = (now: Date = new Date()): string =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: APP_TIMEZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(now);
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_TIME_PATTERN =

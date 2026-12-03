@@ -127,12 +127,6 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
                   </span>
                 )}
                 {order.is_partial && <span className={`${PILL} bg-warning-50 text-warning-800`}>{t("orders.partiallyAccepted")}</span>}
-                {order.is_overdue && (
-                  <span className={`${PILL} bg-danger-50 text-danger-700`}>
-                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t("pickups.overdueToday")}
-                  </span>
-                )}
               </div>
               <h1 id="store-order-title" className="text-2xl font-extrabold tracking-[-0.02em] break-words text-neutral-900 sm:text-[32px]">
                 {t("orders.title", { code })}

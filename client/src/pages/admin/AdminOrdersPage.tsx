@@ -108,16 +108,7 @@ function AdminOrdersPage() {
       sortKey: "pickup_at",
       className: "hidden lg:table-cell",
       cellClassName: "whitespace-nowrap text-neutral-600",
-      cell: (order) => (
-        <>
-          {formatDateTime(order.pickup_at)}
-          {order.is_overdue && (
-            <span className="ml-2 rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger-700">
-              {t("admin.orders.late")}
-            </span>
-          )}
-        </>
-      ),
+      cell: (order) => formatDateTime(order.pickup_at),
     },
     {
       id: "status",

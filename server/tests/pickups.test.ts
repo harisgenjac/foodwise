@@ -54,9 +54,6 @@ const itemRow = async (id: number) =>
     )
   ).rows[0]!;
 
-const productStatus = async (id: number) =>
-  (await pool.query<{ status: string }>("SELECT status FROM products WHERE id = $1", [id])).rows[0]!.status;
-
 const availableQuantity = async (productId: number) => {
   const response = await store.get(`/api/products/${productId}`);
   return parseFloat(response.body.product.available_quantity);
@@ -80,9 +77,8 @@ describe("Pickups", () => {
   });
 
   describe("GET /api/orders/pickups", () => {
-    it("splits Confirmed orders into today (with overdue first) and upcoming, and lists Completed", async () => {
+    it("splits Confirmed orders into today and upcoming, and lists Completed", async () => {
       const product = await createProduct(store, { quantity: 20 });
-      const overdue = await insertItem(product.id, RESTAURANT_A, { days: -2 });
       const earlier = await insertItem(product.id, RESTAURANT_A, { days: 0, time: "00:00:01" });
       const later = await insertItem(product.id, RESTAURANT_A, { days: 0, time: "23:59:59" });
       const upcoming = await insertItem(product.id, RESTAURANT_A, { days: 2 });
@@ -91,11 +87,10 @@ describe("Pickups", () => {
 
       const today = await store.get("/api/orders/pickups?scope=today");
       expect(today.status).toBe(200);
-      expect(ids(today.body)).toEqual([await orderIdOf(overdue), await orderIdOf(earlier), await orderIdOf(later)]);
-      expect(today.body.orders[0]).toMatchObject({ is_overdue: true, days_overdue: 2 });
-      // A pickup time that passed earlier today is not late yet; only a past day is.
-      expect(today.body.orders[1]).toMatchObject({ is_overdue: false, days_overdue: 0 });
-      expect(today.body.orders[2]).toMatchObject({ is_overdue: false, days_overdue: 0 });
+      // A pickup time that passed earlier today stays on Today (a missed pickup is cancelled at midnight).
+      expect(ids(today.body)).toEqual([await orderIdOf(earlier), await orderIdOf(later)]);
+      expect(today.body.orders[0]).not.toHaveProperty("is_overdue");
+      expect(today.body.orders[0]).not.toHaveProperty("days_overdue");
 
       const next = await store.get("/api/orders/pickups?scope=upcoming");
       expect(ids(next.body)).toEqual([await orderIdOf(upcoming)]);
@@ -147,16 +142,15 @@ describe("Pickups", () => {
   });
 
   describe("GET /api/orders/pickups/counts", () => {
-    it("counts today, overdue, upcoming and completed pickups", async () => {
+    it("counts today, upcoming and completed pickups", async () => {
       const product = await createProduct(store, { quantity: 20 });
-      await insertItem(product.id, RESTAURANT_A, { days: -1 });
       await insertItem(product.id, RESTAURANT_A, { days: 0, time: "00:00:01" });
       await insertItem(product.id, RESTAURANT_A, { days: 3 });
       await insertItem(product.id, RESTAURANT_A, { status: "Completed", days: -1 });
 
       const storeCounts = await store.get("/api/orders/pickups/counts");
       expect(storeCounts.status).toBe(200);
-      expect(storeCounts.body.counts).toEqual({ today: 2, overdue: 1, upcoming: 1, completed: 1 });
+      expect(storeCounts.body.counts).toEqual({ today: 1, upcoming: 1, completed: 1 });
     });
 
     it("is the store's: a restaurant gets 403", async () => {
@@ -226,73 +220,6 @@ describe("Pickups", () => {
       const response = await store.post("/api/orders/999999/complete");
       expect(response.status).toBe(404);
       expect(response.body.error).toBe("Order not found.");
-    });
-  });
-
-  describe("POST /api/orders/:id/cancel-overdue", () => {
-    it("cancels an overdue pickup, frees the quantity and notifies the restaurant", async () => {
-      const product = await createProduct(store, { quantity: 10 });
-      const id = await insertItem(product.id, RESTAURANT_A, { days: -1, quantity: 4 });
-      expect(await availableQuantity(product.id)).toBe(6);
-
-      const response = await itemOrderAction(store, id, "cancel-overdue");
-      expect(response.status).toBe(200);
-      expect(response.body.message).toBe("Overdue order cancelled.");
-      expect((await itemRow(id)).status).toBe("Cancelled");
-      expect(await availableQuantity(product.id)).toBe(10);
-      expect(await notificationTypes(RESTAURANT_A)).toContain("ORDER_PICKUP_MISSED");
-    });
-
-    it("puts a sold-out product back on offer while it has not expired", async () => {
-      const product = await createProduct(store, { quantity: 4 });
-      const id = await insertItem(product.id, RESTAURANT_A, { days: -1, quantity: 4 });
-      await pool.query("UPDATE products SET status = 'Sold' WHERE id = $1", [product.id]);
-
-      await itemOrderAction(store, id, "cancel-overdue");
-      expect(await productStatus(product.id)).toBe("Available");
-    });
-
-    it("leaves an expired product as it is", async () => {
-      const product = await createProduct(store, { quantity: 4 });
-      const id = await insertItem(product.id, RESTAURANT_A, { days: -2, quantity: 4 });
-      await pool.query("UPDATE products SET status = 'Sold', expiry_date = CURRENT_DATE - 1 WHERE id = $1", [product.id]);
-
-      const response = await itemOrderAction(store, id, "cancel-overdue");
-      expect(response.status).toBe(200);
-      expect(await productStatus(product.id)).toBe("Sold");
-    });
-
-    // Late only once the whole pickup day has passed: an earlier time today does not count.
-    it.each([
-      ["a future day", { days: 1 }],
-      ["today, even after the pickup time", { days: 0, time: "00:00:01" }],
-    ])("returns 400 for a pickup on %s", async (_label, when) => {
-      const product = await createProduct(store);
-      const id = await insertItem(product.id, RESTAURANT_A, when);
-      const response = await itemOrderAction(store, id, "cancel-overdue");
-      expect(response.status).toBe(400);
-      expect(response.body.error).toBe("Only overdue pickups can be cancelled.");
-      expect((await itemRow(id)).status).toBe("Confirmed");
-    });
-
-    it.each(["Pending", "Completed"])("returns 400 for a %s order", async (status) => {
-      const product = await createProduct(store);
-      const id = await insertItem(product.id, RESTAURANT_A, { status, days: -1 });
-      const response = await itemOrderAction(store, id, "cancel-overdue");
-      expect(response.status).toBe(400);
-      expect((await itemRow(id)).status).toBe(status);
-    });
-
-    it("returns 404 for another store and a missing order, 403 for a restaurant", async () => {
-      const otherStore = await registerAndLogin(STORE_B, "STORE");
-      const product = await createProduct(store);
-      const id = await insertItem(product.id, RESTAURANT_A, { days: -1 });
-
-      const foreign = await itemOrderAction(otherStore, id, "cancel-overdue");
-      expect(foreign.status).toBe(404);
-      expect((await itemOrderAction(restaurant, id, "cancel-overdue")).status).toBe(403);
-      expect((await store.post("/api/orders/999999/cancel-overdue")).status).toBe(404);
-      expect((await itemRow(id)).status).toBe("Confirmed");
     });
   });
 });

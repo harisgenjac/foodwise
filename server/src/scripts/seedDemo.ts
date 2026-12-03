@@ -1,6 +1,7 @@
 // npm run seed:demo: the accounts of `npm run seed` (seedBase.ts) plus a platform that looks like
 // it has been in use for two months, for presentations: products in every status, orders in every
-// status (pickup and delivery, partly accepted ones with reasons, late pickups, with the courier),
+// status (pickup and delivery, partly accepted ones with reasons, missed pickups cancelled at
+// midnight, with the courier),
 // shop sales, donations of both kinds, templates, favorites, notifications, announcements, credit
 // requests in every status and admin log entries, spread over the last HISTORY_DAYS days. The
 // accounts are created at times spread over that history; it is simulated day by day and every
@@ -10,6 +11,7 @@
 import "dotenv/config";
 import type { PoolClient } from "pg";
 import pool from "../config/db.js";
+import { MISSED_PICKUP_REASON } from "../services/orders/actions.js";
 import { ORDER_CODE_ALPHABET, ORDER_CODE_LENGTH } from "../services/orders/codes.js";
 import { availableQuantity, sellableProduct } from "../services/stock.js";
 import { APP_TIMEZONE, todayInAppTimezone } from "../utils/dates.js";
@@ -860,15 +862,21 @@ async function seed() {
       const setAll = (status: string) => lines.forEach((line) => (line.status = status));
 
       if (roll < 0.04 && pickupNextDay <= yesterday) {
-        // Accepted, never picked up: the store cancels it the next day.
-        const missedAt = at(pickupNextDay, between(9, 11));
+        // Accepted, never picked up: the midnight job cancels it when its pickup day ends.
+        const missedAt = at(pickupNextDay, 0);
         setAll("Cancelled");
         const order = await insertOrder({
           ...base, status: "Cancelled", decidedAt: decided, updatedAt: missedAt,
-          events: [storeEvent(decided, "Confirmed"), storeEvent(missedAt, "Cancelled")],
+          events: [
+            storeEvent(decided, "Confirmed"),
+            { at: missedAt, to: "Cancelled", source: "SYSTEM", reason: MISSED_PICKUP_REASON },
+          ],
         });
         await notify(client, restaurant.id, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decided, { orderId: order.id });
         await notify(client, restaurant.id, "ORDER_PICKUP_MISSED", `Your order #${order.code} was cancelled because it was not picked up.`, missedAt, {
+          orderId: order.id,
+        });
+        await notify(client, store.id, "ORDER_AUTO_CANCELLED_NOT_PICKED_UP", `Order #${order.code} was cancelled automatically because it was not picked up.`, missedAt, {
           orderId: order.id,
         });
         countStatus("Cancelled (missed pickup)");
@@ -1196,30 +1204,6 @@ async function seed() {
       }
     }
 
-    // Late pickups: accepted orders whose pickup day was yesterday and three days ago, still
-    // waiting for the store to mark them picked up or cancel them.
-    for (const daysAgo of [1, 3]) {
-      const pickupDay = addDays(today, -daysAgo);
-      for (let attempt = 0; attempt < 30; attempt++) {
-        const restaurant = weightedRestaurant();
-        const createdAt = at(addDays(pickupDay, -1), between(10, 14));
-        const lines = openLines(restaurant, createdAt, pickupDay, "Confirmed");
-        if (!lines) continue;
-        const product = lines[0]!.product;
-        const pickupAt = pickupOn(product.store, pickupDay, createdAt);
-        if (!pickupAt) continue;
-        const acceptedAt = addHours(createdAt, between(0.5, 2));
-        const order = await insertOrder({
-          restaurant, lines, status: "Confirmed", createdAt, pickupAt, acceptPartial: true, decidedAt: acceptedAt,
-          updatedAt: acceptedAt, events: [{ at: acceptedAt, to: "Confirmed", source: "STORE", actorId: product.store.id }],
-        });
-        for (const line of lines) line.product.held += line.quantity;
-        cover(lines, acceptedAt);
-        await notify(client, restaurant.id, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, acceptedAt, { orderId: order.id });
-        countStatus("Confirmed (late pickup)");
-        break;
-      }
-    }
     // Today's delivery orders, one of each courier state: with the courier (InDelivery), a courier
     // on the way, waiting for one, and a delivery that failed before the pickup (the restaurant
     // still has to choose pickup or cancel).

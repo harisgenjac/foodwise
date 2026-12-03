@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import api, { apiErrorMessage } from "../api/axios.js";
 import type { Order } from "../types/index.js";
 
-// "complete": the store hands the food over; "cancel-overdue": the restaurant missed its pickup day.
-export type PickupAction = "complete" | "cancel-overdue";
+// "complete": the store hands the food over (a missed pickup is cancelled at midnight by the server).
+export type PickupAction = "complete";
 
 // The order the confirmation is about; `business_name` is the restaurant (the other party).
 export type PickupOrder = Pick<Order, "id" | "code" | "item_count" | "total" | "business_name">;

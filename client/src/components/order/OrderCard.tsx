@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import OrderImage from "./OrderImage.js";
 import OrderItemThumbnails from "./OrderItemThumbnails.js";
 import { formatMoney, formatOrderCode, formatOrderDateTime, itemsSummary, ORDER_STATUS_STYLES, orderStatusLabel } from "../../utils/orders.js";
@@ -46,12 +46,6 @@ function OrderCard({ order, partyLabel, actions, viewer = "RESTAURANT" }: OrderC
             </span>
           )}
         </div>
-        {order.is_overdue && (
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-danger-600 px-2 py-1 text-xs font-semibold text-white">
-            <AlertTriangle className="h-3 w-3" />
-            {t("pickups.overdueToday")}
-          </span>
-        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">

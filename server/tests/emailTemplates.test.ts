@@ -161,8 +161,8 @@ describe("ORDER_CREATED email", () => {
     expect(emailTemplate("ORDER_CREATED")).toBe(orderCreated);
     expect(emailTemplate("NO_SUCH_TEMPLATE")).toBeUndefined();
     expect(emailTemplate("toString")).toBeUndefined();
-    // 45 notification types and the system emails PASSWORD_RESET and INVITATION.
-    expect(Object.keys(EMAIL_TEMPLATES)).toHaveLength(48);
+    // 47 notification types and the system emails PASSWORD_RESET and INVITATION.
+    expect(Object.keys(EMAIL_TEMPLATES)).toHaveLength(49);
   });
 });
 
@@ -235,6 +235,7 @@ const FULL: Record<NotificationType, NotificationEmailData> = (() => {
     ORDER_AUTO_REJECTED: order,
     ORDER_COMPLETED: order,
     ORDER_PICKUP_MISSED: order,
+    ORDER_AUTO_CANCELLED_NOT_PICKED_UP: order,
     ORDER_PICKUP_TODAY: order,
     ORDER_ITEMS_EXPIRED: order,
     ORDER_EXPIRED: order,

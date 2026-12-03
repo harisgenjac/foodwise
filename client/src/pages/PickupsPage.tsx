@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  AlertTriangle,
   CalendarClock,
   CalendarDays,
   ClipboardList,
@@ -32,13 +31,8 @@ type Scope = "today" | "upcoming" | "completed";
 
 interface PickupCounts {
   today: number;
-  overdue: number;
   upcoming: number;
   completed: number;
-}
-
-interface PickupGroup extends DayGroup<Order> {
-  overdue?: boolean;
 }
 
 function PickupsPage() {
@@ -96,14 +90,10 @@ function PickupsPage() {
     { key: "completed", label: t("pickups.tabs.completed"), icon: PackageCheck, ...(counts && { count: counts.completed }) },
   ];
 
-  let groups: PickupGroup[];
+  // A missed pickup is cancelled at midnight, so Today has one section.
+  let groups: DayGroup<Order>[];
   if (scope === "today") {
-    const overdue = pickups.filter((r) => r.is_overdue);
-    const onTime = pickups.filter((r) => !r.is_overdue);
-    groups = [
-      { key: "overdue", title: t("pickups.sections.overdue"), overdue: true, items: overdue },
-      { key: "today", title: t("pickups.sections.today"), items: onTime },
-    ].filter((group) => group.items.length > 0);
+    groups = pickups.length > 0 ? [{ key: "today", title: t("pickups.sections.today"), items: pickups }] : [];
   } else if (scope === "upcoming") {
     groups = groupByDay(pickups, (r) => r.pickup_at, t);
   } else {
@@ -154,9 +144,6 @@ function PickupsPage() {
                   {count}
                 </span>
               )}
-              {key === "today" && !!counts?.overdue && (
-                <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-danger-500" />
-              )}
             </button>
           ))}
         </div>
@@ -188,20 +175,11 @@ function PickupsPage() {
       ) : (
         groups.map((group) => (
           <section key={group.key}>
-            <h2
-              className={`mb-3 flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wide ${
-                group.overdue ? "text-danger-700" : "text-neutral-500"
-              }`}
-            >
-              {group.overdue && <AlertTriangle className="h-4 w-4" />}
+            <h2 className="mb-3 flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
               {group.title}
               {/* A day of the paged history may continue on the next page, so it has no count. */}
               {!isHistory && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[11px] ${
-                    group.overdue ? "bg-danger-100 text-danger-700" : "bg-neutral-100 text-neutral-500"
-                  }`}
-                >
+                <span className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-500">
                   {group.items.length}
                 </span>
               )}
@@ -212,7 +190,6 @@ function PickupsPage() {
                   key={order.id}
                   order={order}
                   onComplete={(o) => actions.request("complete", o)}
-                  onCancelOverdue={(o) => actions.request("cancel-overdue", o)}
                 />
               ))}
             </div>

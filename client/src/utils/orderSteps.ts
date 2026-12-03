@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { Order, OrderDetails } from "../types/index.js";
+import { translateServerMessage } from "../i18n/serverMessages.js";
 import { formatKm } from "../components/dashboard/OfferCard.js";
 import { formatClock } from "./delivery.js";
 import { dayTitle } from "./dayGroups.js";
@@ -78,13 +79,14 @@ export const autoRejectedOrder = (order: Pick<Order, "status">, details?: StepDe
     Boolean(details?.history.some((entry) => entry.item_id === null && entry.to_status === "Rejected" && entry.source === "SYSTEM")));
 
 // Who cancelled the order (RESTAURANT, STORE, ADMIN; SYSTEM when it is not known) and the reason
-// they gave (an admin's cancel), from the order page's data.
+// they gave (an admin's cancel, or the system's for a missed pickup, translated like a server
+// text), from the order page's data.
 export const cancelInfo = (details?: StepDetails) => {
   const entry = details?.history
     .filter((row) => row.item_id === null && row.to_status === "Cancelled")
     .at(-1);
   const by = details?.steps.cancelled_by ?? entry?.source ?? "SYSTEM";
-  return { by: by === "PROVIDER" ? "SYSTEM" : by, reason: entry?.reason ?? null };
+  return { by: by === "PROVIDER" ? "SYSTEM" : by, reason: entry?.reason ? translateServerMessage(entry.reason) : null };
 };
 
 // "Danas · 18:00", "Jučer · 13:30", "Srijeda, 18. novembar · 10:00".
@@ -92,9 +94,6 @@ export const dayDotTime = (value: string, t: TFunction) => {
   const day = dayTitle(toDateInput(new Date(value)), t);
   return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${formatClock(value)}`;
 };
-
-// Whole days a late pickup is late (its day has passed; a pickup earlier today is not late).
-export const daysLate = (order: Pick<Order, "pickup_at">) => Math.max(0, -daysFromToday(toDateInput(new Date(order.pickup_at))));
 
 // No courier is coming and the goods are still at the store, or the courier had them and failed.
 export const deliveryFailed = (order: Pick<Order, "fulfilment_method" | "delivery">) =>
@@ -261,26 +260,18 @@ export const buildOrderSteps = (order: Order, t: TFunction, language: string, de
 
   if (!isDelivery) {
     // 3. Preuzimanje.
-    const late = order.is_overdue;
     const address = [order.party_address, order.city].filter(Boolean).join(", ");
-    const pickupLines = late
-      ? [
-          t("myOrders.info.pickupWas", { when: dayAtTime(order.pickup_at, t), count: daysLate(order) }),
-          ...(address ? [t("myOrders.info.address", { address })] : []),
-          t("myOrders.info.storeMayCancel"),
-        ]
-      : [
-          t("myOrders.info.pickupAt", { when: dayAtTime(order.pickup_at, t) }),
-          ...(address ? [t("myOrders.info.address", { address })] : []),
-        ];
-    const pickupInfo: StepInfo = { title: t("myOrders.steps.pickup"), tone: late ? "danger" : "default", lines: pickupLines };
+    const pickupLines = [
+      t("myOrders.info.pickupAt", { when: dayAtTime(order.pickup_at, t) }),
+      ...(address ? [t("myOrders.info.address", { address })] : []),
+    ];
+    const pickupInfo: StepInfo = { title: t("myOrders.steps.pickup"), tone: "default", lines: pickupLines };
     if (completed) {
       steps.push(step("pickup", t("myOrders.steps.pickup"), "done", { detail: stepClock(order.pickup_at, t), info: pickupInfo }));
     } else if (accepted && order.status === "Confirmed") {
       steps.push(
         step("pickup", t("myOrders.steps.pickup"), "current", {
-          detail: late ? t("myOrders.steps.lateWas", { when: dayAtTime(order.pickup_at, t) }) : dayDotTime(order.pickup_at, t),
-          tone: late ? "danger" : "default",
+          detail: dayDotTime(order.pickup_at, t),
           info: pickupInfo,
         }),
       );
