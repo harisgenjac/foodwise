@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CalendarX, Check, PackageCheck, SearchX } from "lucide-react";
+import { CalendarX, Check, PackageCheck, SearchX, X } from "lucide-react";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLiveOrderRefresh } from "../context/LiveEventsContext.js";
@@ -10,7 +10,7 @@ import Breadcrumbs from "../components/Breadcrumbs.js";
 import EmptyState from "../components/product/EmptyState.js";
 import PickupConfirmModal from "../components/pickup/PickupConfirmModal.js";
 import OrderDecisionModal from "../components/order/OrderDecisionModal.js";
-import OrderDetailsView from "../components/order/OrderDetailsView.js";
+import StoreOrderView from "../components/storeOrderPage/StoreOrderView.js";
 import RestaurantOrderView from "../components/orderPage/RestaurantOrderView.js";
 import MockCourierPanel from "../components/order/MockCourierPanel.js";
 import { DEV_TOOLS } from "../utils/devTools.js";
@@ -18,16 +18,22 @@ import { usePickupActions } from "../hooks/usePickupActions.js";
 import { deliveryFailedBeforePickup, formatOrderCode } from "../utils/orders.js";
 import type { OrderDetails } from "../types/index.js";
 
-// One order for its store or its restaurant. The restaurant sees its own page (RestaurantOrderView,
-// design/order-details/); the store sees OrderDetailsView (the items with its changes, the totals,
-// the changes made at sending, the restaurant, its actions and the history).
+// The store's big round buttons (design/store-order-details/: Odbij, Prihvati, the pickup buttons).
+const ACTION =
+  "inline-flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-[15px] font-extrabold transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300";
+const ACTION_REJECT = `${ACTION} border border-danger-200 bg-white text-danger-700 hover:bg-danger-50`;
+const ACTION_PRIMARY = `${ACTION} bg-brand-800 text-white hover:bg-brand-900`;
+
+// One order for its store or its restaurant. The restaurant sees RestaurantOrderView
+// (design/order-details/), the store StoreOrderView (design/store-order-details/) with its actions.
 function OrderDetailsPage() {
   const { user } = useAuth();
   const { id } = useParams();
   const { t } = useTranslation();
   const [order, setOrder] = useState<OrderDetails | null>(null);
   const [loading, setLoading] = useState(true);
-  const [deciding, setDeciding] = useState(false);
+  // The decision dialog: "decide" from Prihvati (the whole decision), "reject" from Odbij.
+  const [deciding, setDeciding] = useState<"decide" | "reject" | null>(null);
   const isStore = user?.role === "STORE";
 
   const fetchOrder = useCallback(async () => {
@@ -53,8 +59,10 @@ function OrderDetailsPage() {
 
   const listPath = isStore ? "/orders" : "/my-orders";
   const section = { label: t(isStore ? "sidebar.orders" : "sidebar.myOrders"), to: listPath };
-  // The restaurant's page is laid out as its design (1040 px, the new pages' font).
-  const frame = isStore ? "mx-auto max-w-5xl space-y-6 pb-10" : "mx-auto flex max-w-[1040px] flex-col gap-5 pb-10 font-jakarta text-neutral-900";
+  // Each side's page is laid out as its design, in the new pages' font.
+  const frame = isStore
+    ? "mx-auto flex max-w-[1136px] flex-col gap-6 pb-10 font-jakarta text-neutral-900"
+    : "mx-auto flex max-w-[1040px] flex-col gap-5 pb-10 font-jakarta text-neutral-900";
 
   if (loading) {
     return (
@@ -106,48 +114,42 @@ function OrderDetailsPage() {
       <Breadcrumbs items={[section, { label: code }]} />
       {mockCourier}
 
-      <OrderDetailsView
+      <StoreOrderView
         order={order}
-        viewer="STORE"
         actions={
           <>
             {isPending && (
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => setDeciding(true)}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
-                >
-                  <Check className="h-4 w-4" />
-                  {t("orders.decideButton")}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button type="button" onClick={() => setDeciding("reject")} className={ACTION_REJECT}>
+                  <X className="h-[18px] w-[18px]" aria-hidden="true" />
+                  {t("storeOrderPage.reject")}
+                </button>
+                <button type="button" onClick={() => setDeciding("decide")} className={ACTION_PRIMARY}>
+                  <Check className="h-[18px] w-[18px]" aria-hidden="true" />
+                  {t("storeOrderPage.accept")}
                 </button>
               </div>
             )}
             {deliveryFailed && (
-              <p data-testid="delivery-failed" className="rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-800">
+              <p
+                data-testid="delivery-failed"
+                className="rounded-2xl border border-warning-200 bg-warning-50 p-4 text-sm font-medium text-warning-800"
+              >
                 {t("orders.deliveryFailed.storeWaiting")}
               </p>
             )}
             {canHandOver && (
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => pickupActions.request("complete", handOver)}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
-                >
-                  <PackageCheck className="h-4 w-4" />
-                  {t("pickups.completeButton")}
-                </button>
+              <div className={`grid grid-cols-1 gap-3 ${order.is_overdue ? "sm:grid-cols-2" : ""}`}>
                 {order.is_overdue && (
-                  <button
-                    type="button"
-                    onClick={() => pickupActions.request("cancel-overdue", handOver)}
-                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-200 py-2.5 font-semibold text-danger-700 transition-colors hover:bg-danger-50"
-                  >
-                    <CalendarX className="h-4 w-4" />
+                  <button type="button" onClick={() => pickupActions.request("cancel-overdue", handOver)} className={ACTION_REJECT}>
+                    <CalendarX className="h-[18px] w-[18px]" aria-hidden="true" />
                     {t("pickups.cancelOverdueButton")}
                   </button>
                 )}
+                <button type="button" onClick={() => pickupActions.request("complete", handOver)} className={ACTION_PRIMARY}>
+                  <PackageCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+                  {t("pickups.completeButton")}
+                </button>
               </div>
             )}
           </>
@@ -167,12 +169,12 @@ function OrderDetailsPage() {
         <OrderDecisionModal
           order={order}
           restaurant={order.restaurant.business_name ?? ""}
-          onClose={() => setDeciding(false)}
+          initialStep={deciding}
+          onClose={() => setDeciding(null)}
           onDecided={fetchOrder}
           {...(user?.preparation_minutes && { preparationMinutes: user.preparation_minutes })}
         />
       )}
-
     </div>
   );
 }

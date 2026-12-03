@@ -2001,6 +2001,61 @@
       "cancelled": "Narudžba je otkazana."
     }
   },
+  "storeOrderPage": {
+    "deliveryPill": "Dostava",
+    "deadlineTitle": "Zašto se odbija automatski?",
+    "note": {
+      "courierComing": "Kurir dolazi u prodavnicu u {{time}}.",
+      "pickedUp": "Kurir je preuzeo robu u {{time}}.",
+      "onTheWay": "Narudžba je na putu do restorana.",
+      "delivered": "Dostavljeno restoranu u {{time}}."
+    },
+    "steps": {
+      "label": "Stanje dostave",
+      "accepted": "Prihvaćeno",
+      "courierAssigned": "Kurir dodijeljen",
+      "pickedUp": "Kurir preuzeo",
+      "delivered": "Dostavljeno"
+    },
+    "call": "Pozovi",
+    "callCourier": "Pozovi kurira {{name}}",
+    "tiles": {
+      "method": "Način",
+      "pickupTime": "Vrijeme preuzimanja",
+      "readyForCourier": "Spremno za kurira",
+      "ready": "Da",
+      "notReady": "Ne ({{time}})",
+      "pickedUp": "Kurir preuzeo",
+      "orderedAt": "Naručeno",
+      "acceptsPartial": "Prihvata djelimično",
+      "yes": "Da",
+      "no": "Ne"
+    },
+    "itemsLabel": "Proizvodi u narudžbi",
+    "unitPrice": "{{price}} / {{unit}}",
+    "reject": "Odbij",
+    "accept": "Prihvati",
+    "restaurantKind": "Restoran",
+    "history": {
+      "accepted": "Prihvatili ste narudžbu",
+      "acceptedPartly": "Djelimično ste prihvatili narudžbu",
+      "rejected": "Odbili ste narudžbu",
+      "autoRejected": "Narudžba je automatski odbijena jer niste odgovorili na vrijeme",
+      "pickedUp": "Kurir je preuzeo robu",
+      "delivered": "Narudžba je dostavljena restoranu",
+      "collected": "Restoran je preuzeo narudžbu",
+      "courierAssigned": "Kurir dodijeljen: {{name}}",
+      "cancelled": {
+        "RESTAURANT": "Restoran je otkazao narudžbu",
+        "STORE": "Otkazali ste narudžbu",
+        "ADMIN": "Administrator je otkazao narudžbu",
+        "SYSTEM": "Narudžba je otkazana",
+        "PROVIDER": "Dostavna služba je otkazala narudžbu"
+      },
+      "awaiting": "Čeka vašu odluku",
+      "awaitingUntil": "najkasnije do {{when}}"
+    }
+  },
   "orders": {
     "title": "Narudžba {{code}}",
     "statusDelivered": "Dostavljeno",

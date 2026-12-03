@@ -91,7 +91,7 @@ test("a restaurant orders a standard delivery, and the store accepts it with a r
     const storeContext = await browser.newContext({ storageState: storageState("store") });
     const store = await storeContext.newPage();
     await open(store, `/orders/${sentId}`);
-    await store.getByRole("button", { name: "Odluči" }).click();
+    await store.getByRole("button", { name: "Prihvati", exact: true }).click();
     const dialog = store.getByRole("dialog");
     await dialog.getByRole("button", { name: "Potvrdi odluku" }).click();
     const ready = dialog.getByTestId("ready-time");

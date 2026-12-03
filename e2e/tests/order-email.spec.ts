@@ -50,7 +50,7 @@ test("the store gets an email for a new order, and its link opens the order", as
     await open(store, link!);
     await expect(store.getByRole("heading", { level: 1, name: `Narudžba #${code}` })).toBeVisible();
     await expect(store.getByTestId("order-item").getByText(productName)).toBeVisible();
-    await expect(store.getByRole("button", { name: "Odluči" })).toBeVisible();
+    await expect(store.getByRole("button", { name: "Prihvati", exact: true })).toBeVisible();
     await storeContext.close();
   });
 });

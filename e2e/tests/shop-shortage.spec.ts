@@ -44,7 +44,7 @@ test("the store sold part of an order at its till: it can accept only what is le
   });
 
   await test.step("Prihvatiti svih 6 kg ne može: poruka, pa prihvata 2 kg", async () => {
-    await store.getByRole("button", { name: "Odluči" }).click();
+    await store.getByRole("button", { name: "Prihvati", exact: true }).click();
     const dialog = store.getByRole("dialog", { name: `Odluka o narudžbi ${code}` });
     const line = dialog.getByTestId("decision-line").filter({ hasText: apples });
     await expect(line.getByTestId("shortage-note")).toHaveText(
@@ -95,7 +95,7 @@ test("without partial fulfilment, an order the till sold part of must be rejecte
   await (await sellInShop(store, product.id, "8")).getByRole("button", { name: "Zatvori" }).click();
 
   await open(store, `/orders/${order.id}`);
-  await store.getByRole("button", { name: "Odluči" }).click();
+  await store.getByRole("button", { name: "Prihvati", exact: true }).click();
   const dialog = store.getByRole("dialog", { name: `Odluka o narudžbi #${order.code}` });
   await expect(
     dialog.getByText("Restoran prihvata samo cijelu narudžbu, a dio je prodan u vašoj radnji: narudžbu morate odbiti."),
