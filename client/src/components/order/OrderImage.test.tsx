@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import OrderImage from "./OrderImage.js";
 import OrderCard from "./OrderCard.js";
 import OrderDetailsView from "./OrderDetailsView.js";
-import PickupCard from "../pickup/PickupCard.js";
+import HandoverRow from "../handover/HandoverRow.js";
 import { assetUrl } from "../../api/axios.js";
 import { productImageSrc } from "../../utils/productImages.js";
 import { makeOrder, makeOrderDetails, makeOrderItem } from "../../test/utils.js";
@@ -61,10 +61,10 @@ describe("order views", () => {
     expect(screen.getByTestId("order-generic-image")).toBeInTheDocument();
   });
 
-  it("the pickup card shows the logo", () => {
+  it("the handover row shows the logo", () => {
     render(
       <MemoryRouter>
-        <PickupCard order={makeOrder({ status: "Confirmed", party_logo_url: "/uploads/logos/9-1-cd.png" })} />
+        <HandoverRow order={makeOrder({ status: "Confirmed", party_logo_url: "/uploads/logos/9-1-cd.png" })} now={Date.now()} highlighted={false} onHandover={() => {}} />
       </MemoryRouter>,
     );
     expect(screen.getByTestId("order-logo")).toHaveAttribute("src", assetUrl("/uploads/logos/9-1-cd.png"));

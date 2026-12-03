@@ -133,13 +133,17 @@ test.describe("store", () => {
     await open(page, "/dashboard");
     await expectTapTargets(page.getByRole("contentinfo"), "footer");
 
-    // The three Pickups tabs share one row.
+    // The two Predaja tabs share one row; the filter chips are 44 px and the code box is full width.
     await open(page, "/pickups");
     const tabs = page.getByRole("tablist").getByRole("tab");
-    await expect(tabs).toHaveCount(3);
+    await expect(tabs).toHaveCount(2);
     const tops = await tabs.evaluateAll((all) => all.map((tab) => Math.round(tab.getBoundingClientRect().top)));
-    expect(new Set(tops).size, "Pickups tabs on one row").toBe(1);
+    expect(new Set(tops).size, "Predaja tabs on one row").toBe(1);
     await expectTapTargets(page.getByRole("tablist"), "/pickups tabs");
+    await expectTapTargets(page.getByRole("group", { name: "Ko dolazi" }).getByRole("button"), "/pickups filter chips");
+    const code = await page.getByRole("textbox", { name: "Kod narudžbe" }).boundingBox();
+    const viewport = page.viewportSize()!;
+    expect(code!.width, "code input full width").toBeGreaterThan(viewport.width - 80);
 
     // The report presets are in the request dialog, with its other buttons.
     await open(page, "/reports");

@@ -640,41 +640,94 @@
     "copyright": "© {{year}} Još vrijedi. All rights reserved."
   },
   "pickups": {
-    "title": "Pickups",
-    "storeSubtitle": "Hand food over to restaurants and keep track of today's and upcoming pickups.",
     "tabs": {
-      "today": "Today",
-      "upcoming": "Upcoming",
       "completed": "Picked up"
     },
-    "searchPlaceholder": "Search by product",
     "sections": {
-      "today": "Today",
       "tomorrow": "Tomorrow"
     },
-    "todayCount_one": "{{count}} pickup today",
-    "todayCount_other": "{{count}} pickups today",
-    "pickedUpAt": "Picked up {{date}}",
-    "total": "Total",
     "completeButton": "Mark as picked up",
-    "details": "Details",
     "completeConfirmation": "Confirm pickup?",
     "completeConfirmationText": "{{business}} picked up order {{code}} ({{items}}, {{total}}). The order will be marked as picked up.",
     "keepButton": "Go back",
-    "confirmCompleteButton": "Confirm pickup",
-    "empty": {
-      "todayTitle": "No pickups today",
-      "todayStoreSubtitle": "Accepted orders with a pickup today will appear here.",
-      "upcomingTitle": "No upcoming pickups",
-      "upcomingSubtitle": "Accepted orders with a later pickup date will appear here.",
-      "completedTitle": "Nothing picked up yet",
-      "completedSubtitle": "When an order is picked up, you will see the history here.",
-      "noResultsTitle": "No results",
-      "noResultsSubtitle": "No pickup matches your search."
+    "confirmCompleteButton": "Confirm pickup"
+  },
+  "handover": {
+    "title": "Handover",
+    "subtitle": "Hand ready orders over to restaurants and couriers.",
+    "tabs": {
+      "today": "Today",
+      "history": "Handed over"
     },
-    "courierCollects": "Courier collects",
-    "courierPickedUpAt": "Courier picked up {{date}}",
-    "packingLink": "Preparation"
+    "code": {
+      "label": "Order code",
+      "placeholder": "e.g. K7PM",
+      "hint": "Ask the restaurant or the courier for the order code and type it in. Hand the goods over only when the code matches.",
+      "scan": "Scan QR · coming soon",
+      "soon": "Coming soon",
+      "noMatch": "No order ready today has this code."
+    },
+    "readyTitle": "Ready for handover",
+    "filters": {
+      "label": "Who is coming",
+      "all": "All",
+      "pickup": "Restaurants",
+      "delivery": "Couriers"
+    },
+    "restaurantComes": "Restaurant arrives",
+    "courierComes": "Courier arrives",
+    "now": "now",
+    "inMinutes": "in {{minutes}} min",
+    "inHours": "in {{hours}} h",
+    "inHoursMinutes": "in {{hours}} h {{minutes}} min",
+    "agoMinutes": "{{minutes}} min ago",
+    "agoHours": "{{hours}} h ago",
+    "agoHoursMinutes": "{{hours}} h {{minutes}} min ago",
+    "method": {
+      "pickup": "Pickup",
+      "delivery": "Delivery"
+    },
+    "readyAt": "Ready {{time}}",
+    "moreItems": "{{first}} + {{count}} more",
+    "courierAssigned": "Courier assigned",
+    "courierAssignedAt": "Courier assigned · arrives at {{time}}",
+    "waitingForCourier": "Delivery booked, waiting for a courier",
+    "courierTakes": "The courier collects the goods. The order moves to Handed over once they pick it up.",
+    "handOver": "Hand over",
+    "handOverLabel": "Hand over order {{code}}",
+    "rowLabel": "Order {{code}}",
+    "footnote": "Pickups not handed over by the end of the day are cancelled automatically at midnight.",
+    "empty": "No orders ready",
+    "emptyText": "Orders you mark ready in Preparation appear here.",
+    "emptyFilter": "No ready orders for this filter",
+    "emptyFilterText": "Choose “All” to see every ready order.",
+    "confirm": {
+      "title": "Hand over order {{code}}?",
+      "text": "<b>{{restaurant}}</b> collects {{items}} worth <b>{{total}}</b>. Check that the code on the bag matches.",
+      "final": "A handover cannot be undone. The restaurant is notified.",
+      "cancel": "Cancel"
+    },
+    "history": {
+      "searchLabel": "Search",
+      "searchPlaceholder": "Code, restaurant or product",
+      "dateLabel": "Handover date",
+      "table": "Handed-over orders",
+      "code": "Code",
+      "restaurant": "Restaurant",
+      "products": "Products",
+      "status": "Status",
+      "handedOver": "Handed over",
+      "total": "Total",
+      "statuses": {
+        "pickedUp": "Picked up",
+        "courierPickedUp": "With the courier",
+        "delivered": "Delivered"
+      },
+      "empty": "Nothing handed over yet",
+      "emptyText": "Handed-over orders and the ones a courier collects appear here.",
+      "noResults": "No handed-over orders",
+      "noResultsText": "Change the search or the date."
+    }
   },
   "packing": {
     "title": "Preparation",
