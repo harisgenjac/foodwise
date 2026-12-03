@@ -24,8 +24,7 @@ test("a rejected order puts the quantity back on offer, with no credits for the 
 
   await test.step("Prodavnica odbija narudžbu s razlogom", async () => {
     const card = await storeOrderCard(store, productName);
-    await card.getByRole("button", { name: "Odluči" }).click();
-    await store.getByRole("dialog").getByRole("button", { name: "Odbij narudžbu" }).click();
+    await card.getByRole("button", { name: "Odbij", exact: true }).click();
     const dialog = store.getByRole("dialog", { name: `Odbij narudžbu #${code}` });
     await dialog.getByLabel("Razlog").selectOption({ label: "Kvalitet" });
     await dialog.getByRole("button", { name: "Odbij narudžbu" }).click();

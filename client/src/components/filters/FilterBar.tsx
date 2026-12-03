@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Filter, Search, Trash2, X } from "lucide-react";
 
@@ -23,6 +24,9 @@ interface FilterBarProps {
   // Removes the search and every filter; disabled while nothing is set.
   onClear: () => void;
   canClear: boolean;
+  // More fields after the search, e.g. the order code on the store's Orders page; the search then
+  // takes the free width.
+  fields?: ReactNode;
 }
 
 // The app-wide list filter (design/stores/stores-list.html): a white card with the search field,
@@ -39,13 +43,14 @@ function FilterBar({
   drawerId,
   onClear,
   canClear,
+  fields,
 }: FilterBarProps) {
   const { t } = useTranslation();
 
   return (
     <div className="rounded-[20px] border border-[#EEEDEB] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_16px_rgba(28,25,23,0.04)]">
       <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-        <label className="relative block min-w-0 flex-[1_1_100%] sm:flex-[0_1_440px]">
+        <label className={`relative block min-w-0 flex-[1_1_100%] ${fields ? "sm:flex-[1_1_280px]" : "sm:flex-[0_1_440px]"}`}>
           <span className="sr-only">{searchPlaceholder}</span>
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" aria-hidden="true" />
           <input
@@ -56,6 +61,7 @@ function FilterBar({
             className="h-12 w-full rounded-xl border border-neutral-200 bg-white pr-3.5 pl-11 text-base text-neutral-900 outline-none placeholder:text-neutral-500 focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100 sm:text-[15px]"
           />
         </label>
+        {fields}
         <div className="flex flex-1 justify-end gap-2.5 sm:ml-auto sm:flex-none">
           <button
             type="button"

@@ -44,6 +44,8 @@ test("a restaurant withdraws a pending order and the store finds it by its code"
     // The code search takes it with or without "#", in any case.
     for (const typed of [`#${code}`, code.toLowerCase()]) {
       await open(store, "/orders");
+      // The page opens on Pending orders; the cancelled one needs every status.
+      await store.getByRole("button", { name: "Očisti", exact: true }).click();
       await store.getByLabel("Kod narudžbe").fill(typed);
       const card = store.getByTestId("order-card");
       await expect(card).toHaveCount(1);

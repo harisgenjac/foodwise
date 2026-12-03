@@ -29,7 +29,7 @@ test("a store publishes a product, a restaurant orders it and the store hands it
   await expect(card.getByText(`Narudžba #${code}`)).toBeVisible();
   await expect(card.getByText("Na čekanju")).toBeVisible();
   await expect(card.getByText(ACCOUNTS.restaurant.businessName)).toBeVisible();
-  await card.getByRole("button", { name: "Odluči" }).click();
+  await card.getByRole("button", { name: "Prihvati", exact: true }).click();
   const decision = store.getByRole("dialog", { name: `Odluka o narudžbi #${code}` });
   await decision.getByRole("button", { name: "Potvrdi odluku" }).click();
   await expect(decision.getByText("Prihvatate cijelu narudžbu (1 stavka) · 8.00 KM")).toBeVisible();
