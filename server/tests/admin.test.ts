@@ -18,6 +18,7 @@ import {
   rejectItem,
   itemOrderAction,
   laterToday,
+  handOverItem,
 } from "./helpers.js";
 
 const ADMIN = "admin-admin@test.com";
@@ -738,7 +739,7 @@ describe("Admin", () => {
       const product = await createProduct(store, { quantity: 10 });
       const completed = await orderOne(restaurant, product.id, 1);
       await acceptItem(store, completed);
-      await itemOrderAction(store, completed, "complete");
+      await handOverItem(store, completed);
       const rejected = await orderOne(restaurant, product.id, 1);
       await rejectItem(store, rejected);
       const cancelled = await orderOne(restaurant, product.id, 1);
@@ -780,7 +781,7 @@ describe("Admin", () => {
       await acceptItem(store, confirmed);
       const completed = await orderOne(restaurant, product.id, 2);
       await acceptItem(store, completed);
-      await itemOrderAction(store, completed, "complete");
+      await handOverItem(store, completed);
       await orderOne(restaurant, product.id, 5); // Pending: not saved yet
 
       const after = await savedNow();

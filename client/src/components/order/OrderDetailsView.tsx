@@ -40,6 +40,7 @@ import type { OrderDetails, OrderParty } from "../../types/index.js";
 import SendChangesList from "./SendChangesList.js";
 import OrderImage from "./OrderImage.js";
 import { hoursText } from "../../utils/schedule.js";
+import { isPreparedMarker, preparedMarkerText } from "../../utils/storeOrderPage.js";
 import AnswerDeadline from "./AnswerDeadline.js";
 
 
@@ -81,6 +82,7 @@ function OrderDetailsView({ order, viewer, actions }: OrderDetailsViewProps) {
   const deliveryClosed = delivery?.status === "FAILED" || delivery?.status === "CANCELLED";
 
   const historyText = (entry: OrderDetails["history"][number]) => {
+    if (isPreparedMarker(entry.to_status)) return preparedMarkerText(entry.to_status, t);
     const status = orderStatusLabel(t, entry.to_status, order.fulfilment_method);
     const who = t(`orders.history.sources.${entry.source}`);
     if (entry.item_id === null) {

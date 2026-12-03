@@ -106,9 +106,48 @@ describe("OrderDetailsPage (store)", () => {
     expect(within(tileOf(t("storeOrderPage.tiles.pickupTime"))).getByText(tileDateTime(PARTIAL.pickup_at))).toBeInTheDocument();
     expect(within(tileOf(t("storeOrderPage.tiles.orderedAt"))).getByText(tileDateTime(PARTIAL.created_at))).toBeInTheDocument();
     expect(within(tileOf(t("storeOrderPage.tiles.acceptsPartial"))).getByText(t("storeOrderPage.tiles.yes"))).toBeInTheDocument();
-    // A pickup order has no delivery note or progress.
-    expect(screen.queryByTestId("delivery-note")).not.toBeInTheDocument();
+    // Not marked ready in Priprema: Ne (pickup time), and the note says so. A later day's order (not
+    // in today's Priprema) has no button to Priprema.
+    expect(
+      within(tileOf(t("storeOrderPage.tiles.readyForPickup"))).getByText(
+        t("storeOrderPage.tiles.notReady", { time: formatClock(PARTIAL.pickup_at) }),
+      ),
+    ).toBeInTheDocument();
+    const note = screen.getByTestId("delivery-note");
+    expect(note).toHaveTextContent(t("storeOrderPage.note.pickupComing", { time: formatClock(PARTIAL.pickup_at) }));
+    expect(note).toHaveTextContent(t("storeOrderPage.note.notReady"));
+    expect(within(note).queryByRole("link")).not.toBeInTheDocument();
+    // A pickup order has no delivery progress.
     expect(screen.queryByTestId("delivery-progress")).not.toBeInTheDocument();
+  });
+
+  it("opens today's unprepared order in Priprema, and shows Da once it is ready", async () => {
+    const { unmount } = renderPage(STORE, { ...PARTIAL, in_preparation: true });
+    const note = await screen.findByTestId("delivery-note");
+    expect(within(note).getByRole("link", { name: t("packing.openInPreparation") })).toHaveAttribute("href", "/packing?order=K7PM");
+    unmount();
+
+    renderPage(STORE, { ...PARTIAL, in_preparation: true, prepared_at: "2030-01-01T09:30:00.000Z" });
+    await screen.findByRole("heading", { level: 1 });
+    expect(within(tileOf(t("storeOrderPage.tiles.readyForPickup"))).getByText(t("storeOrderPage.tiles.ready"))).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-note")).not.toBeInTheDocument();
+  });
+
+  it("shows the store's Priprema steps in Historija", async () => {
+    renderPage(STORE, {
+      ...PARTIAL,
+      prepared_at: "2030-01-01T09:30:00.000Z",
+      history: [
+        ...PARTIAL.history,
+        { id: 3, item_id: null, from_status: "Confirmed", to_status: "Prepared", source: "STORE", reason: null, created_at: "2030-01-01T09:20:00.000Z", product_name: null },
+        { id: 4, item_id: null, from_status: "Confirmed", to_status: "Unprepared", source: "STORE", reason: null, created_at: "2030-01-01T09:25:00.000Z", product_name: null },
+        { id: 5, item_id: null, from_status: "Confirmed", to_status: "Prepared", source: "STORE", reason: null, created_at: "2030-01-01T09:30:00.000Z", product_name: null },
+      ],
+    });
+    await screen.findByRole("heading", { level: 1 });
+    await openSection(t("orders.history.title"));
+    expect(screen.getAllByText(t("storeOrderPage.history.prepared"))).toHaveLength(2);
+    expect(screen.getByText(t("storeOrderPage.history.unprepared"))).toBeInTheDocument();
   });
 
   it("lists the changes made at sending", async () => {
@@ -141,9 +180,9 @@ describe("OrderDetailsPage (store)", () => {
     expect(screen.queryByTestId("history-waiting")).not.toBeInTheDocument();
   });
 
-  it("lets the store hand over an accepted order", async () => {
+  it("lets the store hand over an accepted order once it is marked ready", async () => {
     apiMock.post.mockResolvedValue({ data: { message: "Order marked as picked up." } });
-    renderPage(STORE);
+    renderPage(STORE, { ...PARTIAL, prepared_at: "2030-01-01T09:30:00.000Z" });
 
     await screen.findByRole("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: t("pickups.completeButton") }));
@@ -151,9 +190,14 @@ describe("OrderDetailsPage (store)", () => {
     expect(apiMock.post).toHaveBeenCalledWith("/orders/8/complete");
   });
 
-  it("offers only the hand-over for an accepted pickup (a missed one is cancelled at midnight)", async () => {
-    renderPage(STORE, PARTIAL);
-    expect(await screen.findByRole("button", { name: t("pickups.completeButton") })).toBeInTheDocument();
+  it("offers only the hand-over for an accepted pickup, disabled until it is marked ready in Priprema", async () => {
+    renderPage(STORE, { ...PARTIAL, in_preparation: true });
+    const button = await screen.findByRole("button", { name: t("pickups.completeButton") });
+    expect(button).toBeDisabled();
+    const hint = screen.getByTestId("prepare-first");
+    expect(button).toHaveAttribute("aria-describedby", hint.id);
+    expect(hint).toHaveTextContent(t("packing.prepareFirst"));
+    expect(within(hint).getByRole("link", { name: t("packing.openInPreparation") })).toHaveAttribute("href", "/packing?order=K7PM");
     expect(screen.queryByRole("button", { name: t("orders.cancelButton") })).not.toBeInTheDocument();
   });
 
@@ -354,6 +398,7 @@ describe("OrderDetailsPage delivery (store)", () => {
     ).toBeInTheDocument();
     expect(within(tileOf(t("orders.delivery.mode"))).getByText(t("orders.delivery.standard"))).toBeInTheDocument();
     expect(screen.queryByTestId("courier-row")).not.toBeInTheDocument();
+    expect(screen.getByTestId("delivery-note")).toHaveTextContent(t("storeOrderPage.note.notReady"));
     // A delivery order is completed by the courier.
     expect(screen.queryByRole("button", { name: t("pickups.completeButton") })).not.toBeInTheDocument();
   });
@@ -376,6 +421,20 @@ describe("OrderDetailsPage delivery (store)", () => {
 
     await openSection(t("orders.history.title"));
     expect(screen.getByText(t("storeOrderPage.history.courierAssigned", { name: "Selma Mehmedović" }))).toBeInTheDocument();
+  });
+
+  it("says the delivery is not ready yet, links to Priprema, and shows Da once it is marked ready", async () => {
+    const { unmount } = renderPage(STORE, delivered(assigned, { in_preparation: true }));
+    const note = await screen.findByTestId("delivery-note");
+    expect(note).toHaveTextContent(t("storeOrderPage.note.notReady"));
+    expect(within(note).getByRole("link", { name: t("packing.openInPreparation") })).toHaveAttribute("href", "/packing?order=K7PM");
+    unmount();
+
+    renderPage(STORE, delivered(assigned, { in_preparation: true, prepared_at: "2026-11-16T11:40:00.000Z" }));
+    const ready = await screen.findByTestId("delivery-note");
+    expect(ready).not.toHaveTextContent(t("storeOrderPage.note.notReady"));
+    expect(within(ready).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(tileOf(t("storeOrderPage.tiles.readyForCourier"))).getByText(t("storeOrderPage.tiles.ready"))).toBeInTheDocument();
   });
 
   it("says the courier has the goods, then that the order was delivered", async () => {

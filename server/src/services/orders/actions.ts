@@ -5,10 +5,10 @@ import { createNotification } from "../../utils/notifications.js";
 import { cancelOpenDelivery, failedBeforePickup, findOrderDelivery } from "../orderDelivery.js";
 import { releaseSoldProduct } from "../stock.js";
 import { formatOrderCode, type OrderRow } from "./codes.js";
-import { lockOrder, lockOrderItems, moveItems, syncOrderStatus } from "./status.js";
+import { lockOrder, lockOrderItems, moveItems, READY_TIME, recordPreparedMarker, syncOrderStatus } from "./status.js";
 
 // Actions on a whole order (docs/product.md): the restaurant withdraws a Pending
-// order, the store marks a Confirmed one picked up, the system cancels a missed pickup, an admin
+// order, the store marks a Confirmed one ready (Priprema) and then picked up, the system cancels a missed pickup, an admin
 // cancels either. There are no single-item cancels and no partial pickups. Each runs inside the caller's
 // transaction and locks the order first.
 
@@ -51,6 +51,8 @@ export const completeOrder = async (client: PoolClient, storeId: number, orderId
   if (order.fulfilment_method === "DELIVERY") {
     throw new HttpError(400, "A delivery order is completed when the courier delivers it.");
   }
+  // Priprema comes first, so a later day's pickup is handed over on its day.
+  if (!order.prepared_at) throw new HttpError(400, "Mark the order as ready first.");
   await moveItems(client, order.id, ["Confirmed"], "Completed", { pickedUp: true });
   await client.query("UPDATE orders SET picked_up_at = NOW() WHERE orders.id = $1", [order.id]);
   const updated = await syncOrderStatus(client, order.id, { source: "STORE", actorId: storeId });
@@ -61,6 +63,49 @@ export const completeOrder = async (client: PoolClient, storeId: number, orderId
     orderId: order.id,
   });
   return updated;
+};
+
+// Priprema (the store's preparation of today's accepted orders): the store marks an order ready
+// (prepared_at, prepared_by) or moves it back while it is still at the store (Confirmed: not with the
+// courier, not picked up). Not before the day of its ready time (the delivery's ready time, or the
+// pickup time): Priprema shows today's orders, and a later day's pickup is handed over on its day
+// (an earlier day's order the midnight job has not reached yet can still be marked). Both are idempotent: marking a ready order ready keeps its first time and writes no
+// history row. No one is notified; the history gets a marker row (seen by the store and the admin).
+const lockForPreparation = async (client: PoolClient, storeId: number, orderId: number, refusal: string) => {
+  const order = await lockOrder(client, orderId);
+  if (!order || order.store_id !== storeId) throw new HttpError(404, NOT_FOUND);
+  if (order.status !== "Confirmed") throw new HttpError(400, refusal);
+  return order;
+};
+
+export const prepareOrder = async (client: PoolClient, storeId: number, orderId: number) => {
+  const order = await lockForPreparation(client, storeId, orderId, "Only accepted orders can be marked as ready.");
+  if (order.prepared_at) return order;
+  const updated = await client.query<OrderRow>(
+    `UPDATE orders SET prepared_at = NOW(), prepared_by = $2
+     WHERE orders.id = $1 AND ${READY_TIME}::date <= CURRENT_DATE
+     RETURNING *`,
+    [order.id, storeId],
+  );
+  if (!updated.rows[0]) throw new HttpError(400, "An order for a later day cannot be marked as ready yet.");
+  await recordPreparedMarker(client, order.id, order.status, "Prepared", { source: "STORE", actorId: storeId });
+  return updated.rows[0];
+};
+
+export const unprepareOrder = async (client: PoolClient, storeId: number, orderId: number) => {
+  const order = await lockForPreparation(
+    client,
+    storeId,
+    orderId,
+    "Only accepted orders can be moved back to preparation.",
+  );
+  if (!order.prepared_at) return order;
+  const updated = await client.query<OrderRow>(
+    "UPDATE orders SET prepared_at = NULL, prepared_by = NULL WHERE orders.id = $1 RETURNING *",
+    [order.id],
+  );
+  await recordPreparedMarker(client, order.id, order.status, "Unprepared", { source: "STORE", actorId: storeId });
+  return updated.rows[0]!;
 };
 
 // The history reason of an automatic cancellation of a missed pickup (English, like every server

@@ -46,21 +46,27 @@ describe("GET /api/stats/store-home", () => {
     await cleanupUsers([STORE, OTHER_STORE, RESTAURANT]);
   });
 
-  it("counts every order in at most one Danas card, by its ready time", async () => {
+  it("counts every order in at most one Danas card, by whether it is marked ready in Priprema", async () => {
     const product = await createProduct(store, { unit: "kg", quantity: 100 });
     const order = (status: string, pickupAt: string) =>
       insertOrderItem({ productId: product.id, restaurantId, quantity: 1, status, pickupAt });
+    const markReady = (orderId: number) =>
+      pool.query("UPDATE orders SET prepared_at = NOW() WHERE id = $1", [orderId]);
 
     await order("Pending", TOMORROW);
     await order("Pending", TODAY_AHEAD);
     await order("Confirmed", TODAY_AHEAD); // to prepare
-    await order("Confirmed", TODAY_PASSED); // to hand over, in person
-    await order("Confirmed", YESTERDAY); // a missed pickup: to hand over, in person
+    await order("Confirmed", TODAY_PASSED); // to prepare, although its time passed
+    const ready = await order("Confirmed", TODAY_AHEAD);
+    await markReady(ready.orderId); // to hand over, in person
     const courier = await order("Confirmed", TOMORROW);
-    await makeDelivery(courier.orderId, TODAY_PASSED); // ready for the courier
+    await makeDelivery(courier.orderId, TODAY_PASSED);
+    await markReady(courier.orderId); // ready for the courier
     const later = await order("Confirmed", TOMORROW);
     await makeDelivery(later.orderId, TODAY_AHEAD); // a delivery still to prepare
-    // Not in any card: tomorrow's pickup, a delivery the courier has, finished ones.
+    // Not in any card: an earlier day's pickup the midnight job has not reached, tomorrow's pickup,
+    // a delivery the courier has, finished ones.
+    await order("Confirmed", YESTERDAY);
     await order("Confirmed", TOMORROW);
     const onTheWay = await order("Confirmed", TOMORROW);
     await makeDelivery(onTheWay.orderId, TODAY_PASSED);
@@ -68,8 +74,8 @@ describe("GET /api/stats/store-home", () => {
     for (const status of ["Completed", "Rejected", "Cancelled"]) await order(status, TODAY_PASSED);
 
     const { today } = await home();
-    expect(today).toMatchObject({ pending: 2, to_prepare: 2, hand_over_pickup: 2, hand_over_courier: 1 });
-    expect(new Date(today.first_ready_at).getHours()).toBe(23);
+    expect(today).toMatchObject({ pending: 2, to_prepare: 3, hand_over_pickup: 1, hand_over_courier: 1 });
+    expect(new Date(today.first_ready_at).getHours()).toBe(0);
     expect(today.first_deadline).not.toBeNull();
   });
 

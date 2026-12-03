@@ -12,6 +12,7 @@ import {
   itemOrderAction,
   orderOf,
   laterToday,
+  handOverItem,
 } from "./helpers.js";
 
 const STORE_A = "pickups-store-a@test.com";
@@ -165,6 +166,7 @@ describe("Pickups", () => {
       const product = await createProduct(store);
       const id = await insertItem(product.id, RESTAURANT_A, { days: -1 });
 
+      expect((await itemOrderAction(store, id, "prepared")).status).toBe(200);
       const response = await itemOrderAction(store, id, "complete");
       expect(response.status).toBe(200);
       expect(response.body.message).toBe("Order marked as picked up.");
@@ -184,7 +186,7 @@ describe("Pickups", () => {
       await acceptItem(store, id);
       expect(await availableQuantity(product.id)).toBe(4);
 
-      await itemOrderAction(store, id, "complete");
+      await handOverItem(store, id);
       expect(await availableQuantity(product.id)).toBe(4);
 
       const tooMuch = await restaurant.post("/api/orders").send({

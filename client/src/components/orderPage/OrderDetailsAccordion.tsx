@@ -6,6 +6,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import SendChangesList from "../order/SendChangesList.js";
 import { formatOrderDateTime, orderStatusLabel } from "../../utils/orders.js";
 import { hoursText } from "../../utils/schedule.js";
+import { isPreparedMarker } from "../../utils/storeOrderPage.js";
 import { CARD_LINK, PAGE_CARD } from "./styles.js";
 import type { OrderDetails, OrderProblem, ProblemStatus } from "../../types/index.js";
 import { translateServerMessage } from "../../i18n/serverMessages.js";
@@ -108,6 +109,8 @@ function OrderDetailsAccordion({ order }: { order: OrderDetails }) {
   ];
 
   const historyText = (entry: OrderDetails["history"][number]) => {
+    // The store's Priprema rows never reach the restaurant (the server leaves them out).
+    if (isPreparedMarker(entry.to_status)) return "";
     const status = orderStatusLabel(t, entry.to_status, order.fulfilment_method);
     const who = t(`orders.history.sources.${entry.source}`);
     if (entry.item_id === null) {

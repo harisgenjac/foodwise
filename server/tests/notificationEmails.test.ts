@@ -27,6 +27,7 @@ import {
   acceptItem,
   rejectItem,
   itemOrderAction,
+  handOverItem,
 } from "./helpers.js";
 
 // Every notification queues its email: each type through createNotification, and every bulk path
@@ -201,7 +202,7 @@ it("the actions of both sides queue their emails with the right links", async ()
   const second = await orderOne(restaurant, product.id, 3);
   expect((await acceptItem(store, first)).status).toBe(200);
   expect((await rejectItem(store, second)).status).toBe(200);
-  expect((await itemOrderAction(store, first, "complete")).status).toBe(200);
+  expect((await handOverItem(store, first)).status).toBe(200);
   const third = await orderOne(restaurant, product.id, 1);
   expect((await itemOrderAction(restaurant, third, "cancel")).status).toBe(200);
 

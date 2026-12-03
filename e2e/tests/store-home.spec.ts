@@ -86,7 +86,7 @@ test("the sidebar lists the store's pages in order, ends with My profile and the
     "Početna",
     "Moji proizvodi",
     /^Narudžbe(\d+)?$/,
-    "Pakovanje",
+    "Priprema",
     "Predaja",
     "Krediti",
     "Izvještaji",

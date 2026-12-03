@@ -3,7 +3,7 @@ import type { DeliveryEvent, DeliveryProvider, DeliveryStatus, WebhookHeaders } 
 import { createNotification, type NotificationType } from "../utils/notifications.js";
 import { inTransaction } from "../utils/transaction.js";
 import { formatOrderCode, type OrderRow } from "./orders/codes.js";
-import { lockOrder, moveItems, syncOrderStatus } from "./orders/status.js";
+import { lockOrder, moveItems, recordPreparedMarker, syncOrderStatus } from "./orders/status.js";
 
 // The provider's status webhooks (delivery phase 2, src/delivery/openapi.yaml "deliveryEvent"):
 // - courier assigned: the courier (the provider's id, name, phone, photo and vehicle), the time
@@ -100,6 +100,9 @@ const markPickedUp = async (client: PoolClient, order: OrderRow, delivery: Deliv
     event.occurred_at,
   ]);
   if (order.status !== "Confirmed" || order.fulfilment_method !== "DELIVERY") return;
+  // The courier is never blocked: a delivery the store had not marked ready in Priprema goes out as
+  // usual, and the history notes it.
+  if (!order.prepared_at) await recordPreparedMarker(client, order.id, order.status, "TakenUnprepared", { source: "PROVIDER" });
   // picked_up_at: when the goods left the store (the reports and the store's pickup history).
   await moveItems(client, order.id, ["Confirmed"], "InDelivery", { pickedUp: true });
   await client.query("UPDATE orders SET picked_up_at = NOW() WHERE orders.id = $1", [order.id]);

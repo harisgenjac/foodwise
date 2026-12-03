@@ -429,5 +429,13 @@
   "Delivery mode is not valid.": "Vrsta dostave nije ispravna.",
   "Delivery time is not valid.": "Termin dostave nije ispravan.",
   "Delivery time must be in the future.": "Termin dostave mora biti u budućnosti.",
-  "Delivery must be today, within the store's pickup hours.": "Dostava mora biti danas, u vrijeme preuzimanja prodavnice."
+  "Delivery must be today, within the store's pickup hours.": "Dostava mora biti danas, u vrijeme preuzimanja prodavnice.",
+  "Order marked as ready.": "Narudžba je označena kao spremna.",
+  "Order moved back to preparation.": "Narudžba je vraćena u pripremu.",
+  "An error occurred while marking the order as ready.": "Došlo je do greške pri označavanju narudžbe kao spremne.",
+  "An error occurred while moving the order back to preparation.": "Došlo je do greške pri vraćanju narudžbe u pripremu.",
+  "Only accepted orders can be marked as ready.": "Kao spremne se mogu označiti samo prihvaćene narudžbe.",
+  "Only accepted orders can be moved back to preparation.": "U pripremu se mogu vratiti samo prihvaćene narudžbe koje još nisu predate.",
+  "An order for a later day cannot be marked as ready yet.": "Narudžba za neki kasniji dan se još ne može označiti kao spremna.",
+  "Mark the order as ready first.": "Prvo označite narudžbu kao spremnu u Pripremi."
 }

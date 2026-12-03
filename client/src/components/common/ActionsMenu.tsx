@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, type KeyboardEvent } from "react";
-import { MoreHorizontal, type LucideIcon } from "lucide-react";
+import { ChevronDown, MoreHorizontal, type LucideIcon } from "lucide-react";
 
 export interface ActionsMenuItem {
   key: string;
@@ -8,6 +8,8 @@ export interface ActionsMenuItem {
   onSelect: () => void;
   // Red, for a destructive action ("Obriši"); it gets a separator above it.
   danger?: boolean;
+  // A second, smaller line under the label ("A4, s kvadratićima").
+  description?: string;
 }
 
 interface ActionsMenuProps {
@@ -18,6 +20,11 @@ interface ActionsMenuProps {
   // Controlled by the page, so only one menu is open at a time.
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // A pill with this text, an icon and a chevron ("Štampaj ▾") instead of the round "⋯" button;
+  // `label` still names it when given.
+  trigger?: { text: string; icon: LucideIcon };
+  // Where the menu opens: above the button (the default, for cards) or below it.
+  placement?: "above" | "below";
 }
 
 // The "⋯" button of a card and its dropdown menu (design/my-products/my-products-actions-menu.html):
@@ -26,7 +33,7 @@ interface ActionsMenuProps {
 // ArrowDown / Home / End move between the items, Escape and Tab close it with focus back on the button,
 // and a click outside closes it. Choosing an item closes the menu, puts focus on the button, then runs
 // the item, so a dialog it opens gives focus back to the button.
-function ActionsMenu({ label, menuLabel, items, open, onOpenChange }: ActionsMenuProps) {
+function ActionsMenu({ label, menuLabel, items, open, onOpenChange, trigger, placement = "above" }: ActionsMenuProps) {
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -107,17 +114,25 @@ function ActionsMenu({ label, menuLabel, items, open, onOpenChange }: ActionsMen
       <button
         ref={triggerRef}
         type="button"
-        aria-label={label}
+        aria-label={trigger ? undefined : label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => onOpenChange(!open)}
         onKeyDown={onTriggerKeyDown}
-        className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border text-neutral-700 focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-brand-300 ${
-          open ? "border-brand-300 bg-brand-50" : "border-neutral-200 bg-white hover:bg-neutral-100"
-        }`}
+        className={`flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-brand-300 ${
+          trigger ? "gap-2 px-4 text-sm font-bold whitespace-nowrap text-neutral-900" : "w-11 text-neutral-700"
+        } ${open ? "border-brand-300 bg-brand-50" : "border-neutral-200 bg-white hover:bg-neutral-100"}`}
       >
-        <MoreHorizontal className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+        {trigger ? (
+          <>
+            <trigger.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+            {trigger.text}
+            <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+          </>
+        ) : (
+          <MoreHorizontal className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+        )}
       </button>
       {open && (
         <div
@@ -126,7 +141,7 @@ function ActionsMenu({ label, menuLabel, items, open, onOpenChange }: ActionsMen
           role="menu"
           aria-label={menuLabel}
           onKeyDown={onMenuKeyDown}
-          className="absolute right-0 bottom-[calc(100%+6px)] z-30 flex min-w-[210px] flex-col gap-0.5 rounded-[14px] border border-[#EEEDEB] bg-white p-1.5 shadow-[0_12px_32px_rgba(28,25,23,0.16)]"
+          className={`absolute z-30 flex min-w-[210px] ${placement === "above" ? "right-0 bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)] left-0 w-60"} flex-col gap-0.5 rounded-[14px] border border-[#EEEDEB] bg-white p-1.5 shadow-[0_12px_32px_rgba(28,25,23,0.16)]`}
         >
           {items.map((item) => (
             <Fragment key={item.key}>
@@ -139,12 +154,21 @@ function ActionsMenu({ label, menuLabel, items, open, onOpenChange }: ActionsMen
                   close();
                   item.onSelect();
                 }}
-                className={`flex h-10 cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-sm font-semibold whitespace-nowrap outline-none focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-brand-300 ${
+                className={`flex cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-sm outline-none ${
+                  item.description ? "min-h-11 py-2.5 font-bold" : "h-10 font-semibold whitespace-nowrap"
+                } focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-brand-300 ${
                   item.danger ? "text-danger-700 hover:bg-danger-50 focus:bg-danger-50" : "text-neutral-900 hover:bg-neutral-100 focus:bg-neutral-100"
                 }`}
               >
                 <item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-                {item.label}
+                {item.description ? (
+                  <span>
+                    <span className="block">{item.label}</span>
+                    <span className="block text-xs font-medium text-neutral-600">{item.description}</span>
+                  </span>
+                ) : (
+                  item.label
+                )}
               </button>
             </Fragment>
           ))}

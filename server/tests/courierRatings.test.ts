@@ -15,6 +15,7 @@ import {
   orderOne,
   registerAndLogin,
   userId,
+  handOverOrder,
 } from "./helpers.js";
 
 // Courier ratings: only the restaurant of a delivered delivery order, once, within 7 days of the
@@ -140,7 +141,7 @@ describe("POST /api/orders/:id/courier-rating", () => {
     const itemId = await orderOne(restaurant, product.id, 1);
     await acceptItem(store, itemId);
     const pickupId = await orderOf(itemId);
-    expect((await store.post(`/api/orders/${pickupId}/complete`)).status).toBe(200);
+    expect((await handOverOrder(store, pickupId)).status).toBe(200);
     expect((await rate(pickupId, { rating: 5 })).status).toBe(400);
   });
 

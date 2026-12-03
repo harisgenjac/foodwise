@@ -12,6 +12,7 @@ import {
   insertOrderItem,
   registerAndLogin,
   userId,
+  handOverOrder,
 } from "./helpers.js";
 
 // Sending orders (docs/product.md), the order lists and details, and the actions
@@ -419,7 +420,13 @@ describe("actions on a whole order", () => {
   it("marks a Confirmed order picked up, also one from an earlier day the job has not reached yet", async () => {
     const product = await createProduct(store, { quantity: 4 });
     const restaurantId = await userId(RESTAURANT);
-    const picked = await insertOrderItem({ productId: product.id, restaurantId, quantity: 2, status: "Confirmed" });
+    const picked = await insertOrderItem({
+      productId: product.id,
+      restaurantId,
+      quantity: 2,
+      status: "Confirmed",
+      pickupAt: "CURRENT_DATE + time '12:00'",
+    });
     const missed = await insertOrderItem({
       productId: product.id,
       restaurantId,
@@ -429,8 +436,8 @@ describe("actions on a whole order", () => {
     });
     await pool.query("UPDATE products SET status = 'Sold' WHERE id = $1", [product.id]);
 
-    expect((await store.post(`/api/orders/${missed.orderId}/complete`)).status).toBe(200);
-    expect((await store.post(`/api/orders/${picked.orderId}/complete`)).body).toMatchObject({
+    expect((await handOverOrder(store, missed.orderId)).status).toBe(200);
+    expect((await handOverOrder(store, picked.orderId)).body).toMatchObject({
       message: "Order marked as picked up.",
       order: { status: "Completed" },
     });

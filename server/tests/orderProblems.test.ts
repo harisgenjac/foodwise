@@ -8,6 +8,7 @@ import {
   orderOne,
   registerAndLogin,
   userId,
+  handOverOrder,
 } from "./helpers.js";
 
 // Problem reports: the order's restaurant reports (reason by method, optional text), from sending
@@ -125,7 +126,7 @@ describe("POST /api/orders/:id/problems", () => {
   it("is possible until 48 hours after the order finished", async () => {
     const { itemId, orderId } = await pickupOrder();
     await acceptItem(store, itemId);
-    expect((await store.post(`/api/orders/${orderId}/complete`)).status).toBe(200);
+    expect((await handOverOrder(store, orderId)).status).toBe(200);
     expect((await report(orderId, { reason: "DAMAGED" })).status).toBe(201);
     await pool.query(
       "UPDATE order_status_history SET created_at = NOW() - INTERVAL '47 hours' WHERE order_id = $1 AND to_status = 'Completed'",

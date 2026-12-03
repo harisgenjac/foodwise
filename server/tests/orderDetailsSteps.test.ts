@@ -18,6 +18,7 @@ import {
   registerAndLogin,
   rejectItem,
   userId,
+  handOverOrder,
 } from "./helpers.js";
 
 // GET /orders/:id for the order page's redesign: the times of every step (from the order, its
@@ -152,7 +153,7 @@ describe("GET /api/orders/:id steps and new fields", () => {
     expect(order.steps).toMatchObject({ ...NO_STEPS, decision: "ACCEPTED", decided_at: expect.any(String) });
     expect(order.auto_reject_at).toBeNull();
 
-    expect((await store.post(`/api/orders/${orderId}/complete`)).status).toBe(200);
+    expect((await handOverOrder(store, orderId)).status).toBe(200);
     order = await details(orderId);
     expect(order.steps).toMatchObject({
       decision: "ACCEPTED",

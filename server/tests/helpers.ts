@@ -189,9 +189,21 @@ export const acceptItem = async (store: Agent, itemId: number) =>
 export const rejectItem = async (store: Agent, itemId: number) =>
   store.post(`/api/orders/${await orderOf(itemId)}/decision`).send({ reject_order: true, reason: "QUALITY" });
 
-// cancel (restaurant) or complete (store) on the order of an item.
-export const itemOrderAction = async (agent: Agent, itemId: number, action: "cancel" | "complete") =>
+// cancel (restaurant), prepared or complete (store) on the order of an item.
+export const itemOrderAction = async (agent: Agent, itemId: number, action: "cancel" | "prepared" | "complete") =>
   agent.post(`/api/orders/${await orderOf(itemId)}/${action}`);
+
+// The store's handover of a pickup: it marks the order ready in Priprema, then picked up. Returns the
+// complete response.
+export const handOverOrder = async (store: Agent, orderId: number) => {
+  const prepared = await store.post(`/api/orders/${orderId}/prepared`);
+  if (prepared.status !== 200) {
+    throw new Error(`Marking the order ready failed with ${prepared.status}: ${JSON.stringify(prepared.body)}`);
+  }
+  return store.post(`/api/orders/${orderId}/complete`);
+};
+
+export const handOverItem = async (store: Agent, itemId: number) => handOverOrder(store, await orderOf(itemId));
 
 export interface OrderItemInput {
   productId: number;

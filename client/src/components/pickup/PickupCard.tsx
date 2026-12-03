@@ -10,6 +10,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import OrderImage from "../order/OrderImage.js";
+import PrepareFirstHint from "../preparation/PrepareFirstHint.js";
 import { formatMoney, formatOrderCode, itemsSummary, TIME_OF_DAY } from "../../utils/orders.js";
 import type { Order } from "../../types/index.js";
 
@@ -112,17 +113,23 @@ function PickupCard({ order, onComplete }: PickupCardProps) {
             {t("pickups.courierCollects")}
           </span>
         ) : (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onComplete?.(order);
-            }}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 px-3 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
-          >
-            <PackageCheck className="h-4 w-4" />
-            {t("pickups.completeButton")}
-          </button>
+          <>
+            {/* Priprema first: a pickup is handed over once the store marked it ready. */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onComplete?.(order);
+              }}
+              disabled={!order.prepared_at}
+              aria-describedby={order.prepared_at ? undefined : `prepare-first-${order.id}`}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 px-3 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-600 disabled:shadow-none disabled:hover:bg-neutral-200"
+            >
+              <PackageCheck className="h-4 w-4" />
+              {t("pickups.completeButton")}
+            </button>
+            {!order.prepared_at && <PrepareFirstHint order={order} id={`prepare-first-${order.id}`} className="w-full" />}
+          </>
         )}
         <Link
           to={`/orders/${order.id}`}

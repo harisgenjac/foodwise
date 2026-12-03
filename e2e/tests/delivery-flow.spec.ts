@@ -23,7 +23,7 @@ import { open, searchMarketplace, toast } from "../support/ui.js";
 // The order is sent and accepted through the API (cart-delivery.spec.ts clicks those). A fresh
 // restaurant sends it: the seeded one is shared and may be at its limit of pending orders. The
 // seeded store gets a pin for the test; the pin is removed and an order left open is cancelled by
-// the admin in afterEach, so the store's packing list and Pickups stay clean. Runs on desktop
+// the admin in afterEach, so the store's Priprema and Pickups stay clean. Runs on desktop
 // Chrome and on the iPhone project.
 
 const VISOKO = { latitude: 43.9889, longitude: 18.1781 };
@@ -98,12 +98,14 @@ const closePages = async (...pages: Page[]) => {
 };
 
 test("the courier is assigned, picks the order up and delivers it, live on both screens", async ({ browser }) => {
-  const { productName, orderId: id, restaurant, store } = await acceptedDelivery(browser, "E2E Dostava Hljeb");
-  const packingCard = store.getByTestId("packing-order").filter({ hasText: productName });
+  const { orderId: id, code, restaurant, store } = await acceptedDelivery(browser, "E2E Dostava Hljeb");
+  const queueRow = store.getByTestId("preparation-row").filter({ hasText: code });
+  const orderCard = store.getByTestId("preparation-order");
 
-  await test.step("Spisak za pakovanje: narudžba čeka kurira", async () => {
-    await open(store, "/packing");
-    await expect(packingCard.getByText("za kurira")).toBeVisible();
+  await test.step("Priprema: narudžba čeka kurira", async () => {
+    await open(store, `/packing?order=${code.slice(1)}`);
+    await expect(queueRow.getByText("za kurira")).toBeVisible();
+    await expect(orderCard.getByRole("link", { name: `Narudžba ${code}` })).toBeVisible();
   });
 
   await test.step("Kurir dodijeljen: oba ekrana ga vide bez osvježavanja", async () => {
@@ -117,14 +119,15 @@ test("the courier is assigned, picks the order up and delivers it, live on both 
     const contact = restaurant.getByTestId("contact-courier");
     await expect(contact).toContainText(courier.name);
     await expect(contact.getByRole("link", { name: `Pozovi kurira ${courier.name}` })).toHaveAttribute("href", `tel:${courier.phone}`);
-    await expect(packingCard.getByText(courier.name)).toBeVisible();
+    await expect(orderCard.getByText(`Kurir: ${courier.name}`)).toBeVisible();
   });
 
-  await test.step("Kurir preuzeo: narudžba je u dostavi i nestaje sa spiska za pakovanje", async () => {
+  await test.step("Kurir preuzeo: narudžba je u dostavi i nestaje iz Pripreme", async () => {
     await withSeeded("store", (api) => simulateCourier(api, id, "picked_up").then(() => undefined));
     await expect(restaurant.getByTestId("hero-title")).toHaveText("Kurir je na putu");
     await expect(restaurant.getByTestId("order-status")).toHaveText("Kurir preuzeo");
-    await expect(packingCard).toHaveCount(0);
+    // The courier is never blocked: the store had not marked it ready.
+    await expect(queueRow).toHaveCount(0);
   });
 
   await test.step("Dostavljeno: narudžba je završena za obje strane", async () => {

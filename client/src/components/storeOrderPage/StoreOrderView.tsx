@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
+  ArrowRight,
   Bike,
   CalendarDays,
   Car,
+  ClipboardList,
   Clock,
   GitFork,
   History,
@@ -81,7 +83,19 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
   const delivered = order.status === "Completed";
   const pickedUp = delivered || order.status === "InDelivery" || Boolean(pickedUpAt);
 
+  // Priprema: an accepted order the store has not marked ready yet (still at the store).
+  const notPrepared = order.status === "Confirmed" && !isReadyForCourier(order) && !pickedUp;
+  const notReady = notPrepared ? <> {t("storeOrderPage.note.notReady")}</> : null;
+
   const note = (() => {
+    if (!isDelivery) {
+      return notPrepared ? (
+        <>
+          <b>{t("storeOrderPage.note.pickupComing", { time: formatClock(order.pickup_at) })}</b>
+          {notReady}
+        </>
+      ) : null;
+    }
     if (!deliveryLive) return null;
     if (delivered) return <b>{t("storeOrderPage.note.delivered", { time: deliveredAt ? formatClock(deliveredAt) : "–" })}</b>;
     if (pickedUp) {
@@ -94,9 +108,19 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
     }
     if (delivery?.courier_name) {
       const arrival = delivery.estimated_pickup_at ?? order.pickup_at;
-      return <b>{t("storeOrderPage.note.courierComing", { time: formatClock(arrival) })}</b>;
+      return (
+        <>
+          <b>{t("storeOrderPage.note.courierComing", { time: formatClock(arrival) })}</b>
+          {notReady}
+        </>
+      );
     }
-    return <b>{t("orders.delivery.status.CREATED")}</b>;
+    return (
+      <>
+        <b>{t("orders.delivery.status.CREATED")}</b>
+        {notReady}
+      </>
+    );
   })();
 
   const steps: ProgressStep[] = [
@@ -151,10 +175,21 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
         </div>
 
         {note && (
-          <p data-testid="delivery-note" className="flex items-center gap-3 rounded-2xl bg-brand-50 px-[18px] py-3.5 text-[15px] text-brand-900">
+          <div data-testid="delivery-note" className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-50 px-[18px] py-3.5 text-[15px] text-brand-900">
             <Store className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{note}</span>
-          </p>
+            <p className="min-w-0 flex-[1_1_260px]">{note}</p>
+            {/* Only an order in today's Priprema; a later day's order has the note without it. */}
+            {notPrepared && order.in_preparation && (
+              <Link
+                to={`/packing?order=${order.code}`}
+                className={`inline-flex h-11 items-center gap-2 rounded-full bg-brand-800 px-[18px] text-sm font-bold whitespace-nowrap text-white transition-colors hover:bg-brand-900 ${FOCUS_RING}`}
+              >
+                <ClipboardList className="h-[18px] w-[18px]" aria-hidden="true" />
+                {t("packing.openInPreparation")}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         )}
         {isDelivery && deliveryClosed && delivery && (
           <p data-testid="delivery-closed" className="flex items-center gap-3 rounded-2xl bg-danger-50 px-[18px] py-3.5 text-[15px] font-semibold text-danger-700">
@@ -226,6 +261,17 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
             ) : (
               <>
                 <Tile icon={ShoppingBag} label={t("storeOrderPage.tiles.method")} value={t("orders.pickup")} />
+                {order.status === "Confirmed" && (
+                  <Tile
+                    icon={Clock}
+                    label={t("storeOrderPage.tiles.readyForPickup")}
+                    value={
+                      isReadyForCourier(order)
+                        ? t("storeOrderPage.tiles.ready")
+                        : t("storeOrderPage.tiles.notReady", { time: formatClock(order.pickup_at) })
+                    }
+                  />
+                )}
                 <Tile icon={CalendarDays} label={t("storeOrderPage.tiles.pickupTime")} value={tileDateTime(order.pickup_at)} />
                 {/* A delivery order the restaurant switched to pickup after the delivery failed. */}
                 {delivery && <Tile icon={Truck} label={t("orders.delivery.cardLabel")} value={t("orders.delivery.switchedToPickup")} />}
