@@ -2061,6 +2061,7 @@
       "irreversible": "The restaurant will be notified. The decision cannot be undone.",
       "rejectOrder": "Reject order",
       "confirmDecision": "Confirm decision",
+      "accept": "Accept",
       "acceptAll": "Accept all",
       "back": "Back",
       "save": "Save decision",

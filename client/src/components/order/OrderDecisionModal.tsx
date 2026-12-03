@@ -50,6 +50,9 @@ interface OrderDecisionModalProps {
   preparationMinutes?: number;
   // "reject" opens straight on rejecting the whole order (the store home's Reject button).
   initialStep?: "decide" | "reject";
+  // Opened by one of the Orders card's own buttons (Prihvati / Odbij): the decide step offers
+  // "Nazad" (closes) instead of rejecting, and "Nazad" on the reject step closes too.
+  fromCard?: boolean;
 }
 
 const EMPTY_LINE: Line = { action: "ACCEPT", quantity: "", reason: "", note: "", sale: false, saleQuantity: "" };
@@ -129,6 +132,7 @@ function OrderDecisionModal({
   onDecided,
   preparationMinutes = 30,
   initialStep = "decide",
+  fromCard = false,
 }: OrderDecisionModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -551,10 +555,17 @@ function OrderDecisionModal({
       <ModalFooter className="flex-col sm:flex-row">
         {step === "decide" && (
           <>
-            <button type="button" onClick={() => setStep("reject")} className={dangerButton}>
-              <X className="h-4 w-4" />
-              {t("orders.decision.rejectOrder")}
-            </button>
+            {fromCard ? (
+              <button type="button" onClick={onClose} className={secondaryButton}>
+                <ArrowLeft className="h-4 w-4" />
+                {t("orders.decision.back")}
+              </button>
+            ) : (
+              <button type="button" onClick={() => setStep("reject")} className={dangerButton}>
+                <X className="h-4 w-4" />
+                {t("orders.decision.rejectOrder")}
+              </button>
+            )}
             {order.accept_partial ? (
               <button type="button" onClick={() => toConfirm("decide")} className={primaryButton}>
                 <Check className="h-4 w-4" />
@@ -563,7 +574,7 @@ function OrderDecisionModal({
             ) : (
               <button type="button" onClick={acceptAll} className={primaryButton}>
                 <Check className="h-4 w-4" />
-                {t("orders.decision.acceptAll")}
+                {fromCard ? t("orders.decision.accept") : t("orders.decision.acceptAll")}
               </button>
             )}
           </>
@@ -573,6 +584,10 @@ function OrderDecisionModal({
             <button
               type="button"
               onClick={() => {
+                if (fromCard && initialStep === "reject") {
+                  onClose();
+                  return;
+                }
                 setShowErrors(false);
                 setStep("decide");
               }}

@@ -246,6 +246,7 @@ function StoreOrdersPage() {
           order={deciding.order}
           restaurant={deciding.order.business_name ?? ""}
           initialStep={deciding.step}
+          fromCard
           onClose={() => setDeciding(null)}
           onDecided={refetch}
           {...(user?.preparation_minutes && { preparationMinutes: user.preparation_minutes })}

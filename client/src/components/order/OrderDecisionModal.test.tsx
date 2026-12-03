@@ -133,6 +133,36 @@ describe("OrderDecisionModal", () => {
     });
   });
 
+  it("opened from the Orders card offers Nazad and Prihvati, and Nazad closes it", async () => {
+    apiMock.post.mockResolvedValue({ data: { message: "Order decision saved." } });
+    const onClose = vi.fn();
+    render(
+      <OrderDecisionModal order={{ ...ORDER, accept_partial: false }} restaurant="Restoran Ukus" onClose={onClose} onDecided={vi.fn()} fromCard />,
+    );
+
+    expect(screen.queryByRole("button", { name: t("orders.decision.rejectOrder") })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("orders.decision.acceptAll") })).not.toBeInTheDocument();
+    await userEvent.click(button("orders.decision.back"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(button("orders.decision.accept"));
+    await userEvent.click(button("orders.decision.save"));
+    expect(apiMock.post).toHaveBeenCalledWith("/orders/8/decision", {
+      items: [
+        { item_id: 41, action: "ACCEPT" },
+        { item_id: 42, action: "ACCEPT" },
+      ],
+    });
+  });
+
+  it("opened on rejecting from the Orders card, Nazad closes it", async () => {
+    const onClose = vi.fn();
+    render(<OrderDecisionModal order={ORDER} restaurant="Restoran Ukus" onClose={onClose} onDecided={vi.fn()} initialStep="reject" fromCard />);
+
+    await userEvent.click(button("orders.decision.back"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the dialog open and shows the server's error", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const error = vi.spyOn(toast, "error");

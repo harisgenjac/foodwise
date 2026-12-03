@@ -48,9 +48,9 @@ function useNow() {
   return now;
 }
 
-// One order on the store's Orders page (design/orders/): the light orange band with the restaurant's
-// logo, the status pill, and top left the auto-reject countdown (a Pending order 15 minutes or less
-// from `auto_reject_at`) or "Kasni N dan" (a late confirmed pickup); the title (a stretched link to
+// One order on the store's Orders page (design/orders/): the restaurant's logo over the whole top
+// (as the old OrderCard; the generic order image without one) with the status pill, and top left the
+// auto-reject countdown (a Pending order 15 minutes or less from `auto_reject_at`) or "Kasni N dan" (a late confirmed pickup); the title (a stretched link to
 // the order, so the whole card opens it), the products' summary and thumbnails (their tooltip lists
 // every product), the info rows, and the actions: Odbij / Prihvati while Pending, Označi kao preuzeto
 // (and Otkaži when late) for a confirmed pickup, a short note otherwise.
@@ -157,9 +157,14 @@ function StoreOrderCard({ order, onDecide, onComplete, onCancelOverdue }: StoreO
   return (
     <article
       data-testid="order-card"
-      className="relative flex flex-col rounded-[20px] border border-[#EEEDEB] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_16px_rgba(28,25,23,0.04)] transition-colors focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-300 hover:border-brand-300 has-[[data-open=true]]:z-20"
+      className="group relative flex flex-col rounded-[20px] border border-[#EEEDEB] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_16px_rgba(28,25,23,0.04)] transition-colors focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-300 hover:border-brand-300 has-[[data-open=true]]:z-20"
     >
-      <div className="relative flex h-[118px] items-end justify-center rounded-t-[20px] bg-accent-50 pb-3">
+      <div className="relative h-32 rounded-t-[20px]">
+        <OrderImage
+          logoUrl={order.party_logo_url}
+          className="h-full w-full rounded-t-[20px]"
+          imageClassName="transition-transform duration-500 group-hover:scale-105"
+        />
         {showDeadline && <AutoRejectChip order={order} msLeft={deadlineMs} now={now} />}
         {late && (
           <span
@@ -173,7 +178,6 @@ function StoreOrderCard({ order, onDecide, onComplete, onCancelOverdue }: StoreO
         <span className="absolute top-3 right-3">
           <OrderStatusPill order={order} />
         </span>
-        <OrderImage logoUrl={order.party_logo_url} className="h-14 w-14 rounded-2xl bg-white" />
       </div>
 
       <div className="flex flex-1 flex-col gap-3 px-[18px] pt-4 pb-[18px]">

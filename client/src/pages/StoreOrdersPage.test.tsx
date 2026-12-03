@@ -113,12 +113,16 @@ describe("StoreOrdersPage", () => {
     await userEvent.click(await within(await waitFor(() => card("AAAA"))).findByRole("button", { name: t("storeOrders.accept") }));
     let dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: t("orders.decision.title", { code: "#AAAA" }) })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: t("orders.decision.acceptAll") })).toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
+    expect(within(dialog).getByRole("button", { name: t("orders.decision.accept") })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: t("orders.decision.rejectOrder") })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: t("orders.decision.back") }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await userEvent.click(within(card("AAAA")).getByRole("button", { name: t("storeOrders.reject") }));
     dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: t("orders.decision.rejectTitle", { code: "#AAAA" }) })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: t("orders.decision.back") }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("a late confirmed pickup shows Kasni, Označi kao preuzeto and Otkaži; others a note", async () => {
