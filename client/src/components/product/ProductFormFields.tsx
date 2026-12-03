@@ -260,7 +260,7 @@ function ProductFormFields({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onChange("expiry_date", value)}
-                    className={`inline-flex h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-bold transition-colors ${FOCUS_RING} ${
+                    className={`inline-flex h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-bold sm:h-10 transition-colors ${FOCUS_RING} ${
                       selected
                         ? "border-brand-800 bg-brand-800 text-white"
                         : "border-neutral-200 bg-white text-neutral-900 hover:border-brand-200 hover:bg-brand-50"
