@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, CalendarX, CircleDot, ReceiptText, Hash, MapPin, PackageCheck, Scale, Search, SearchX } from "lucide-react";
+import { ChevronDown, Hash, MapPin, ReceiptText, SearchX, ShoppingBag, Truck } from "lucide-react";
 import LoadingSpinner from "../components/LoadingSpinner.js";
-import OrderCard from "../components/order/OrderCard.js";
+import EmptyCard from "../components/common/EmptyCard.js";
+import FilterBar, { type ActiveFilter } from "../components/filters/FilterBar.js";
+import FilterDrawer, { FilterField, FilterPills } from "../components/filters/FilterDrawer.js";
+import { FILTER_SELECT_CLASS } from "../components/filters/SortField.js";
+import StoreOrderCard from "../components/storeOrders/StoreOrderCard.js";
 import OrderDecisionModal from "../components/order/OrderDecisionModal.js";
-import ProductPageHeader from "../components/product/ProductPageHeader.js";
-import FilterBar, { FilterField } from "../components/product/FilterBar.js";
-import EmptyState from "../components/product/EmptyState.js";
 import LoadErrorState from "../components/product/LoadErrorState.js";
-import { inputStyle } from "../components/form/FormField.js";
 import CitySelect from "../components/form/CitySelect.js";
 import PickupConfirmModal from "../components/pickup/PickupConfirmModal.js";
 import LoadMore from "../components/LoadMore.js";
@@ -20,30 +20,44 @@ import { CARD_PAGE_SIZE } from "../utils/pagination.js";
 import { usePickupActions } from "../hooks/usePickupActions.js";
 import type { Order } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
+import { useCities } from "../hooks/useCities.js";
 
 const STATUSES: Order["status"][] = ["Pending", "Confirmed", "InDelivery", "Completed", "Rejected", "Cancelled"];
+const METHODS = ["", "pickup", "delivery"] as const;
+type Method = (typeof METHODS)[number];
+// The page opens on the orders that wait for an answer.
+export const DEFAULT_STATUS = "Pending";
+const DRAWER_ID = "store-orders-filters";
 
-const detailsLinkStyle =
-  "inline-flex items-center justify-center rounded-xl bg-brand-50 px-3 text-brand-800 transition-colors hover:bg-brand-900 hover:text-white";
+const CODE_INPUT_CLASS =
+  "h-12 w-full rounded-xl border border-neutral-200 bg-white pr-3.5 pl-11 text-base text-neutral-900 outline-none placeholder:text-neutral-500 focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100 sm:text-[15px]";
 
-// The store's orders, Pending first: decide a new one, hand over or cancel a missed pickup.
+// The store's orders (/orders, design/orders/): the header, the FilterBar (a search over the products
+// and the restaurant's name, the order code, "Filteri" opening the drawer with the status, the method
+// and the restaurant's city, "Očisti", the active filter chips), the order cards (StoreOrderCard)
+// and "Prikaži još" by 12. It opens on Pending orders ("Status: Na čekanju", removable); the server
+// keeps Pending first, then the newest. Odbij / Prihvati open the decision dialog; a confirmed pickup
+// is marked as picked up or, when late, cancelled.
 function StoreOrdersPage() {
+  const { t } = useTranslation();
   // ?status= (the store home's "Čeka odgovor" card) sets the status filter when the page opens.
   const [searchParams] = useSearchParams();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [status, setStatus] = useState(() => {
-    const initial = searchParams.get("status") ?? "";
-    return (STATUSES as string[]).includes(initial) ? initial : "";
+    const initial = searchParams.get("status");
+    return initial !== null && (STATUSES as string[]).includes(initial) ? initial : DEFAULT_STATUS;
   });
+  const [method, setMethod] = useState<Method>("");
   const [cityId, setCityId] = useState("");
-  const [deciding, setDeciding] = useState<Order | null>(null);
-  const { t } = useTranslation();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [deciding, setDeciding] = useState<{ order: Order; step: "decide" | "reject" } | null>(null);
   // The store's preparation time, the default ready time of a delivery order it accepts.
   const { user } = useAuth();
+  const { cities } = useCities();
   // 12 at a time; a filter change starts again from the first page, a reload keeps the limit.
   // The code is searched without its "#".
-  const filters = { name, code: code.replace(/^#/, "").trim(), status, city_id: cityId };
+  const filters = { name: name.trim(), code: code.replace(/^#/, "").trim(), status, method, city_id: cityId };
   const { limit, loadMore } = usePagedLimit(CARD_PAGE_SIZE, JSON.stringify(filters));
   const { data: orders, total, error, loading, fetching, refetch } = useFetch<Order>("/orders/store", "orders", {
     ...filters,
@@ -55,152 +69,168 @@ function StoreOrdersPage() {
   // A new order, a withdrawal or the courier's progress updates the list live.
   useLiveOrderRefresh(refetch);
 
+  // Removes the search, the code and every filter, the default status too (as its chip's ×).
   const clearFilters = () => {
     setName("");
     setCode("");
     setStatus("");
+    setMethod("");
     setCityId("");
   };
+
+  const statusLabel = (value: string) => (value ? t(`orderStatus.${value}`) : t("storeOrders.allStatuses"));
+  const methodLabel = (value: Method) => (value ? t(`myOrders.filters.method.${value}`) : t("storeOrders.allMethods"));
+  const removeLabel = (filter: string) => t("listFilters.remove", { filter });
+  const cityName = cities.find((city) => String(city.id) === cityId)?.name ?? "";
+
+  const activeFilters: ActiveFilter[] = [];
+  if (status) {
+    activeFilters.push({
+      key: "status",
+      label: t("storeOrders.statusChip", { status: statusLabel(status) }),
+      removeLabel: removeLabel(t("storeOrders.filterStatus")),
+      onRemove: () => setStatus(""),
+    });
+  }
+  if (method) {
+    activeFilters.push({
+      key: "method",
+      label: t("storeOrders.methodChip", { method: methodLabel(method) }),
+      removeLabel: removeLabel(t("storeOrders.filterMethod")),
+      onRemove: () => setMethod(""),
+    });
+  }
+  if (cityId) {
+    activeFilters.push({
+      key: "city",
+      label: cityName,
+      removeLabel: removeLabel(t("listFilters.city")),
+      onRemove: () => setCityId(""),
+    });
+  }
+  const canClear = name.trim() !== "" || code.trim() !== "" || activeFilters.length > 0;
 
   if (loading) {
     return <LoadingSpinner />;
   }
 
-  const hasActiveFilters = Boolean(name || code || status || cityId);
-  const details = (order: Order) => (
-    <Link
-      to={`/orders/${order.id}`}
-      title={t("dashboard.detailsButton")}
-      aria-label={t("dashboard.detailsButton")}
-      className={detailsLinkStyle}
-    >
-      <ArrowRight className="h-4 w-4" />
-    </Link>
-  );
+  const onlyDefault = !name.trim() && !code.trim() && !method && !cityId && status === DEFAULT_STATUS;
+  let empty;
+  if (!canClear) {
+    empty = <EmptyCard testId="store-orders-empty" icon={ReceiptText} title={t("orders.storeEmptyTitle")} text={t("orders.storeEmptySubtitle")} />;
+  } else if (onlyDefault) {
+    empty = (
+      <EmptyCard
+        testId="store-orders-empty"
+        icon={ReceiptText}
+        title={t("storeOrders.noPendingTitle")}
+        text={t("storeOrders.noPendingSubtitle")}
+        action={{ label: t("storeOrders.showAll"), onClick: () => setStatus("") }}
+      />
+    );
+  } else {
+    empty = (
+      <EmptyCard
+        testId="store-orders-empty"
+        icon={SearchX}
+        title={t("storeOrders.noResultsTitle")}
+        text={t("storeOrders.noResultsSubtitle")}
+        action={{ label: t("filters.clear"), onClick: clearFilters }}
+      />
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-10">
-      <ProductPageHeader
-        title={t("orders.storeTitle")}
-        subtitle={t("orders.storeSubtitle")}
-        icon={ReceiptText}
-        count={t("orders.count", { count: total ?? orders.length })}
-      />
+    <div className="mx-auto flex max-w-[1136px] flex-col gap-6 pb-10 font-jakarta text-neutral-900">
+      <div className="flex items-center gap-4">
+        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
+          <ReceiptText className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">{t("orders.storeTitle")}</h1>
+          <p className="mt-1 text-[15px] text-neutral-600">{t("orders.storeSubtitle")}</p>
+        </div>
+      </div>
 
       <FilterBar
-        hasActiveFilters={hasActiveFilters}
-        activeCount={[code, status, cityId].filter(Boolean).length}
-        resultCount={total ?? undefined}
+        search={name}
+        onSearchChange={setName}
+        searchPlaceholder={t("storeOrders.searchPlaceholder")}
+        activeFilters={activeFilters}
+        onOpenFilters={() => setDrawerOpen(true)}
+        filtersOpen={drawerOpen}
+        drawerId={DRAWER_ID}
         onClear={clearFilters}
-        columns={3}
-        search={
-          <FilterField icon={Search}>
+        canClear={canClear}
+        fields={
+          <label className="relative block min-w-0 flex-[1_1_100%] sm:flex-[0_1_300px]">
+            <span className="sr-only">{t("orders.searchCode")}</span>
+            <Hash className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" aria-hidden="true" />
             <input
               type="text"
-              placeholder={t("orders.searchProduct")}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={inputStyle}
+              placeholder={t("orders.searchCode")}
+              maxLength={5}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9#]/g, ""))}
+              className={CODE_INPUT_CLASS}
             />
-          </FilterField>
+          </label>
         }
-      >
-        <FilterField icon={Hash}>
-          <input
-            type="text"
-            aria-label={t("orders.searchCode")}
-            placeholder={t("orders.searchCode")}
-            maxLength={5}
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9#]/g, ""))}
-            className={inputStyle}
-          />
-        </FilterField>
-        <FilterField icon={MapPin}>
-          <CitySelect
-            value={cityId}
-            onChange={setCityId}
-            emptyLabel={t("cities.all")}
-            aria-label={t("cities.label")}
-            className={inputStyle}
-          />
-        </FilterField>
-        <FilterField icon={CircleDot}>
-          <select
-            aria-label={t("orders.selectStatus")}
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className={inputStyle}
-          >
-            <option value="">{t("orders.selectStatus")}</option>
-            {STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {t(`orderStatus.${value}`)}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-      </FilterBar>
+      />
 
       {error && orders.length === 0 ? (
         <LoadErrorState />
       ) : orders.length === 0 ? (
-        hasActiveFilters ? (
-          <EmptyState icon={SearchX} title={t("orders.noResultsTitle")} subtitle={t("orders.noResultsSubtitle")} />
-        ) : (
-          <EmptyState icon={ReceiptText} title={t("orders.storeEmptyTitle")} subtitle={t("orders.storeEmptySubtitle")} />
-        )
+        empty
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {orders.map((order) => (
-            <OrderCard
+            <StoreOrderCard
               key={order.id}
               order={order}
-              partyLabel={t("orders.buyer")}
-              viewer="STORE"
-              actions={
-                order.status === "Pending" ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setDeciding(order)}
-                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
-                    >
-                      <Scale className="h-4 w-4" />
-                      {t("orders.decideButton")}
-                    </button>
-                    {details(order)}
-                  </>
-                ) : order.status === "Confirmed" && order.fulfilment_method === "PICKUP" ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => pickupActions.request("complete", order)}
-                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
-                    >
-                      <PackageCheck className="h-4 w-4" />
-                      {t("pickups.completeButton")}
-                    </button>
-                    {order.is_overdue && (
-                      <button
-                        type="button"
-                        onClick={() => pickupActions.request("cancel-overdue", order)}
-                        className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-200 px-3 py-2.5 text-sm font-semibold text-danger-700 transition-colors hover:bg-danger-50"
-                      >
-                        <CalendarX className="h-4 w-4" />
-                        {t("pickups.cancelOverdueButton")}
-                      </button>
-                    )}
-                    {details(order)}
-                  </>
-                ) : undefined
-              }
+              onDecide={(chosen, step) => setDeciding({ order: chosen, step })}
+              onComplete={(chosen) => pickupActions.request("complete", chosen)}
+              onCancelOverdue={(chosen) => pickupActions.request("cancel-overdue", chosen)}
             />
           ))}
         </div>
       )}
 
-      <LoadMore shown={orders.length} total={total ?? orders.length} fetching={fetching} onLoadMore={loadMore} />
+      <LoadMore pill alwaysShowCount shown={orders.length} total={total ?? orders.length} fetching={fetching} onLoadMore={loadMore} />
+
+      {drawerOpen && (
+        <FilterDrawer id={DRAWER_ID} onClose={() => setDrawerOpen(false)} onClear={clearFilters} canClear={canClear}>
+          <FilterPills
+            label={t("storeOrders.filterStatus")}
+            options={["", ...STATUSES].map((value) => ({ value, label: statusLabel(value) }))}
+            value={status}
+            onChange={setStatus}
+          />
+          <FilterPills
+            label={t("storeOrders.filterMethod")}
+            options={METHODS.map((value) => ({
+              value,
+              label: methodLabel(value),
+              icon: value === "pickup" ? ShoppingBag : value === "delivery" ? Truck : undefined,
+            }))}
+            value={method}
+            onChange={setMethod}
+          />
+          <FilterField label={t("listFilters.city")} htmlFor="store-orders-filter-city">
+            <span className="relative block">
+              <MapPin className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" aria-hidden="true" />
+              <CitySelect
+                id="store-orders-filter-city"
+                value={cityId}
+                onChange={setCityId}
+                emptyLabel={t("listFilters.allCities")}
+                className={FILTER_SELECT_CLASS}
+              />
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-600" aria-hidden="true" />
+            </span>
+          </FilterField>
+        </FilterDrawer>
+      )}
 
       {pickupActions.pending && (
         <PickupConfirmModal
@@ -213,8 +243,9 @@ function StoreOrdersPage() {
 
       {deciding && (
         <OrderDecisionModal
-          order={deciding}
-          restaurant={deciding.business_name ?? ""}
+          order={deciding.order}
+          restaurant={deciding.order.business_name ?? ""}
+          initialStep={deciding.step}
           onClose={() => setDeciding(null)}
           onDecided={refetch}
           {...(user?.preparation_minutes && { preparationMinutes: user.preparation_minutes })}

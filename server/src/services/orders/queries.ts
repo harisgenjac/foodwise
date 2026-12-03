@@ -214,7 +214,9 @@ export const summarizeMineOrders = async (restaurantId: number, query: Request["
   return { total: parseInt(row.total, 10), active: counts.Pending + counts.Confirmed + counts.InDelivery, counts };
 };
 
-// The orders of a store (GET /orders/store), Pending first. Null for an invalid filter or page.
+// The orders of a store (GET /orders/store), Pending first: filters by status, name (a product or
+// the restaurant's name), method (pickup/delivery), code and the restaurant's city. Null for an
+// invalid filter or page.
 export const listStoreOrders = async (storeId: number, query: Request["query"]) => {
   const { status, name, city_id, code } = query;
   const page = parsePage(query, CARD_PAGE_SIZE);
@@ -232,7 +234,14 @@ export const listStoreOrders = async (storeId: number, query: Request["query"]) 
   }
   if (name) {
     values.push(`%${name}%`);
-    from += ` AND ${productNameMatches(`$${values.length}`)}`;
+    const p = `$${values.length}`;
+    from += ` AND (${productNameMatches(p)} OR restaurants.business_name ILIKE ${p})`;
+  }
+  const method = optionalParam(query.method, MINE_METHODS);
+  if (method === null) return null;
+  if (method) {
+    values.push(method);
+    from += ` AND orders.fulfilment_method = $${values.length}`;
   }
   if (code) {
     const parsed = parseOrderCode(code);

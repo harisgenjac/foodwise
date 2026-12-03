@@ -1913,6 +1913,48 @@
     "shortageOrder": "Order {{code}} · {{restaurant}} · {{amount}} {{unit}}",
     "close": "Close"
   },
+  "storeOrders": {
+    "noPendingTitle": "No pending orders",
+    "noPendingSubtitle": "Restaurants' new orders will appear here.",
+    "showAll": "Show all orders",
+    "searchPlaceholder": "Search by product or restaurant",
+    "filterStatus": "Status",
+    "filterMethod": "Method",
+    "allStatuses": "All",
+    "allMethods": "All",
+    "statusChip": "Status: {{status}}",
+    "methodChip": "Method: {{method}}",
+    "noResultsTitle": "No orders match these filters",
+    "noResultsSubtitle": "Change the search or clear the filters.",
+    "today": "Today",
+    "method": "Method",
+    "pickupTime": "Pickup time",
+    "courierArrival": "Courier arrives",
+    "acceptsPartial": "Accepts partial",
+    "yes": "Yes",
+    "no": "No",
+    "accept": "Accept",
+    "reject": "Reject",
+    "itemsLabel": "Products in order {{code}}",
+    "itemsTitle": "Products ({{count}})",
+    "autoReject": {
+      "chip": "Rejected in {{count}} min",
+      "titleToday": "Rejected automatically today at {{time}}",
+      "titleDate": "Rejected automatically on {{date}} at {{time}}",
+      "delivery": "For a delivery the restaurant is waiting for a courier, so you have to answer within <b>15 minutes</b> of the order being sent.",
+      "pickup": "For a pickup you have to answer before the pickup time the restaurant chose.",
+      "after": "If you do not answer in time, the order is rejected automatically, the quantity goes back on offer, and you and the restaurant are notified. After that you can no longer decide."
+    },
+    "note": {
+      "waitingCourier": "Waiting for the courier.",
+      "deliveryFailed": "The delivery failed.",
+      "courierHasGoods": "The courier has the goods.",
+      "delivered": "The order was delivered.",
+      "pickedUp": "The order was picked up.",
+      "rejected": "The order was rejected.",
+      "cancelled": "The order was cancelled."
+    }
+  },
   "orders": {
     "title": "Order {{code}}",
     "statusDelivered": "Delivered",

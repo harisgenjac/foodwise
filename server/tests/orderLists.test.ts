@@ -361,6 +361,40 @@ describe("order lists", () => {
       }
     });
 
+    it("name matches a product or the restaurant's name", async () => {
+      const restaurantB = await registerAndLogin(RESTAURANT_B, "RESTAURANT");
+      await pool.query("UPDATE users SET business_name = 'Bistro Avlija' WHERE email = $1", [RESTAURANT_B]);
+      const product = await createProduct(store, { name: "Piletina" });
+      await order(restaurant, product.id);
+      const fromAvlija = await order(restaurantB, product.id);
+
+      const byRestaurant = await store.get("/api/orders/store").query({ name: "avlij" });
+      expect(byRestaurant.body.orders.map((r: { id: number }) => r.id)).toEqual([fromAvlija]);
+      const byProduct = await store.get("/api/orders/store").query({ name: "pilet" });
+      expect(byProduct.body.total).toBe(2);
+    });
+
+    it("method filters by pickup or delivery and refuses anything else", async () => {
+      const product = await createProduct(store);
+      const pickup = await order(restaurant, product.id);
+      const delivery = await order(restaurant, product.id);
+      await pool.query(
+        `UPDATE orders SET fulfilment_method = 'DELIVERY', delivery_mode = 'STANDARD', delivery_address = 'Butmirska cesta 2', delivery_latitude = 43.83,
+           delivery_longitude = 18.31, delivery_fee_estimate = 3, delivery_estimated_at = NOW() WHERE id = $1`,
+        [delivery],
+      );
+
+      const byPickup = await store.get("/api/orders/store").query({ method: "pickup" });
+      expect(byPickup.body.orders.map((r: { id: number }) => r.id)).toEqual([pickup]);
+      const byDelivery = await store.get("/api/orders/store").query({ method: "delivery" });
+      expect(byDelivery.body.orders.map((r: { id: number }) => r.id)).toEqual([delivery]);
+      expect((await store.get("/api/orders/store").query({ method: "" })).body.total).toBe(2);
+
+      const invalid = await store.get("/api/orders/store").query({ method: "drone" });
+      expect(invalid.status).toBe(400);
+      expect(invalid.body.error).toBe("Invalid filter.");
+    });
+
     it("returns 403 for a RESTAURANT", async () => {
       const response = await restaurant.get("/api/orders/store");
       expect(response.status).toBe(403);

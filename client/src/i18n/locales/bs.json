@@ -1959,6 +1959,48 @@
     "shortageOrder": "Narudžba {{code}} · {{restaurant}} · {{amount}} {{unit}}",
     "close": "Zatvori"
   },
+  "storeOrders": {
+    "noPendingTitle": "Nema narudžbi na čekanju",
+    "noPendingSubtitle": "Nove narudžbe restorana pojavit će se ovdje.",
+    "showAll": "Prikaži sve narudžbe",
+    "searchPlaceholder": "Pretraga po proizvodu ili restoranu",
+    "filterStatus": "Status",
+    "filterMethod": "Način",
+    "allStatuses": "Svi",
+    "allMethods": "Sve",
+    "statusChip": "Status: {{status}}",
+    "methodChip": "Način: {{method}}",
+    "noResultsTitle": "Nema narudžbi za ove filtere",
+    "noResultsSubtitle": "Promijenite pretragu ili očistite filtere.",
+    "today": "Danas",
+    "method": "Način",
+    "pickupTime": "Vrijeme preuzimanja",
+    "courierArrival": "Dolazak kurira",
+    "acceptsPartial": "Prihvata djelimično",
+    "yes": "Da",
+    "no": "Ne",
+    "accept": "Prihvati",
+    "reject": "Odbij",
+    "itemsLabel": "Proizvodi u narudžbi {{code}}",
+    "itemsTitle": "Proizvodi ({{count}})",
+    "autoReject": {
+      "chip": "Odbija se za {{count}} min",
+      "titleToday": "Odbija se automatski danas u {{time}}",
+      "titleDate": "Odbija se automatski {{date}} u {{time}}",
+      "delivery": "Kod dostave restoran čeka kurira, pa morate odgovoriti u roku od <b>15 minuta</b> od slanja narudžbe.",
+      "pickup": "Kod preuzimanja morate odgovoriti prije vremena preuzimanja koje je restoran izabrao.",
+      "after": "Ako ne odgovorite na vrijeme, narudžba se automatski odbija, količina se vraća u ponudu, a vi i restoran dobijate obavijest. Nakon toga više ne možete odlučiti."
+    },
+    "note": {
+      "waitingCourier": "Čeka kurira.",
+      "deliveryFailed": "Dostava nije uspjela.",
+      "courierHasGoods": "Kurir je preuzeo robu.",
+      "delivered": "Narudžba je dostavljena.",
+      "pickedUp": "Narudžba je preuzeta.",
+      "rejected": "Narudžba je odbijena.",
+      "cancelled": "Narudžba je otkazana."
+    }
+  },
   "orders": {
     "title": "Narudžba {{code}}",
     "statusDelivered": "Dostavljeno",
