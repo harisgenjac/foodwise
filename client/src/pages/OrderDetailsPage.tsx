@@ -17,12 +17,13 @@ import { DEV_TOOLS } from "../utils/devTools.js";
 import { usePickupActions } from "../hooks/usePickupActions.js";
 import { deliveryFailedBeforePickup, formatOrderCode } from "../utils/orders.js";
 import type { OrderDetails } from "../types/index.js";
+import PrepareFirstHint from "../components/preparation/PrepareFirstHint.js";
 
 // The store's big round buttons (design/store-order-details/: Odbij, Prihvati, the pickup buttons).
 const ACTION =
   "inline-flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-[15px] font-extrabold transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300";
 const ACTION_REJECT = `${ACTION} border border-danger-200 bg-white text-danger-700 hover:bg-danger-50`;
-const ACTION_PRIMARY = `${ACTION} bg-brand-800 text-white hover:bg-brand-900`;
+const ACTION_PRIMARY = `${ACTION} bg-brand-800 text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-600 disabled:shadow-none disabled:hover:bg-neutral-200`;
 
 // One order for its store or its restaurant. The restaurant sees RestaurantOrderView
 // (design/order-details/), the store StoreOrderView (design/store-order-details/) with its actions.
@@ -140,10 +141,18 @@ function OrderDetailsPage() {
             )}
             {canHandOver && (
               <div className="grid grid-cols-1 gap-3">
-                <button type="button" onClick={() => pickupActions.request("complete", handOver)} className={ACTION_PRIMARY}>
+                {/* Priprema first: a pickup is handed over once the store marked it ready. */}
+                <button
+                  type="button"
+                  onClick={() => pickupActions.request("complete", handOver)}
+                  disabled={!order.prepared_at}
+                  aria-describedby={order.prepared_at ? undefined : "prepare-first-hint"}
+                  className={ACTION_PRIMARY}
+                >
                   <PackageCheck className="h-[18px] w-[18px]" aria-hidden="true" />
                   {t("pickups.completeButton")}
                 </button>
+                {!order.prepared_at && <PrepareFirstHint order={order} id="prepare-first-hint" className="text-center" />}
               </div>
             )}
           </>

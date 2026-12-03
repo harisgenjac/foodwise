@@ -7,6 +7,7 @@ import {
   registerAndLogin,
   userId,
   type Agent,
+  handOverOrder,
 } from "./helpers.js";
 
 const STORE = "missed-store@test.com";
@@ -119,7 +120,7 @@ describe("cancelling missed pickups (jobs/cancelMissedPickups.ts)", () => {
     expect(await orderStatus(passed.orderId)).toBe("Confirmed");
     expect(await orderStatus(later.orderId)).toBe("Confirmed");
     // The store can still hand it over today.
-    expect((await store.post(`/api/orders/${passed.orderId}/complete`)).status).toBe(200);
+    expect((await handOverOrder(store, passed.orderId)).status).toBe(200);
   });
 
   it.each(["Pending", "Completed", "Cancelled", "Rejected"])("leaves a %s order from an earlier day alone", async (status) => {

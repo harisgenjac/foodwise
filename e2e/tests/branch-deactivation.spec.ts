@@ -10,7 +10,9 @@ let acceptedOrderId: number | undefined;
 test.afterEach(async () => {
   if (acceptedOrderId !== undefined) {
     const branch = await apiAs("branch");
-    await branch.post(`/api/orders/${acceptedOrderId}/complete`); // 400 once picked up
+    // Both answer 400 once it is picked up.
+    await branch.post(`/api/orders/${acceptedOrderId}/prepared`);
+    await branch.post(`/api/orders/${acceptedOrderId}/complete`);
     await branch.dispose();
   }
   if (branchId !== undefined) {

@@ -153,7 +153,7 @@ First a web app that looks and works well on a phone (step 1, done except the it
 ### Step 3: Mobile app
 
 - [ ] Expo (React Native) app using the same backend API.
-- [ ] First the roles that use a phone most: restaurant (ordering) and store (accepting and the packing list).
+- [ ] First the roles that use a phone most: restaurant (ordering) and store (accepting and Priprema).
 - [ ] Publishing on the App Store and Google Play.
 
 Step 3 makes sense only once the PWA shows that users need more than the web app.
@@ -232,7 +232,7 @@ Older ideas moved here from `product.md`. Agreed as possible directions, not pla
 - [ ] A reminder an hour before the pickup.
 - [ ] Pickup time slots set by the store.
 - [ ] A rating after pickup.
-- [ ] Marking an order "Spakovano" on the packing list (stored, shared by the store's devices and live), if stores ask for more than printing. Decided Dec 3, 2026: the store's order page already has the tile "Spremno za kurira" ("Ne (ready time)" for now); this mark turns it into "Da" through `isReadyForCourier` in `client/src/utils/storeOrderPage.ts`.
+- [x] Marking an order ready. Decided Dec 3, 2026, differently from "only if stores ask": the packing list became Priprema (`design/preparation/`), where the store ticks each item (in the browser only) and marks the order ready (stored as `orders.prepared_at`, shared by the store's devices and live); a pickup cannot be marked picked up before that, the courier is never blocked (an unprepared pickup is noted in the history), the restaurant is not told, and the product totals, "Štampaj sve" and the pending note were dropped. Printing is per order: an A4 list or a bag label.
 
 ### Store chains
 

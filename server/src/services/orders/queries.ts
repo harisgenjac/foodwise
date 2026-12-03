@@ -5,7 +5,7 @@ import { ADMIN_PAGE_SIZE, CARD_PAGE_SIZE, listPage, parsePage, parseSort } from 
 import { parseCityFilter } from "../../utils/cities.js";
 import { parseOrderCode } from "./codes.js";
 import { storeLogo } from "../../utils/branding.js";
-import { AUTO_REJECT_AT, ORDER_STATUSES } from "./status.js";
+import { AUTO_REJECT_AT, ORDER_STATUSES, PREPARED_MARKERS, READY_TIME } from "./status.js";
 import { PROBLEM_REPORT_HOURS } from "../orderProblems.js";
 import { COURIER_RATING_DAYS } from "../courierRatings.js";
 import { isValidDate } from "../../utils/dates.js";
@@ -61,8 +61,9 @@ const ORDER_COLUMNS = `
        'ready_at', deliveries.ready_at, 'courier_assigned_at', deliveries.courier_assigned_at,
        'failed_at', deliveries.failed_at)
      FROM deliveries WHERE deliveries.order_id = orders.id) AS delivery,
-    orders.decided_at, orders.picked_up_at, orders.created_at, orders.updated_at,
+    orders.decided_at, orders.picked_up_at, orders.prepared_at, orders.created_at, orders.updated_at,
     orders.store_id, orders.restaurant_id,
+    (orders.status = 'Confirmed' AND ${READY_TIME}::date = CURRENT_DATE) AS in_preparation,
     CASE WHEN orders.status = 'Pending' THEN ${AUTO_REJECT_AT} END AS auto_reject_at,
     lines.item_count::int AS item_count, lines.accepted_count::int AS accepted_count,
     lines.ordered_total::text AS ordered_total, lines.current_total::text AS total,
@@ -388,16 +389,11 @@ export const countPickupOrders = async (storeId: number) => {
   };
 };
 
-// When the goods must be ready, as local wall-clock time like pickup_at: the ready time the store
-// chose for a delivery (a timestamptz), the pickup time for a pickup.
-const READY_TIME = `(CASE WHEN orders.fulfilment_method = 'DELIVERY' AND orders.ready_at IS NOT NULL
-    THEN orders.ready_at AT TIME ZONE current_setting('TimeZone') ELSE orders.pickup_at END)`;
-
-// The orders a store packs today: accepted, ready today, not yet with the courier or picked up.
+// The orders in the store's Priprema today (in_preparation): accepted, ready today, not yet with the
+// courier or picked up. Prepared ones stay until they are handed over.
 const PACKING_ORDERS = `orders.store_id = $1 AND orders.status = 'Confirmed' AND ${READY_TIME}::date = CURRENT_DATE`;
 
-// The store's packing list: today's orders by ready time with their items, and every accepted
-// product summed over those orders.
+// The store's Priprema: today's orders by ready time with their items and the restaurant's phone.
 export const listPackingList = async (storeId: number) => {
   const orders = await pool.query(
     `SELECT ${ORDER_COLUMNS},
@@ -412,25 +408,15 @@ export const listPackingList = async (storeId: number) => {
      ORDER BY ready_time ASC, orders.id ASC`,
     [storeId],
   );
-  const products = await pool.query(
-    `SELECT products.id AS product_id, products.name AS product_name, products.unit, products.image_url,
-       SUM(order_items.quantity)::text AS quantity, COUNT(DISTINCT orders.id)::int AS order_count
-     FROM order_items
-     JOIN orders ON orders.id = order_items.order_id
-     JOIN products ON products.id = order_items.product_id
-     WHERE ${PACKING_ORDERS} AND order_items.status = 'Confirmed'
-     GROUP BY products.id, products.name, products.unit, products.image_url
-     ORDER BY products.name ASC, products.id ASC`,
-    [storeId],
-  );
-  return { orders: orders.rows, products: products.rows };
+  return orders.rows;
 };
 
-// The store home page's "Danas" order counts. Each accepted order is in at most one of them, by its
-// ready time (the app has no "ready" status):
-// - to_prepare: accepted, ready today and that time still ahead (the earliest as first_ready_at);
-// - to_hand_over: accepted and that time already passed (a delivery from an earlier day included),
-//   split by method (a delivery order leaves this once the courier has it: InDelivery).
+// The store home page's "Danas" order counts. Each accepted order is in at most one of them, by
+// whether the store marked it ready in Priprema (orders.prepared_at):
+// - to_prepare: in today's Priprema and not ready yet (also when its ready time passed; the
+//   earliest ready time as first_ready_at);
+// - to_hand_over: marked ready and not handed over, split by method (a delivery order leaves this
+//   once the courier has it: InDelivery).
 // `pending` waits for the store's answer; first_deadline is the closest automatic rejection.
 export const countStoreToday = async (storeId: number) => {
   const result = await pool.query(
@@ -456,8 +442,8 @@ export const countStoreToday = async (storeId: number) => {
   };
 };
 
-const TO_PREPARE = `(orders.status = 'Confirmed' AND ${READY_TIME}::date = CURRENT_DATE AND ${READY_TIME} > LOCALTIMESTAMP)`;
-const TO_HAND_OVER = `(orders.status = 'Confirmed' AND ${READY_TIME} <= LOCALTIMESTAMP)`;
+const TO_PREPARE = `(orders.status = 'Confirmed' AND ${READY_TIME}::date = CURRENT_DATE AND orders.prepared_at IS NULL)`;
+const TO_HAND_OVER = `(orders.status = 'Confirmed' AND orders.prepared_at IS NOT NULL)`;
 
 // The store's most urgent orders waiting for its answer: the closest automatic rejection first
 // (every Pending order has one), then the oldest. List rows with all their items and the restaurant.
@@ -595,8 +581,10 @@ export const getOrderDetails = async (orderId: number, userId: number | null) =>
      LEFT JOIN order_items ON order_items.id = order_status_history.item_id
      LEFT JOIN products ON products.id = order_items.product_id
      WHERE order_status_history.order_id = $1
+       AND ($2::boolean OR NOT (order_status_history.to_status = ANY($3::text[])))
      ORDER BY order_status_history.created_at, order_status_history.id`,
-    [orderId],
+    // The Priprema markers are the store's own steps: the restaurant does not see them.
+    [orderId, userId !== order.restaurant_id, PREPARED_MARKERS],
   );
   // What the store's till sold of the order's products is for the store (and the admin) only.
   const forStore = userId === null || userId === order.store_id;

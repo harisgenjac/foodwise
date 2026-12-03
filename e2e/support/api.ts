@@ -187,8 +187,15 @@ export const setProductPrice = async (api: APIRequestContext, productId: number,
   return ok(await api.put(`/api/products/${productId}`, { data: { ...data, discounted_price: discountedPrice } }));
 };
 
-export const completeOrder = async (api: APIRequestContext, orderId: number) =>
-  ok(await api.post(`/api/orders/${orderId}/complete`));
+// The store marks an accepted order ready in Priprema (a pickup needs it before the handover).
+export const prepareOrder = async (api: APIRequestContext, orderId: number) =>
+  ok(await api.post(`/api/orders/${orderId}/prepared`));
+
+// The store hands a pickup over: marks it ready in Priprema first, then picked up.
+export const completeOrder = async (api: APIRequestContext, orderId: number) => {
+  await prepareOrder(api, orderId);
+  return ok(await api.post(`/api/orders/${orderId}/complete`));
+};
 
 // Plays the mock courier for an accepted delivery order (the server's dev-only route, which the
 // e2e server has: it does not run in production). The pickup makes the order InDelivery, the

@@ -45,6 +45,8 @@ const CONFIRMED = makeOrder({
   status: "Confirmed",
   pickup_at: new Date(Date.now() - 3600000).toISOString(),
   business_name: "Bistro Avlija",
+  prepared_at: new Date(Date.now() - 7200000).toISOString(),
+  in_preparation: true,
 });
 const IN_DELIVERY = makeOrder({ id: 3, code: "CCCC", status: "InDelivery", fulfilment_method: "DELIVERY" });
 
@@ -140,6 +142,15 @@ describe("StoreOrdersPage", () => {
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: t("pickups.confirmCompleteButton") }));
     expect(apiMock.post).toHaveBeenCalledWith("/orders/2/complete");
+  });
+
+  it("disables Označi kao preuzeto until the order is marked ready in Priprema", async () => {
+    renderPage([{ ...CONFIRMED, prepared_at: null }]);
+    await waitFor(() => card("BBBB"));
+    const button = within(card("BBBB")).getByRole("button", { name: t("pickups.completeButton") });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-describedby", "prepare-first-2");
+    expect(within(card("BBBB")).getByRole("link", { name: t("packing.openInPreparation") })).toHaveAttribute("href", "/packing?order=BBBB");
   });
 
   it("searches by the code without its # and filters by method in the drawer", async () => {

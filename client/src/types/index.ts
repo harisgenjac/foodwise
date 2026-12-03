@@ -180,6 +180,12 @@ export interface Order {
   accept_partial: boolean;
   decided_at: string | null;
   picked_up_at: string | null;
+  // Priprema: when the store marked the order ready (null while it is being prepared; the store's
+  // own mark, not shown to the restaurant).
+  prepared_at?: string | null;
+  // Accepted and its ready time (a delivery's ready time, a pickup's pickup time) is today: the order
+  // is in the store's Priprema.
+  in_preparation?: boolean;
   created_at: string;
   updated_at: string;
   store_id: number;
@@ -212,17 +218,6 @@ export interface PackingOrder extends Order {
   ready_time: string;
 }
 
-// One accepted product summed over the packing list's orders.
-export interface PackingProduct {
-  product_id: number;
-  product_name: string;
-  unit: string;
-  image_url: string | null;
-  // DECIMAL as text.
-  quantity: string;
-  order_count: number;
-}
-
 export interface OrderParty {
   id: number;
   business_name: string | null;
@@ -233,12 +228,17 @@ export interface OrderParty {
   logo_url: string | null;
 }
 
+// The Priprema marker rows of the history: the store marked the order ready, moved it back, or the
+// courier took a delivery the store had not marked ready.
+export type PreparedMarker = "Prepared" | "Unprepared" | "TakenUnprepared";
+
 // One row of the order's timeline: the order's status (item_id null) or one item's.
 export interface OrderHistoryEntry {
   id: number;
   item_id: number | null;
   from_status: OrderStatus | null;
-  to_status: OrderStatus;
+  // A status, or a Priprema marker row (store and admin only; the order stays Confirmed).
+  to_status: OrderStatus | PreparedMarker;
   source: "RESTAURANT" | "STORE" | "ADMIN" | "SYSTEM" | "PROVIDER";
   reason: string | null;
   created_at: string;

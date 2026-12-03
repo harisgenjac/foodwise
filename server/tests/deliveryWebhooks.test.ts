@@ -173,6 +173,30 @@ describe("POST /api/delivery/webhooks/:provider", () => {
     expect(await notificationTypes(storeId)).toContain("DELIVERY_DELIVERED");
   });
 
+  it("lets the courier take an order the store did not mark ready, and notes it for the store", async () => {
+    const unprepared = await acceptedDelivery();
+    await courier(unprepared.deliveryId, "delivery.courier_assigned");
+    await courier(unprepared.deliveryId, "delivery.picked_up");
+    const forStore = (await store.get(`/api/orders/${unprepared.orderId}`)).body.order;
+    expect(forStore.status).toBe("InDelivery");
+    expect(forStore.history.slice(-2)).toMatchObject([
+      { from_status: "Confirmed", to_status: "TakenUnprepared", source: "PROVIDER" },
+      { from_status: "Confirmed", to_status: "InDelivery", source: "PROVIDER" },
+    ]);
+    // The restaurant does not see the store's preparation steps.
+    const forRestaurant = await orderOf(unprepared.orderId);
+    expect(forRestaurant.history.map((row: { to_status: string }) => row.to_status)).not.toContain("TakenUnprepared");
+
+    const prepared = await acceptedDelivery();
+    expect((await store.post(`/api/orders/${prepared.orderId}/prepared`)).status).toBe(200);
+    await courier(prepared.deliveryId, "delivery.courier_assigned");
+    await courier(prepared.deliveryId, "delivery.picked_up");
+    const history = (await store.get(`/api/orders/${prepared.orderId}`)).body.order.history;
+    expect(history.map((row: { to_status: string }) => row.to_status)).toEqual(["Pending", "Confirmed", "Prepared", "InDelivery"]);
+    // Once the courier has it, it stays ready.
+    expect((await store.delete(`/api/orders/${prepared.orderId}/prepared`)).status).toBe(400);
+  });
+
   it("applies a repeated event once and ignores one that would move the delivery backwards", async () => {
     const { orderId, deliveryId } = await acceptedDelivery();
     const assigned = mock().simulate(deliveryId, "delivery.courier_assigned");
@@ -361,9 +385,13 @@ describe("after a failure before the pickup", () => {
     expect(order.delivery.status).toBe("CANCELLED");
     expect(await notificationTypes(storeId)).toContain("ORDER_SWITCHED_TO_PICKUP");
 
-    // Now it is an ordinary pickup the store hands over.
+    // Now it is an ordinary pickup the store hands over on its day, once it is marked ready.
+    const early = await store.post(`/api/orders/${orderId}/prepared`);
+    expect(early.status).toBe(400);
+    expect(early.body.error).toBe("An order for a later day cannot be marked as ready yet.");
     const completed = await store.post(`/api/orders/${orderId}/complete`);
-    expect(completed.status).toBe(200);
+    expect(completed.status).toBe(400);
+    expect(completed.body.error).toBe("Mark the order as ready first.");
   });
 
   it("the restaurant cancels it and the quantity goes back on offer", async () => {

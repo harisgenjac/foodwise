@@ -6,7 +6,7 @@ A B2B marketplace where **stores** sell food that is close to its expiry date at
 
 ## Features
 
-- **Stores** publish near-expiry products (one by one, from saved templates or by CSV import), accept orders in full, in part or per item with a reason, prepare them from a daily packing list, hand them over at pickup or to a courier, and download sales and impact reports.
+- **Stores** publish near-expiry products (one by one, from saved templates or by CSV import), accept orders in full, in part or per item with a reason, prepare them in Priprema (tick the items, mark each order ready, print a list or a bag label), hand them over at pickup or to a courier, and download sales and impact reports.
 - **Restaurants** search offers grouped by store and sorted by distance, browse store pages and favourites, fill a one-store cart and send it as an order for **pickup or delivery**, follow every order live, report problems and rate the courier.
 - **Store chains**: a company headquarters creates and manages its branches, chooses and pays their plans and credits, and sees an overview and reports for the whole chain.
 - **Admins** create every account by invitation (there is no public registration for businesses), block accounts, moderate products and donations, settle order disputes, answer problem reports, send announcements, and see platform statistics and an audit log.

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { Check, PackageCheck, ShoppingBag, Timer, Truck, X } from "lucide-react";
 import OrderImage from "../order/OrderImage.js";
+import PrepareFirstHint from "../preparation/PrepareFirstHint.js";
 import ProductImage from "../product/ProductImage.js";
 import { OrderStatusPill } from "../storePage/StoreOrdersTab.js";
 import { useTooltip } from "../common/InfoTooltip.js";
@@ -127,12 +128,20 @@ function StoreOrderCard({ order, onDecide, onComplete }: StoreOrderCardProps) {
       </div>
     );
   } else if (order.status === "Confirmed" && !delivery) {
+    const hintId = `prepare-first-${order.id}`;
     actions = (
-      <div className="mt-auto flex gap-2">
-        <button type="button" onClick={() => onComplete(order)} className={`${ACTION_BUTTON} flex-1 bg-brand-800 text-white hover:bg-brand-900`}>
+      <div className="mt-auto flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => onComplete(order)}
+          disabled={!order.prepared_at}
+          aria-describedby={order.prepared_at ? undefined : hintId}
+          className={`${ACTION_BUTTON} bg-brand-800 text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-600 disabled:shadow-none disabled:hover:bg-neutral-200`}
+        >
           <PackageCheck className="h-4 w-4" aria-hidden="true" />
           {t("pickups.completeButton")}
         </button>
+        {!order.prepared_at && <PrepareFirstHint order={order} id={hintId} className="text-center" />}
       </div>
     );
   } else {

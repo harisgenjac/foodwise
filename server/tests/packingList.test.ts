@@ -98,10 +98,9 @@ describe("GET /api/orders/packing", () => {
 
     const response = await store.get("/api/orders/packing");
     expect(response.body.orders).toEqual([]);
-    expect(response.body.products).toEqual([]);
   });
 
-  it("sums each accepted product over today's orders, without rejected lines", async () => {
+  it("returns each order's items, rejected lines included, and whether it is marked ready", async () => {
     const milk = await createProduct(store, { name: "Mlijeko", quantity: 50 });
     const bread = await createProduct(store, { name: "Hljeb", quantity: 50 });
     const first = await insertItem(milk.id, { quantity: 3 });
@@ -114,17 +113,13 @@ describe("GET /api/orders/packing", () => {
     );
     await insertItem(bread.id, { quantity: 1 });
 
+    await store.post(`/api/orders/${first.orderId}/prepared`);
+
     const response = await store.get("/api/orders/packing");
-    const totals = response.body.products.map(
-      (row: { product_id: number; product_name: string; quantity: string; order_count: number }) => ({
-        ...row,
-        quantity: parseFloat(row.quantity),
-      }),
-    );
-    expect(totals).toEqual([
-      expect.objectContaining({ product_id: bread.id, product_name: "Hljeb", quantity: 1, order_count: 1 }),
-      expect.objectContaining({ product_id: milk.id, product_name: "Mlijeko", quantity: 7, order_count: 2 }),
-    ]);
+    expect(response.body.orders).toHaveLength(3);
+    expect(response.body.products).toBeUndefined();
+    expect(response.body.orders.map((row: { prepared_at: string | null }) => row.prepared_at !== null)).toEqual([true, false, false]);
+    expect(response.body.orders.every((row: { in_preparation: boolean }) => row.in_preparation)).toBe(true);
     // The order still lists the rejected line, marked as such, for the store's own check.
     const order = response.body.orders.find((row: { id: number }) => row.id === first.orderId);
     expect(order.items.map((item: { status: string }) => item.status)).toEqual(["Confirmed", "Rejected"]);
@@ -134,5 +129,103 @@ describe("GET /api/orders/packing", () => {
     const restaurant = await login(RESTAURANT);
     expect((await restaurant.get("/api/orders/packing")).status).toBe(403);
     expect((await request(app).get("/api/orders/packing")).status).toBe(401);
+  });
+});
+
+describe("POST and DELETE /api/orders/:id/prepared", () => {
+  let restaurant: Agent;
+
+  beforeEach(async () => {
+    store = await registerAndLogin(STORE_A, "STORE");
+    restaurant = await registerAndLogin(RESTAURANT, "RESTAURANT");
+  });
+
+  afterEach(async () => {
+    await cleanupUsers([STORE_A, STORE_B, RESTAURANT]);
+  });
+
+  const row = async (orderId: number) =>
+    (await pool.query("SELECT prepared_at, prepared_by, status FROM orders WHERE id = $1", [orderId])).rows[0];
+  const history = async (agent: Agent, orderId: number) =>
+    ((await agent.get(`/api/orders/${orderId}`)).body.order.history as { to_status: string; source: string }[]).map(
+      (entry) => `${entry.to_status}:${entry.source}`,
+    );
+
+  it("marks the store's order ready once, moves it back, and records both for the store only", async () => {
+    const product = await createProduct(store, { quantity: 10 });
+    const { orderId } = await insertItem(product.id);
+
+    const prepared = await store.post(`/api/orders/${orderId}/prepared`);
+    expect(prepared.status).toBe(200);
+    expect(prepared.body.message).toBe("Order marked as ready.");
+    const first = await row(orderId);
+    expect(first.prepared_at).not.toBeNull();
+    expect(first.prepared_by).toBe(await userId(STORE_A));
+    expect(first.status).toBe("Confirmed");
+
+    // Idempotent: the first time stays and no second history row is written.
+    expect((await store.post(`/api/orders/${orderId}/prepared`)).status).toBe(200);
+    expect((await row(orderId)).prepared_at).toEqual(first.prepared_at);
+    expect((await store.get(`/api/orders/${orderId}`)).body.order.prepared_at).not.toBeNull();
+
+    const unprepared = await store.delete(`/api/orders/${orderId}/prepared`);
+    expect(unprepared.status).toBe(200);
+    expect(unprepared.body.message).toBe("Order moved back to preparation.");
+    expect(await row(orderId)).toMatchObject({ prepared_at: null, prepared_by: null });
+    expect((await store.delete(`/api/orders/${orderId}/prepared`)).status).toBe(200);
+
+    expect((await history(store, orderId)).slice(-2)).toEqual(["Prepared:STORE", "Unprepared:STORE"]);
+    expect(await history(restaurant, orderId)).not.toEqual(expect.arrayContaining(["Prepared:STORE"]));
+  });
+
+  it("refuses another store's order, a restaurant, and a missing order", async () => {
+    const product = await createProduct(store);
+    const { orderId } = await insertItem(product.id);
+    const otherStore = await registerAndLogin(STORE_B, "STORE");
+    const foreign = await otherStore.post(`/api/orders/${orderId}/prepared`);
+    expect(foreign.status).toBe(404);
+    expect(foreign.body.error).toBe("Order not found.");
+    expect((await otherStore.delete(`/api/orders/${orderId}/prepared`)).status).toBe(404);
+    expect((await restaurant.post(`/api/orders/${orderId}/prepared`)).status).toBe(403);
+    expect((await store.post("/api/orders/999999/prepared")).status).toBe(404);
+    expect((await row(orderId)).prepared_at).toBeNull();
+  });
+
+  it.each(["Pending", "Completed", "Rejected", "Cancelled", "InDelivery"])("refuses a %s order", async (status) => {
+    const product = await createProduct(store);
+    const { orderId } = await insertItem(product.id, { status });
+    const response = await store.post(`/api/orders/${orderId}/prepared`);
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe("Only accepted orders can be marked as ready.");
+    const back = await store.delete(`/api/orders/${orderId}/prepared`);
+    expect(back.status).toBe(400);
+    expect(back.body.error).toBe("Only accepted orders can be moved back to preparation.");
+  });
+
+  it("refuses a later day's order until its day, and keeps a handed-over order ready", async () => {
+    const product = await createProduct(store, { quantity: 10 });
+    const later = await insertItem(product.id, { days: 1 });
+    const early = await store.post(`/api/orders/${later.orderId}/prepared`);
+    expect(early.status).toBe(400);
+    expect(early.body.error).toBe("An order for a later day cannot be marked as ready yet.");
+
+    const today = await insertItem(product.id);
+    await store.post(`/api/orders/${today.orderId}/prepared`);
+    expect((await store.post(`/api/orders/${today.orderId}/complete`)).status).toBe(200);
+    expect((await store.delete(`/api/orders/${today.orderId}/prepared`)).status).toBe(400);
+    expect((await row(today.orderId)).prepared_at).not.toBeNull();
+  });
+
+  it("refuses the handover of a pickup that is not marked ready", async () => {
+    const product = await createProduct(store);
+    const { orderId } = await insertItem(product.id);
+    const refused = await store.post(`/api/orders/${orderId}/complete`);
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toBe("Mark the order as ready first.");
+    expect((await row(orderId)).status).toBe("Confirmed");
+
+    await store.post(`/api/orders/${orderId}/prepared`);
+    expect((await store.post(`/api/orders/${orderId}/complete`)).status).toBe(200);
+    expect((await row(orderId)).status).toBe("Completed");
   });
 });

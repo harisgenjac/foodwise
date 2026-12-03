@@ -48,7 +48,28 @@ test("a store publishes a product, a restaurant orders it and the store hands it
   await expect(myOrder.getByTestId("order-status")).toHaveText("Potvrđeno");
   await expect(myOrder.getByTestId("order-when")).toHaveText(`Danas · ${time}`);
 
+  // It cannot be marked picked up before it is ready: Predaja points to Priprema.
+  const pickup = pickupCard(store, productName);
+  await expect(pickup.getByRole("button", { name: "Označi kao preuzeto" })).toBeDisabled();
+  await expect(pickup.getByText("Prvo označite narudžbu kao spremnu u Pripremi.")).toBeVisible();
+  await pickup.getByRole("link", { name: "Otvori u pripremi" }).click();
+
+  // Priprema opens the order: the store checks every item and marks it ready.
+  await expect(store).toHaveURL(new RegExp(`/packing\\?order=${code}$`));
+  const preparation = store.getByTestId("preparation-order");
+  await expect(preparation.getByRole("link", { name: `Narudžba #${code}` })).toBeVisible();
+  const markReady = preparation.getByRole("button", { name: "Označi kao spremno" });
+  await expect(markReady).toBeDisabled();
+  await preparation.getByRole("checkbox", { name: `Spremljeno: ${productName}` }).check();
+  await expect(preparation.getByText("1 od 1 spremljeno")).toBeVisible();
+  await markReady.click();
+  await expect(toast(store, "Narudžba je označena kao spremna.")).toBeVisible();
+  await store.getByRole("tab", { name: /Spremno/ }).click();
+  await expect(store.getByTestId("preparation-row").filter({ hasText: `#${code}` })).toBeVisible();
+
   // The store marks the whole order picked up.
+  await open(store, "/pickups");
+  await store.getByRole("tab", { name: /Danas/ }).click();
   await pickupCard(store, productName).getByRole("button", { name: "Označi kao preuzeto" }).click();
   await store
     .getByRole("dialog", { name: "Potvrditi preuzimanje?" })

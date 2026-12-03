@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { OrderDetails, OrderHistoryEntry } from "../types/index.js";
+import type { OrderDetails, OrderHistoryEntry, PreparedMarker } from "../types/index.js";
 import { translateServerMessage } from "../i18n/serverMessages.js";
 import { formatClock } from "./delivery.js";
 import { formatDotDate } from "./expiry.js";
@@ -7,9 +7,21 @@ import { orderStatusLabel } from "./orders.js";
 
 // The store's order page (design/store-order-details/): helpers for its tiles and its history.
 
-// Whether the store has marked the goods ready for the courier. Nothing marks it yet: the Packing
-// page will, and then only this helper changes. Until then every order is "not ready".
-export const isReadyForCourier: (order: OrderDetails) => boolean = () => false;
+// Whether the store marked the order ready in Priprema (for the courier, or for the restaurant's
+// pickup).
+export const isReadyForCourier = (order: Pick<OrderDetails, "prepared_at">) => Boolean(order.prepared_at);
+
+// The Priprema marker rows of the history (not status changes): the server sends them to the store
+// and the admin only.
+const MARKER_KEYS: Record<PreparedMarker, string> = {
+  Prepared: "storeOrderPage.history.prepared",
+  Unprepared: "storeOrderPage.history.unprepared",
+  TakenUnprepared: "storeOrderPage.history.takenUnprepared",
+};
+
+export const isPreparedMarker = (status: string): status is PreparedMarker => status in MARKER_KEYS;
+
+export const preparedMarkerText = (marker: PreparedMarker, t: TFunction) => t(MARKER_KEYS[marker]);
 
 // "03.12.2026., 19:19" (the tiles).
 export const tileDateTime = (value: string) => `${formatDotDate(value)}, ${formatClock(value)}`;
@@ -27,6 +39,7 @@ export interface StoreHistoryRow {
 // One status change in the store's words ("Prihvatili ste narudžbu", "Kurir je preuzeo robu"); an
 // item's change, or one these words do not cover, keeps the general text with who made it.
 const entryText = (entry: OrderHistoryEntry, order: OrderDetails, t: TFunction) => {
+  if (isPreparedMarker(entry.to_status)) return preparedMarkerText(entry.to_status, t);
   const who = t(`orders.history.sources.${entry.source}`);
   const status = orderStatusLabel(t, entry.to_status, order.fulfilment_method);
   if (entry.item_id !== null) return t("orders.history.item", { product: entry.product_name ?? "", status, who });

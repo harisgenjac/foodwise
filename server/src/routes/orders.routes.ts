@@ -12,9 +12,11 @@ import {
   getOrderPickups,
   getPackingList,
   getStoreOrders,
+  prepareOrderRoute,
   rateCourierRoute,
   reportProblemRoute,
   switchToPickupRoute,
+  unprepareOrderRoute,
 } from "../controllers/orders.controller.js";
 import { authenticate, authorize } from "../middleware/auth.middleware.js";
 
@@ -30,6 +32,9 @@ router.get("/pickups/counts", authenticate, authorize("STORE"), getOrderPickupCo
 router.post("/:id/decision", authenticate, authorize("STORE"), decideOrderRoute);
 router.post("/:id/cancel", authenticate, authorize("RESTAURANT"), cancelOrderRoute);
 router.post("/:id/complete", authenticate, authorize("STORE"), completeOrderRoute);
+// Priprema: POST marks the order ready, DELETE moves it back to preparation.
+router.post("/:id/prepared", authenticate, authorize("STORE"), prepareOrderRoute);
+router.delete("/:id/prepared", authenticate, authorize("STORE"), unprepareOrderRoute);
 router.post("/:id/switch-to-pickup", authenticate, authorize("RESTAURANT"), switchToPickupRoute);
 router.post("/:id/cancel-failed-delivery", authenticate, authorize("RESTAURANT"), cancelFailedDeliveryRoute);
 router.post("/:id/problems", authenticate, authorize("RESTAURANT"), reportProblemRoute);

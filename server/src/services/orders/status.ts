@@ -50,6 +50,26 @@ const insertHistory = (
 export const recordOrderCreated = (client: PoolClient, orderId: number, event: OrderEvent) =>
   insertHistory(client, orderId, null, null, "Pending", event);
 
+// Priprema marker rows: not status changes (the order stays Confirmed) but steps the store and the
+// admin see in the history (the restaurant does not). Prepared: the store marked the order ready.
+// Unprepared: it moved it back to preparation. TakenUnprepared: the courier took a delivery the
+// store had not marked ready (the courier is never blocked).
+export const PREPARED_MARKERS = ["Prepared", "Unprepared", "TakenUnprepared"] as const;
+export type PreparedMarker = (typeof PREPARED_MARKERS)[number];
+
+export const recordPreparedMarker = (
+  client: PoolClient,
+  orderId: number,
+  from: string,
+  marker: PreparedMarker,
+  event: OrderEvent,
+) => insertHistory(client, orderId, null, from, marker, event);
+
+// When the goods must be ready, as local wall-clock time like pickup_at: the ready time the store
+// chose for a delivery (a timestamptz), the pickup time for a pickup.
+export const READY_TIME = `(CASE WHEN orders.fulfilment_method = 'DELIVERY' AND orders.ready_at IS NOT NULL
+    THEN orders.ready_at AT TIME ZONE current_setting('TimeZone') ELSE orders.pickup_at END)`;
+
 // Item rows are written only when items of one order move differently (a decision with changes,
 // items dropped by expiry or moderation); when they all move together the order's row says it.
 export const recordItemChanges = async (

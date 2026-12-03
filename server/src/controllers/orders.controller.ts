@@ -11,7 +11,9 @@ import {
   cancelFailedDelivery,
   cancelOrder,
   completeOrder,
+  prepareOrder,
   switchToPickup,
+  unprepareOrder,
 } from "../services/orders/actions.js";
 import {
   countPickupOrders,
@@ -91,8 +93,8 @@ export const getOrderPickupCounts = async (req: Request, res: Response) => {
 
 export const getPackingList = async (req: Request, res: Response) => {
   try {
-    const list = await listPackingList(req.user!.id);
-    return res.status(200).json({ message: "Packing list fetched successfully.", ...list });
+    const orders = await listPackingList(req.user!.id);
+    return res.status(200).json({ message: "Packing list fetched successfully.", orders });
   } catch (error) {
     return sendError(res, error, "An error occurred while fetching the packing list.");
   }
@@ -144,6 +146,19 @@ export const completeOrderRoute = orderAction(
   (client, storeId, orderId) => completeOrder(client, storeId, orderId),
   "Order marked as picked up.",
   "An error occurred while confirming the pickup.",
+);
+
+// Priprema: the store marks an order ready, or moves it back to preparation.
+export const prepareOrderRoute = orderAction(
+  (client, storeId, orderId) => prepareOrder(client, storeId, orderId),
+  "Order marked as ready.",
+  "An error occurred while marking the order as ready.",
+);
+
+export const unprepareOrderRoute = orderAction(
+  (client, storeId, orderId) => unprepareOrder(client, storeId, orderId),
+  "Order moved back to preparation.",
+  "An error occurred while moving the order back to preparation.",
 );
 
 // After a failed delivery: the restaurant picks the order up itself, or cancels it.

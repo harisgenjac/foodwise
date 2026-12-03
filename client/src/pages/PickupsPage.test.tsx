@@ -30,8 +30,10 @@ const renderPage = (lists: Partial<Record<"today" | "upcoming" | "completed", Or
   return scopes;
 };
 
-const earlier = pickup({ id: 1, status: "Confirmed", product_name: "Piletina", business_name: "Bistro Ukus" });
-const onTime = pickup({ id: 2, status: "Confirmed", product_name: "Mlijeko" });
+// Both marked ready in Priprema, so they can be handed over.
+const PREPARED = { prepared_at: "2030-01-01T08:00:00.000Z", in_preparation: true };
+const earlier = { ...pickup({ id: 1, status: "Confirmed", product_name: "Piletina", business_name: "Bistro Ukus" }), ...PREPARED };
+const onTime = { ...pickup({ id: 2, status: "Confirmed", product_name: "Mlijeko" }), ...PREPARED };
 
 describe("PickupsPage", () => {
   // A missed pickup is cancelled at midnight: Today is one section, nothing is late.
@@ -48,7 +50,14 @@ describe("PickupsPage", () => {
     expect(screen.queryByRole("button", { name: t("orders.cancelButton") })).not.toBeInTheDocument();
   });
 
-  it("links to the packing list", async () => {
+  it("disables the hand-over of a pickup not marked ready and points to Priprema", async () => {
+    renderPage({ today: [{ ...onTime, prepared_at: null }] });
+    expect(await screen.findByRole("button", { name: t("pickups.completeButton") })).toBeDisabled();
+    expect(screen.getByTestId("prepare-first")).toHaveTextContent(t("packing.prepareFirst"));
+    expect(screen.getByRole("link", { name: t("packing.openInPreparation") })).toHaveAttribute("href", `/packing?order=${onTime.code}`);
+  });
+
+  it("links to Priprema", async () => {
     renderPage({ today: [onTime] });
     expect(await screen.findByRole("link", { name: new RegExp(t("pickups.packingLink")) })).toHaveAttribute(
       "href",

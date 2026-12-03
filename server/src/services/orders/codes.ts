@@ -64,6 +64,9 @@ export interface OrderRow {
   decided_at: string | null;
   send_changes: unknown[];
   picked_up_at: string | null;
+  // Priprema: when the store marked the order ready, and who (null while it is being prepared).
+  prepared_at: string | null;
+  prepared_by: number | null;
   created_at: string;
   updated_at: string;
 }
