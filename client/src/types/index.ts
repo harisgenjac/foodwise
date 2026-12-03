@@ -184,8 +184,6 @@ export interface Order {
   updated_at: string;
   store_id: number;
   restaurant_id: number;
-  // Confirmed and the pickup day is before today.
-  is_overdue: boolean;
   // While Pending: when the order is rejected automatically if the store does not answer (a delivery
   // order 15 minutes after sending, a pickup order at its pickup time); null once decided.
   auto_reject_at: string | null;
@@ -202,8 +200,6 @@ export interface Order {
   city?: string | null;
   // The other party's logo (a branch without one: its company's); on the order lists and pickups.
   party_logo_url?: string | null;
-  // Only on the store's GET /orders/pickups.
-  days_overdue?: number;
   // The restaurant's phone, on the store's pickups and packing list.
   party_phone?: string | null;
   // Only on GET /orders/mine: the store's address.

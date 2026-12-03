@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CalendarX, Check, PackageCheck, SearchX, X } from "lucide-react";
+import { Check, PackageCheck, SearchX, X } from "lucide-react";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLiveOrderRefresh } from "../context/LiveEventsContext.js";
@@ -139,13 +139,7 @@ function OrderDetailsPage() {
               </p>
             )}
             {canHandOver && (
-              <div className={`grid grid-cols-1 gap-3 ${order.is_overdue ? "sm:grid-cols-2" : ""}`}>
-                {order.is_overdue && (
-                  <button type="button" onClick={() => pickupActions.request("cancel-overdue", handOver)} className={ACTION_REJECT}>
-                    <CalendarX className="h-[18px] w-[18px]" aria-hidden="true" />
-                    {t("pickups.cancelOverdueButton")}
-                  </button>
-                )}
+              <div className="grid grid-cols-1 gap-3">
                 <button type="button" onClick={() => pickupActions.request("complete", handOver)} className={ACTION_PRIMARY}>
                   <PackageCheck className="h-[18px] w-[18px]" aria-hidden="true" />
                   {t("pickups.completeButton")}

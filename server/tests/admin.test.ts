@@ -639,7 +639,6 @@ describe("Admin", () => {
         item_count: 2,
         store_email: STORE,
         restaurant_email: RESTAURANT,
-        is_overdue: false,
       });
       expect(row.items.map((item: { product_name: string }) => item.product_name)).toEqual([
         "Admin order product",

@@ -228,7 +228,7 @@ Older ideas moved here from `product.md`. Agreed as possible directions, not pla
 
 ### Pickups
 
-- [ ] Optional automatic cancelling of missed pickups after a few hours.
+- [x] Automatic cancelling of missed pickups. Decided Dec 3, 2026: not optional and not after a few hours, but always at 00:00 Sarajevo time after the pickup day, with no reminder and no grace period (a QR handover will come later); the store's manual cancel of a late pickup and the late state were removed with it.
 - [ ] A reminder an hour before the pickup.
 - [ ] Pickup time slots set by the store.
 - [ ] A rating after pickup.

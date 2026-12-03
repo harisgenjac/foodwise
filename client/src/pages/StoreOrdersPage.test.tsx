@@ -43,8 +43,7 @@ const CONFIRMED = makeOrder({
   id: 2,
   code: "BBBB",
   status: "Confirmed",
-  is_overdue: true,
-  pickup_at: new Date(Date.now() - 86400000).toISOString(),
+  pickup_at: new Date(Date.now() - 3600000).toISOString(),
   business_name: "Bistro Avlija",
 });
 const IN_DELIVERY = makeOrder({ id: 3, code: "CCCC", status: "InDelivery", fulfilment_method: "DELIVERY" });
@@ -128,12 +127,13 @@ describe("StoreOrdersPage", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("a late confirmed pickup shows Kasni, Označi kao preuzeto and Otkaži; others a note", async () => {
+  it("a confirmed pickup past its time shows only Označi kao preuzeto; others a note", async () => {
     apiMock.post.mockResolvedValue({ data: { message: "Order marked as picked up." } });
     renderPage([CONFIRMED, IN_DELIVERY]);
     await waitFor(() => card("BBBB"));
-    expect(within(card("BBBB")).getByTestId("order-late")).toHaveTextContent(t("pickups.overdueDays", { count: 1 }));
-    expect(within(card("BBBB")).getByRole("button", { name: t("pickups.cancelOverdueButton") })).toBeInTheDocument();
+    // A missed pickup is cancelled at midnight: no late badge and no Otkaži.
+    expect(within(card("BBBB")).queryByTestId("order-late")).not.toBeInTheDocument();
+    expect(within(card("BBBB")).queryByRole("button", { name: /Otkaži/ })).not.toBeInTheDocument();
     expect(within(card("CCCC")).getByTestId("order-note")).toHaveTextContent(t("storeOrders.note.courierHasGoods"));
 
     await userEvent.click(within(card("BBBB")).getByRole("button", { name: t("pickups.completeButton") }));

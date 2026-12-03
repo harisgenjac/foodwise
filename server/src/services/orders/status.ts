@@ -18,7 +18,7 @@ export type OrderEventSource = "RESTAURANT" | "STORE" | "ADMIN" | "SYSTEM" | "PR
 export interface OrderEvent {
   source: OrderEventSource;
   actorId?: number | null;
-  // An admin's reason.
+  // An admin's reason, or the system's (a missed pickup).
   reason?: string | null;
 }
 
@@ -82,11 +82,6 @@ export const syncOrderStatus = async (client: PoolClient, orderId: number, event
   return updated.rows[0]!;
 };
 
-// A late pickup: a Confirmed pickup order whose whole pickup day has passed. Late logic is only for
-// pickup; a delivery order is the courier's to collect (SQL over the orders table).
-export const IS_OVERDUE =
-  "(orders.status = 'Confirmed' AND orders.fulfilment_method = 'PICKUP' AND orders.pickup_at::date < CURRENT_DATE)";
-
 // How long a store has to answer a delivery order (always for today, as soon as possible).
 const DELIVERY_ANSWER_MINUTES = 15;
 
@@ -98,11 +93,11 @@ export const AUTO_REJECT_AT = `(CASE WHEN orders.fulfilment_method = 'DELIVERY'
   ELSE orders.pickup_at END)`;
 
 // Locks one order (the first lock of every order path: orders, then products in ascending id,
-// then the store's subscription). is_overdue: see IS_OVERDUE; is_past_answer_deadline: a Pending
-// order's AUTO_REJECT_AT has passed.
+// then the store's subscription). is_past_answer_deadline: a Pending order's AUTO_REJECT_AT has
+// passed.
 export const lockOrder = async (client: PoolClient, orderId: number) => {
-  const result = await client.query<OrderRow & { is_overdue: boolean; is_past_answer_deadline: boolean }>(
-    `SELECT orders.*, ${IS_OVERDUE} AS is_overdue,
+  const result = await client.query<OrderRow & { is_past_answer_deadline: boolean }>(
+    `SELECT orders.*,
             (orders.status = 'Pending' AND ${AUTO_REJECT_AT} <= LOCALTIMESTAMP) AS is_past_answer_deadline
      FROM orders WHERE orders.id = $1 FOR UPDATE`,
     [orderId],

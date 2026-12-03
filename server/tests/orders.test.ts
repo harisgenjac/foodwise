@@ -377,13 +377,6 @@ describe("order lists and details", () => {
       status: "Confirmed",
       pickupAt: "CURRENT_DATE + time '10:00'",
     });
-    const late = await insertOrderItem({
-      productId: product.id,
-      restaurantId: await userId(RESTAURANT),
-      quantity: 1,
-      status: "Confirmed",
-      pickupAt: "CURRENT_DATE - 2 + time '10:00'",
-    });
     const upcoming = await insertOrderItem({
       productId: product.id,
       restaurantId: await userId(RESTAURANT),
@@ -393,13 +386,11 @@ describe("order lists and details", () => {
     });
 
     const todayList = await store.get("/api/orders/pickups?scope=today");
-    expect(todayList.body.orders.map((order: { id: number }) => order.id)).toEqual([late.orderId, today.orderId]);
-    expect(todayList.body.orders[0]).toMatchObject({ is_overdue: true, days_overdue: 2 });
+    expect(todayList.body.orders.map((order: { id: number }) => order.id)).toEqual([today.orderId]);
     const upcomingList = await store.get("/api/orders/pickups?scope=upcoming");
     expect(upcomingList.body.orders.map((order: { id: number }) => order.id)).toEqual([upcoming.orderId]);
     expect((await store.get("/api/orders/pickups/counts")).body.counts).toEqual({
-      today: 2,
-      overdue: 1,
+      today: 1,
       upcoming: 1,
       completed: 0,
     });
@@ -425,7 +416,7 @@ describe("actions on a whole order", () => {
     expect(again.body.error).toBe("Only pending orders can be cancelled.");
   });
 
-  it("marks a Confirmed order picked up and cancels a missed one", async () => {
+  it("marks a Confirmed order picked up, also one from an earlier day the job has not reached yet", async () => {
     const product = await createProduct(store, { quantity: 4 });
     const restaurantId = await userId(RESTAURANT);
     const picked = await insertOrderItem({ productId: product.id, restaurantId, quantity: 2, status: "Confirmed" });
@@ -439,8 +430,6 @@ describe("actions on a whole order", () => {
     await pool.query("UPDATE products SET status = 'Sold' WHERE id = $1", [product.id]);
 
     expect((await store.post(`/api/orders/${missed.orderId}/complete`)).status).toBe(200);
-    const notOverdue = await store.post(`/api/orders/${picked.orderId}/cancel-overdue`);
-    expect(notOverdue.body.error).toBe("Only overdue pickups can be cancelled.");
     expect((await store.post(`/api/orders/${picked.orderId}/complete`)).body).toMatchObject({
       message: "Order marked as picked up.",
       order: { status: "Completed" },
@@ -450,21 +439,9 @@ describe("actions on a whole order", () => {
     expect(item.rows[0].picked_up_at).not.toBeNull();
     const notConfirmed = await store.post(`/api/orders/${picked.orderId}/complete`);
     expect(notConfirmed.body.error).toBe("Only accepted orders can be marked as picked up.");
-
-    const late = await insertOrderItem({
-      productId: product.id,
-      restaurantId,
-      quantity: 2,
-      status: "Confirmed",
-      pickupAt: "CURRENT_DATE - 1 + time '10:00'",
-    });
-    const cancel = await store.post(`/api/orders/${late.orderId}/cancel-overdue`);
-    expect(cancel.body).toMatchObject({ message: "Overdue order cancelled.", order: { status: "Cancelled" } });
-    expect((await restaurant.get("/api/notifications")).body.notifications[0]).toMatchObject({
-      type: "ORDER_PICKUP_MISSED",
-      order_id: late.orderId,
-    });
-    expect((await restaurant.post(`/api/orders/${late.orderId}/complete`)).status).toBe(403);
+    expect((await restaurant.post(`/api/orders/${picked.orderId}/complete`)).status).toBe(403);
+    // The store's manual cancel of a missed pickup is gone: the midnight job does it.
+    expect((await store.post(`/api/orders/${picked.orderId}/cancel-overdue`)).status).toBe(404);
   });
 });
 

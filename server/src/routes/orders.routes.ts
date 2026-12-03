@@ -2,7 +2,6 @@ import express from "express";
 import {
   cancelFailedDeliveryRoute,
   cancelOrderRoute,
-  cancelOverdueOrderRoute,
   completeOrderRoute,
   createOrder,
   decideOrderRoute,
@@ -31,7 +30,6 @@ router.get("/pickups/counts", authenticate, authorize("STORE"), getOrderPickupCo
 router.post("/:id/decision", authenticate, authorize("STORE"), decideOrderRoute);
 router.post("/:id/cancel", authenticate, authorize("RESTAURANT"), cancelOrderRoute);
 router.post("/:id/complete", authenticate, authorize("STORE"), completeOrderRoute);
-router.post("/:id/cancel-overdue", authenticate, authorize("STORE"), cancelOverdueOrderRoute);
 router.post("/:id/switch-to-pickup", authenticate, authorize("RESTAURANT"), switchToPickupRoute);
 router.post("/:id/cancel-failed-delivery", authenticate, authorize("RESTAURANT"), cancelFailedDeliveryRoute);
 router.post("/:id/problems", authenticate, authorize("RESTAURANT"), reportProblemRoute);

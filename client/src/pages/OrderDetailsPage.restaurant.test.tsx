@@ -119,17 +119,38 @@ describe("OrderDetailsPage for a restaurant: the hero", () => {
     expect(within(hero()).queryByRole("button", { name: t("orders.cancelButton") })).not.toBeInTheDocument();
   });
 
-  it("marks a late pickup with the coral alert, a peach line and the late step", async () => {
-    renderPage(accepted({ is_overdue: true, pickup_at: at(13, 30, -1) }));
-    expect(await screen.findByRole("heading", { level: 1, name: t("orderPage.headline.late") })).toBeInTheDocument();
-    expect(title()).toHaveAttribute("data-tone", "failure");
-    expect(title()).toHaveClass("text-white");
-    expect(within(hero()).getByTestId("hero-alert")).toBeInTheDocument();
-    expect(line()).toHaveClass("text-[#FFD6CC]");
-    expect(line()).toHaveTextContent("Termin je bio jučer u 13:30. Prodavnica može otkazati narudžbu.");
-    expect(within(steps()[2]!).getByTestId("step-marker")).toHaveAttribute("data-marker", "ringDanger");
-    expect(card("time-card")).toHaveTextContent("Jučer · 13:30");
-    expect(card("time-card")).toHaveTextContent("Kasni 1 dan");
+  it("keeps a pickup past its time today an ordinary accepted pickup (nothing is late)", async () => {
+    renderPage(accepted({ pickup_at: at(10, 0) }));
+    expect(await screen.findByRole("heading", { level: 1, name: t("orderPage.headline.accepted") })).toBeInTheDocument();
+    expect(title()).not.toHaveAttribute("data-tone", "failure");
+    expect(within(hero()).queryByTestId("hero-alert")).not.toBeInTheDocument();
+    expect(card("time-card")).toHaveTextContent("Danas · 10:00");
+  });
+
+  it("shows a missed pickup the system cancelled at midnight, with the reason", async () => {
+    renderPage(
+      pickupOrder({
+        status: "Cancelled",
+        pickup_at: at(13, 30, -1),
+        items: [makeOrderItem({ id: 41, status: "Cancelled" })],
+        history: [
+          {
+            id: 7,
+            item_id: null,
+            from_status: "Confirmed",
+            to_status: "Cancelled",
+            source: "SYSTEM",
+            reason: "Not picked up by the end of the pickup day.",
+            product_name: null,
+            created_at: at(0, 0),
+          },
+        ],
+        steps: { ...makeOrderDetails().steps, cancelled_at: at(0, 0), cancelled_by: "SYSTEM" },
+      }),
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: t("orderPage.headline.cancelled.SYSTEM") })).toBeInTheDocument();
+    expect(line()).toHaveTextContent("Nije preuzeto do kraja dana preuzimanja.");
+    expect(stepStates()).toEqual(["done", "failed"]);
   });
 
   it("shows the courier on the way to the store with the exact times", async () => {

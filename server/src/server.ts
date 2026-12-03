@@ -8,6 +8,7 @@ import { EmailConfigError, loadEmailConfig, type EmailConfig } from './email/con
 import { startEmailWorker } from './email/queue.js';
 import { startLiveListener } from './live/listener.js';
 import { startAutoRejectJob } from './jobs/autoRejectOrders.js';
+import { startMissedPickupJob } from './jobs/cancelMissedPickups.js';
 import { startCourierRatingJob } from './jobs/courierRatings.js';
 import { startReportCleanupJob } from './jobs/reportRequests.js';
 import { DeliveryConfigError, loadDeliveryConfig, type DeliveryConfig } from './delivery/config.js';
@@ -49,6 +50,7 @@ startCreditRenewalJob();
 startUploadCleanupJob();
 startEmailWorker(emailConfig);
 startAutoRejectJob();
+startMissedPickupJob();
 startCourierRatingJob();
 startReportCleanupJob();
 startLiveListener();

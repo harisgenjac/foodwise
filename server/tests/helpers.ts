@@ -189,8 +189,8 @@ export const acceptItem = async (store: Agent, itemId: number) =>
 export const rejectItem = async (store: Agent, itemId: number) =>
   store.post(`/api/orders/${await orderOf(itemId)}/decision`).send({ reject_order: true, reason: "QUALITY" });
 
-// cancel (restaurant), complete or cancel-overdue (store) on the order of an item.
-export const itemOrderAction = async (agent: Agent, itemId: number, action: "cancel" | "complete" | "cancel-overdue") =>
+// cancel (restaurant) or complete (store) on the order of an item.
+export const itemOrderAction = async (agent: Agent, itemId: number, action: "cancel" | "complete") =>
   agent.post(`/api/orders/${await orderOf(itemId)}/${action}`);
 
 export interface OrderItemInput {

@@ -14,11 +14,11 @@ import { shiftPickup } from "../support/db.js";
 import { open, toast } from "../support/ui.js";
 
 // The restaurant's My orders (design/my-orders/): a fresh restaurant (so its list holds only this
-// test's orders) has a pending pickup, a pickup accepted for earlier today, one accepted for
-// yesterday and an accepted delivery from the seeded store. It filters Active by Dostava, opens a
-// step's info, cancels the pending order, then filters History by period and status and opens the
-// order. A pickup from today past its time is not late, yesterday's is. Nothing scrolls sideways at
-// 375 px. The open orders are cancelled by the admin afterwards and the store's pin is removed.
+// test's orders) has a pending pickup, a pickup accepted for earlier today and an accepted delivery
+// from the seeded store. It filters Active by Dostava, opens a step's info, cancels the pending
+// order, then filters History by period and status and opens the order. A pickup from today past
+// its time is not late (nothing is: a missed pickup is cancelled at midnight). Nothing scrolls
+// sideways at 375 px. The open orders are cancelled by the admin afterwards and the store's pin is removed.
 
 const VISOKO = { latitude: 43.9889, longitude: 18.1781 };
 const orderIds: number[] = [];
@@ -63,7 +63,6 @@ test("a restaurant follows, filters and cancels its orders on My orders", async 
   const names = {
     pending: uniqueName("E2E Moje Šljive"),
     today: uniqueName("E2E Moje Jaja"),
-    yesterday: uniqueName("E2E Moje Hljeb"),
     delivery: uniqueName("E2E Moje Grožđe"),
   };
   const orders: Record<keyof typeof names, { id: number; code: string }> = {} as never;
@@ -73,11 +72,9 @@ test("a restaurant follows, filters and cancels its orders on My orders", async 
     orderIds.push(orders[key].id);
   }
   await acceptOrder(store, orders.today.id);
-  await acceptOrder(store, orders.yesterday.id);
   await acceptOrder(store, orders.delivery.id, new Date(Date.now() + 20 * 60_000));
-  // sendOrder picks today at 23:59: today at 00:01 (passed, not late) and yesterday at 13:30.
+  // sendOrder picks today at 23:59: today at 00:01 (passed, not late).
   await shiftPickup(orders.today.id, "-23 hours -58 minutes");
-  await shiftPickup(orders.yesterday.id, "-1 day -10 hours -29 minutes");
   await store.dispose();
 
   const context = await browser.newContext({ storageState: fresh.storageState });
@@ -87,11 +84,9 @@ test("a restaurant follows, filters and cancels its orders on My orders", async 
   await expect(page.getByRole("tab", { name: /Aktivne/ })).toHaveAttribute("aria-selected", "true");
   await expect(card(names.pending)).toBeVisible();
 
-  await test.step("Kasni samo preuzimanje od jučer, ne ono od danas kojem je prošlo vrijeme", async () => {
+  await test.step("Preuzimanje od danas kojem je prošlo vrijeme ne kasni", async () => {
     await expect(card(names.today).getByTestId("late-badge")).toHaveCount(0);
     await expect(card(names.today).getByTestId("order-when")).toHaveText("Danas · 00:01");
-    await expect(card(names.yesterday).getByTestId("late-badge")).toHaveText("Kasni");
-    await expect(card(names.yesterday).getByText("Kasni · bilo jučer u 13:30")).toBeVisible();
   });
 
   await test.step("Filter Dostava ostavlja samo dostavu; info koraka se otvara", async () => {
@@ -117,7 +112,7 @@ test("a restaurant follows, filters and cancels its orders on My orders", async 
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: "Očisti", exact: true }).click();
-    await expect(page.getByTestId("my-order-card")).toHaveCount(4);
+    await expect(page.getByTestId("my-order-card")).toHaveCount(3);
   });
 
   await test.step("Restoran otkazuje narudžbu na čekanju", async () => {

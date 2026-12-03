@@ -10,7 +10,6 @@ import { rateOrderCourier } from "../services/courierRatings.js";
 import {
   cancelFailedDelivery,
   cancelOrder,
-  cancelOverdueOrder,
   completeOrder,
   switchToPickup,
 } from "../services/orders/actions.js";
@@ -145,12 +144,6 @@ export const completeOrderRoute = orderAction(
   (client, storeId, orderId) => completeOrder(client, storeId, orderId),
   "Order marked as picked up.",
   "An error occurred while confirming the pickup.",
-);
-
-export const cancelOverdueOrderRoute = orderAction(
-  (client, storeId, orderId) => cancelOverdueOrder(client, storeId, orderId),
-  "Overdue order cancelled.",
-  "An error occurred while cancelling the order.",
 );
 
 // After a failed delivery: the restaurant picks the order up itself, or cancels it.

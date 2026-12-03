@@ -6,7 +6,7 @@ import { ScooterIcon } from "../dashboard/HomeIllustrations.js";
 import { formatKm } from "../dashboard/OfferCard.js";
 import { formatClock } from "../../utils/delivery.js";
 import { deliveryFailedBeforePickup } from "../../utils/orders.js";
-import { daysLate, deliveryArrival, deliveryFailed, deliveryFailureText } from "../../utils/orderSteps.js";
+import { deliveryArrival, deliveryFailed, deliveryFailureText } from "../../utils/orderSteps.js";
 import { cardDayTime, courierComing, courierTiming, durationText } from "../../utils/orderPage.js";
 import { hoursText } from "../../utils/schedule.js";
 import { openState, openStateDetail } from "../../utils/storeHours.js";
@@ -82,7 +82,7 @@ function timeTile(order: OrderDetails, t: TFunction, now: number): Tile {
   }
   // A pickup (also after a failed delivery switched to pickup).
   const hours = hoursText(order.store.pickup_schedule, t);
-  const sub = order.is_overdue ? c("late", { count: daysLate(order) }) : hours ? c("pickupHours", { hours }) : "";
+  const sub = hours ? c("pickupHours", { hours }) : "";
   return tile(c("pickup"), cardDayTime(order.pickup_at, t), sub);
 }
 

@@ -1,9 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  AlertTriangle,
   ArrowRight,
-  CalendarX,
   CircleCheck,
   Clock,
   PackageCheck,
@@ -18,40 +16,32 @@ import type { Order } from "../../types/index.js";
 interface PickupCardProps {
   order: Order;
   onComplete?: (order: Order) => void;
-  onCancelOverdue?: (order: Order) => void;
 }
 
 // "18.09." in both languages (browsers format Bosnian short dates inconsistently).
 const shortDate = (date: Date) =>
   `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.`;
 
-// One handover of a whole order: the time on the left (brand, danger when overdue, success once
-// picked up), the order and the other party in the middle, the actions on the right.
-function PickupCard({ order, onComplete, onCancelOverdue }: PickupCardProps) {
+// One handover of a whole order: the time on the left (brand, success once picked up), the order
+// and the other party in the middle, the actions on the right. A missed pickup is cancelled at
+// midnight, so nothing here is ever late.
+function PickupCard({ order, onComplete }: PickupCardProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const isDelivery = order.fulfilment_method === "DELIVERY";
   // The goods left the store: picked up, or taken by the courier.
   const isCompleted = order.status === "Completed" || order.status === "InDelivery";
-  const isOverdue = Boolean(order.is_overdue);
   const pickup = new Date(order.pickup_at);
   const pickedUpAt = new Date(order.picked_up_at ?? order.updated_at);
-  const daysOverdue = order.days_overdue ?? 0;
 
-  const tone = isCompleted
-    ? "bg-success-100 text-success-800"
-    : isOverdue
-      ? "bg-danger-50 text-danger-700"
-      : "bg-brand-50 text-brand-800";
+  const tone = isCompleted ? "bg-success-100 text-success-800" : "bg-brand-50 text-brand-800";
 
   return (
     <article
       data-testid="pickup-card"
       onClick={() => navigate(`/orders/${order.id}`)}
-      className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:flex-row ${
-        isOverdue ? "border-danger-100" : "border-neutral-100"
-      }`}
+      className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:flex-row"
     >
       <div
         className={`flex shrink-0 items-center justify-between gap-2 px-4 py-3 sm:w-36 sm:flex-col sm:justify-center sm:py-4 ${tone}`}
@@ -61,12 +51,6 @@ function PickupCard({ order, onComplete, onCancelOverdue }: PickupCardProps) {
           <span className="text-2xl font-bold tracking-tight">{pickup.toLocaleTimeString(i18n.language, TIME_OF_DAY)}</span>
           <span className="text-xs font-medium opacity-80">{shortDate(pickup)}</span>
         </div>
-        {isOverdue && (
-          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-danger-100 px-2 py-0.5 text-xs font-semibold text-danger-700">
-            <AlertTriangle className="h-3 w-3" />
-            {daysOverdue > 0 ? t("pickups.overdueDays", { count: daysOverdue }) : t("pickups.overdueToday")}
-          </span>
-        )}
         {isCompleted && <CircleCheck className="h-5 w-5" strokeWidth={2} />}
       </div>
 
@@ -128,32 +112,17 @@ function PickupCard({ order, onComplete, onCancelOverdue }: PickupCardProps) {
             {t("pickups.courierCollects")}
           </span>
         ) : (
-          <>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onComplete?.(order);
-              }}
-              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 px-3 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
-            >
-              <PackageCheck className="h-4 w-4" />
-              {t("pickups.completeButton")}
-            </button>
-            {isOverdue && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onCancelOverdue?.(order);
-                }}
-                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-200 px-3 py-2.5 text-sm font-semibold text-danger-700 transition-colors hover:bg-danger-50"
-              >
-                <CalendarX className="h-4 w-4" />
-                {t("pickups.cancelOverdueButton")}
-              </button>
-            )}
-          </>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onComplete?.(order);
+            }}
+            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 px-3 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
+          >
+            <PackageCheck className="h-4 w-4" />
+            {t("pickups.completeButton")}
+          </button>
         )}
         <Link
           to={`/orders/${order.id}`}

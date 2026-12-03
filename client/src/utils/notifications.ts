@@ -33,6 +33,7 @@ export const NOTIFICATION_META: Record<NotificationType, { icon: LucideIcon; sty
   ORDER_AUTO_REJECTED: { icon: CircleX, style: "bg-danger-50 text-danger-700" },
   ORDER_COMPLETED: { icon: PackageCheck, style: "bg-success-100 text-success-800" },
   ORDER_PICKUP_MISSED: { icon: CalendarX, style: "bg-danger-50 text-danger-700" },
+  ORDER_AUTO_CANCELLED_NOT_PICKED_UP: { icon: CalendarX, style: "bg-danger-50 text-danger-700" },
   ORDER_PICKUP_TODAY: { icon: Clock, style: "bg-info-50 text-info-700" },
   ORDER_ITEMS_EXPIRED: { icon: CalendarX, style: "bg-warning-50 text-warning-700" },
   ORDER_EXPIRED: { icon: CalendarX, style: "bg-danger-50 text-danger-700" },

@@ -219,7 +219,6 @@ export const makeOrder = (overrides: Partial<Order> = {}): Order => ({
   updated_at: "2030-01-01T00:00:00.000Z",
   store_id: 2,
   restaurant_id: 1,
-  is_overdue: false,
   auto_reject_at: null,
   item_count: 1,
   accepted_count: 0,

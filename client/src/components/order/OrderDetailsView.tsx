@@ -20,6 +20,7 @@ import {
   Wallet,
 } from "lucide-react";
 import DetailItem from "../product/DetailItem.js";
+import { translateServerMessage } from "../../i18n/serverMessages.js";
 import {
   changeReasonText,
   autoRejected,
@@ -150,12 +151,6 @@ function OrderDetailsView({ order, viewer, actions }: OrderDetailsViewProps) {
               {order.is_partial && (
                 <span className="inline-flex rounded-full bg-warning-50 px-2.5 py-1 text-xs font-semibold text-warning-700">
                   {t("orders.partiallyAccepted")}
-                </span>
-              )}
-              {order.is_overdue && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2.5 py-1 text-xs font-semibold text-danger-700">
-                  <AlertTriangle className="h-3 w-3" />
-                  {t("pickups.overdueToday")}
                 </span>
               )}
             </div>
@@ -346,7 +341,7 @@ function OrderDetailsView({ order, viewer, actions }: OrderDetailsViewProps) {
             {order.history.map((entry) => (
               <li key={entry.id} data-testid="order-history" className="text-sm">
                 <p className="text-neutral-800">{historyText(entry)}</p>
-                {entry.reason && <p className="text-neutral-500">{entry.reason}</p>}
+                {entry.reason && <p className="text-neutral-500">{translateServerMessage(entry.reason)}</p>}
                 <time dateTime={entry.created_at} className="text-xs text-neutral-500">
                   {formatOrderDateTime(entry.created_at)}
                 </time>

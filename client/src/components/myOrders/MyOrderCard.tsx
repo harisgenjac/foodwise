@@ -38,7 +38,7 @@ function sentText(order: Order, t: ReturnType<typeof useTranslation>["t"], langu
 }
 
 // One active order on My orders (design/my-orders/my-orders.html): the store's avatar and name, the
-// code and when it was sent, "Kasni" and the status pill; the steps; the store's answer deadline or
+// code and when it was sent and the status pill; the steps; the store's answer deadline or
 // the failed-delivery note; and the bottom row with the products, the pickup or delivery time, the
 // total (the old one struck through after a partial acceptance), "Otkaži" while Pending and
 // "Detalji →".
@@ -49,13 +49,12 @@ function MyOrderCard({ order, onCancel }: MyOrderCardProps) {
   const isDelivery = order.fulfilment_method === "DELIVERY";
   const failed = deliveryFailed(order);
   const arrival = deliveryArrival(order);
-  const late = order.is_overdue;
   const steps = buildOrderSteps(order, t, i18n.language);
   const storeName = order.business_name ?? "";
 
   let when = dayDotTime(order.pickup_at, t);
   if (isDelivery) when = failed ? t("myOrders.card.failed") : arrival ? dayDotTime(arrival, t) : "";
-  const whenDanger = late || failed;
+  const whenDanger = failed;
 
   return (
     <article data-testid="my-order-card" aria-labelledby={`order-${order.id}-title`} className={`${CARD_CLASS} flex flex-col gap-[18px] px-4 py-5 sm:px-6`}>
@@ -81,15 +80,6 @@ function MyOrderCard({ order, onCancel }: MyOrderCardProps) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {late && (
-            <span
-              data-testid="late-badge"
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-danger-700 px-2.5 text-xs font-bold whitespace-nowrap text-white"
-            >
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("pickups.overdueToday")}
-            </span>
-          )}
           <OrderStatusPill order={order} />
         </div>
       </div>

@@ -168,7 +168,6 @@ export const orderHeadline = (order: OrderDetails, t: TFunction, now: number): H
 
   // A pickup order (also one the restaurant switched to pickup after a failed delivery).
   const when = dayAtTime(order.pickup_at, t);
-  if (order.is_overdue) return { title: h("late"), line: h("lateLine", { when }), tone: "failure" };
   if (order.steps.switched_to_pickup_at || delivery) {
     return { title: h("switchedToPickup"), line: h("pickupLine", { when }), tone: "default" };
   }

@@ -1,5 +1,6 @@
 import request from "supertest";
 import app from "../src/app.js";
+import { cancelMissedPickups } from "../src/jobs/cancelMissedPickups.js";
 import pool from "../src/config/db.js";
 import { getDeliveryProvider } from "../src/delivery/config.js";
 import { MockProvider, type SimulateOptions } from "../src/delivery/mock.js";
@@ -422,9 +423,8 @@ describe("delivery orders and the store's pickup actions", () => {
     expect(response.body.error).toBe("A delivery order is completed when the courier delivers it.");
 
     await pool.query("UPDATE orders SET pickup_at = pickup_at - INTERVAL '2 days' WHERE id = $1", [orderId]);
-    expect((await orderOf(orderId)).is_overdue).toBe(false);
-    expect((await store.get("/api/orders/pickups/counts")).body.counts.overdue).toBe(0);
-    expect((await store.post(`/api/orders/${orderId}/cancel-overdue`)).status).toBe(400);
+    expect(await cancelMissedPickups()).toBe(0);
+    expect((await orderOf(orderId)).status).toBe("Confirmed");
   });
 
   it("an admin's cancel also cancels the delivery with the provider", async () => {

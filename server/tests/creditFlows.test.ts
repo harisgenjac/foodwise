@@ -1,5 +1,6 @@
 import pool from "../src/config/db.js";
 import { getBalance } from "../src/services/creditService.js";
+import { cancelMissedPickups } from "../src/jobs/cancelMissedPickups.js";
 import { expireProducts } from "../src/jobs/expireProducts.js";
 import {
   type Agent,
@@ -262,7 +263,7 @@ describe("restaurant: orders cost no credits", () => {
     const missed = await orderOne(restaurant, productId, 1);
     await acceptItem(store, missed);
     await pool.query("UPDATE orders SET pickup_at = NOW() - INTERVAL '2 days' WHERE id = $1", [await orderOf(missed)]);
-    expect((await itemOrderAction(store, missed, "cancel-overdue")).status).toBe(200);
+    expect(await cancelMissedPickups()).toBe(1);
     await orderOne(restaurant, productId, 1);
     await pool.query("UPDATE products SET expiry_date = CURRENT_DATE - 1 WHERE id = $1", [productId]);
     await expireProducts();

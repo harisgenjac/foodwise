@@ -190,7 +190,6 @@ function StoreOrdersPage() {
               order={order}
               onDecide={(chosen, step) => setDeciding({ order: chosen, step })}
               onComplete={(chosen) => pickupActions.request("complete", chosen)}
-              onCancelOverdue={(chosen) => pickupActions.request("cancel-overdue", chosen)}
             />
           ))}
         </div>

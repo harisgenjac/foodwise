@@ -5,7 +5,7 @@ import { ADMIN_PAGE_SIZE, CARD_PAGE_SIZE, listPage, parsePage, parseSort } from 
 import { parseCityFilter } from "../../utils/cities.js";
 import { parseOrderCode } from "./codes.js";
 import { storeLogo } from "../../utils/branding.js";
-import { AUTO_REJECT_AT, IS_OVERDUE, ORDER_STATUSES } from "./status.js";
+import { AUTO_REJECT_AT, ORDER_STATUSES } from "./status.js";
 import { PROBLEM_REPORT_HOURS } from "../orderProblems.js";
 import { COURIER_RATING_DAYS } from "../courierRatings.js";
 import { isValidDate } from "../../utils/dates.js";
@@ -63,7 +63,6 @@ const ORDER_COLUMNS = `
      FROM deliveries WHERE deliveries.order_id = orders.id) AS delivery,
     orders.decided_at, orders.picked_up_at, orders.created_at, orders.updated_at,
     orders.store_id, orders.restaurant_id,
-    ${IS_OVERDUE} AS is_overdue,
     CASE WHEN orders.status = 'Pending' THEN ${AUTO_REJECT_AT} END AS auto_reject_at,
     lines.item_count::int AS item_count, lines.accepted_count::int AS accepted_count,
     lines.ordered_total::text AS ordered_total, lines.current_total::text AS total,
@@ -327,15 +326,16 @@ const PICKUP_SCOPES =["today", "upcoming", "completed"];
 const PICKUP_TODAY = "orders.status = 'Confirmed' AND orders.pickup_at::date <= CURRENT_DATE";
 const PICKUP_COMPLETED = "orders.status IN ('InDelivery', 'Completed')";
 
-// Today (and late ones from earlier days), upcoming, or picked up (the only paged scope: an open
-// or late pickup must never hide on a later page). Null for an invalid filter.
+// Today, upcoming, or picked up (the only paged scope: an open order must never hide on a later
+// page). Today also keeps an accepted delivery order from an earlier day (its delivery failed and
+// waits for the restaurant's choice); a missed pickup is cancelled at midnight
+// (jobs/cancelMissedPickups.ts). Null for an invalid filter.
 export const listPickupOrders = async (storeId: number, query: Request["query"]) => {
   const { scope, name } = query;
   if (typeof scope !== "string" || !PICKUP_SCOPES.includes(scope)) return null;
   const page = scope === "completed" ? parsePage(query, CARD_PAGE_SIZE) : null;
   if (scope === "completed" && !page) return null;
   const columns = `${ORDER_COLUMNS},
-    CASE WHEN orders.fulfilment_method = 'PICKUP' THEN GREATEST(CURRENT_DATE - orders.pickup_at::date, 0) ELSE 0 END AS days_overdue,
     parties.business_name, cities.name AS city, parties.phone AS party_phone,
     ${storeLogo("parties")} AS party_logo_url`;
   let from = `FROM orders
@@ -365,7 +365,7 @@ export const listPickupOrders = async (storeId: number, query: Request["query"])
     );
     return { orders: rows, total };
   }
-  // Open pickups by time (missed ones from earlier days come first), all of them.
+  // Open orders by time, all of them.
   const result = await pool.query(`SELECT ${columns} ${from} ORDER BY orders.pickup_at ASC, orders.id ASC`, values);
   return { orders: result.rows };
 };
@@ -374,7 +374,6 @@ export const countPickupOrders = async (storeId: number) => {
   const result = await pool.query(
     `SELECT
        COUNT(*) FILTER (WHERE ${PICKUP_TODAY}) AS today,
-       COUNT(*) FILTER (WHERE ${IS_OVERDUE}) AS overdue,
        COUNT(*) FILTER (WHERE orders.status = 'Confirmed' AND orders.pickup_at::date > CURRENT_DATE) AS upcoming,
        COUNT(*) FILTER (WHERE ${PICKUP_COMPLETED}) AS completed
      FROM orders
@@ -384,7 +383,6 @@ export const countPickupOrders = async (storeId: number) => {
   const row = result.rows[0];
   return {
     today: parseInt(row.today, 10),
-    overdue: parseInt(row.overdue, 10),
     upcoming: parseInt(row.upcoming, 10),
     completed: parseInt(row.completed, 10),
   };
@@ -396,7 +394,6 @@ const READY_TIME = `(CASE WHEN orders.fulfilment_method = 'DELIVERY' AND orders.
     THEN orders.ready_at AT TIME ZONE current_setting('TimeZone') ELSE orders.pickup_at END)`;
 
 // The orders a store packs today: accepted, ready today, not yet with the courier or picked up.
-// Missed pickups from earlier days stay on the pickups page.
 const PACKING_ORDERS = `orders.store_id = $1 AND orders.status = 'Confirmed' AND ${READY_TIME}::date = CURRENT_DATE`;
 
 // The store's packing list: today's orders by ready time with their items, and every accepted
@@ -432,7 +429,7 @@ export const listPackingList = async (storeId: number) => {
 // The store home page's "Danas" order counts. Each accepted order is in at most one of them, by its
 // ready time (the app has no "ready" status):
 // - to_prepare: accepted, ready today and that time still ahead (the earliest as first_ready_at);
-// - to_hand_over: accepted and that time already passed, missed ones from earlier days included,
+// - to_hand_over: accepted and that time already passed (a delivery from an earlier day included),
 //   split by method (a delivery order leaves this once the courier has it: InDelivery).
 // `pending` waits for the store's answer; first_deadline is the closest automatic rejection.
 export const countStoreToday = async (storeId: number) => {

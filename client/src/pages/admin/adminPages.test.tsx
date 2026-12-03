@@ -409,7 +409,7 @@ describe("AdminOrdersPage", () => {
   it("lists orders by code and offers cancelling only open ones with a reason", async () => {
     const respond = vi.fn(() => ({
       orders: [
-        order({ id: 20, code: "K7PM", status: "Confirmed", is_overdue: true }),
+        order({ id: 20, code: "K7PM", status: "Confirmed" }),
         order({ id: 21, code: "AB23", status: "Completed" }),
       ],
       total: 2,
@@ -424,7 +424,6 @@ describe("AdminOrdersPage", () => {
 
     expect(await findInTable("#K7PM")).toHaveAttribute("href", "/admin/orders/20");
     expect(respond).toHaveBeenCalledWith(expect.objectContaining({ user_id: "5" }));
-    expect(within(screen.getByRole("table")).getByText(t("admin.orders.late"))).toBeInTheDocument();
     const cancelButtons = within(screen.getByRole("table")).getAllByRole("button", { name: t("admin.orders.cancel") });
     expect(cancelButtons).toHaveLength(1);
 
