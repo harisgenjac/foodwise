@@ -6,7 +6,8 @@ import FormField, { inputStyle } from "../form/FormField.js";
 import CitySelect from "../form/CitySelect.js";
 import { LOGO_ACCEPT } from "../../hooks/useLogoPreview.js";
 import { assetUrl } from "../../api/axios.js";
-import { HintTip, Switch } from "./ui.js";
+import { Switch } from "./ui.js";
+import HintTip from "../common/HintTip.js";
 import type { ProfileDraft, ProfileErrors } from "./draft.js";
 
 const LOGO_TYPES = LOGO_ACCEPT.split(",");
@@ -140,7 +141,7 @@ function BasicInfoSection({
               emptyLabel={t("cities.choose")}
               disabled={isBranch}
               name="city"
-              className={inputStyle}
+              className={`${inputStyle} select-chevron`}
             />
           </FormField>
           {isBranch && <p className="mt-1.5 text-xs text-neutral-600">{t("user.managedByCompany")}</p>}

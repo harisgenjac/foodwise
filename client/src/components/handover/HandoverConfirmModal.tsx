@@ -24,7 +24,6 @@ function HandoverConfirmModal({ order, busy, onClose, onConfirm }: HandoverConfi
   return (
     <ConfirmModal
       variant="success"
-      layout="start"
       icon={HandHelping}
       title={t("handover.confirm.title", { code: formatOrderCode(order.code) })}
       message={

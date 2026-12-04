@@ -11,9 +11,11 @@ import { usePagedLimit } from "../../hooks/usePagedLimit.js";
 import { LIST_PAGE_SIZE } from "../../utils/pagination.js";
 import { formatDisplayDate } from "../../utils/expiry.js";
 import { formatCreditMonth, nextCreditMonth, usageBarColor, usagePercent } from "../../utils/credits.js";
-import { Chip, HintTip, SectionError, Switch } from "./ui.js";
+import { Chip, SectionError, Switch } from "./ui.js";
+import HintTip from "../common/HintTip.js";
 import type { CreditRequest, CreditRequestStatus, Plan, TopupPackage } from "../../types/index.js";
 import type { CreditDraft } from "./draft.js";
+import { formatPriceNumber } from "../../utils/format.js";
 
 const STATUS_TONE: Record<CreditRequestStatus, "success" | "warning" | "danger" | "neutral"> = {
   PENDING: "warning",
@@ -141,7 +143,7 @@ function CreditsSection({ value, onChange, error, reloadKey }: CreditsSectionPro
             <span className="font-bold text-neutral-900">{plan.name}</span>
             <span className="mt-1 text-2xl font-extrabold text-neutral-900">{plan.credits_per_period}</span>
             <span className="text-xs text-neutral-600">{t("credits.profile.creditsPerMonth")}</span>
-            <span className="mt-2 text-sm font-bold text-accent-700">{t("credits.profile.price", { price: plan.price })}</span>
+            <span className="mt-2 text-sm font-bold text-accent-700">{t("credits.profile.price", { price: formatPriceNumber(plan.price) })}</span>
           </button>
         );
       })}
@@ -327,7 +329,7 @@ function CreditsSection({ value, onChange, error, reloadKey }: CreditsSectionPro
                 <span className="text-lg font-extrabold text-neutral-900">
                   +{t("credits.profile.creditsCount", { count: topup.credits })}
                 </span>
-                <span className="mt-1 text-sm font-bold text-accent-700">{t("credits.profile.price", { price: topup.price })}</span>
+                <span className="mt-1 text-sm font-bold text-accent-700">{t("credits.profile.price", { price: formatPriceNumber(topup.price) })}</span>
               </button>
             ))}
           </div>

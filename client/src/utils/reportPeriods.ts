@@ -32,9 +32,9 @@ export function isValidPeriod({ from, to }: { from: string; to: string }) {
   return days <= MAX_PERIOD_DAYS;
 }
 
-// A period as "01/11 – 30/11/2026", or with both years when they differ ("01/12/2025 – 31/01/2026").
+// A period as "01.11. – 30.11.2026.", or with both years when they differ ("01.12.2025. – 31.01.2026.").
 export function formatPeriod(from: string, to: string) {
   const end = formatDisplayDate(to);
   const start = formatDisplayDate(from);
-  return from.slice(0, 4) === to.slice(0, 4) ? `${start.slice(0, 5)} – ${end}` : `${start} – ${end}`;
+  return from.slice(0, 4) === to.slice(0, 4) ? `${start.slice(0, 6)} – ${end}` : `${start} – ${end}`;
 }

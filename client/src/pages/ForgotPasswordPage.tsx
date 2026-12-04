@@ -8,6 +8,7 @@ import AuthLayout from "../components/AuthLayout.js";
 import FormField, { inputStyle } from "../components/form/FormField.js";
 import { useFormValidation } from "../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../utils/validation.js";
+import { BUTTON_PRIMARY } from "../components/common/buttonStyles.js";
 
 // "Forgot password?": the user enters their email and the server sends a link to set a new
 // password. The answer is the same whether the account exists or not.
@@ -80,7 +81,7 @@ function ForgotPasswordPage() {
         <button
           type="submit"
           disabled={sending}
-          className="mt-2 inline-flex w-full cursor-pointer items-center justify-center rounded-xl bg-brand-800 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:opacity-60"
+          className={`${BUTTON_PRIMARY} mt-2 w-full`}
         >
           {t("auth.forgot.submit")}
         </button>

@@ -25,6 +25,7 @@ import {
   formatCreditMonth,
 } from "../../utils/credits.js";
 import type { AdminCreditRequest } from "../../types/index.js";
+import { formatPrice } from "../../utils/format.js";
 
 type Decision = { request: AdminCreditRequest; action: CreditRequestAction };
 
@@ -91,7 +92,7 @@ function AdminCreditRequestsPage() {
         <>
           <p className="font-medium text-neutral-800">{requestTypes[request.request_type]}</p>
           <p className="text-xs text-neutral-500">
-            {describeCreditRequest(request, t)} · {request.price} KM
+            {describeCreditRequest(request, t)} · {formatPrice(request.price)}
           </p>
           {(request.auto_renew || request.source === "AUTO_RENEW") && (
             <span className="mt-1 inline-flex rounded-full bg-info-50 px-2 py-0.5 text-xs font-semibold text-info-700">

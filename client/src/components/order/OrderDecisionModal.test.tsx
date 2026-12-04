@@ -36,9 +36,9 @@ describe("OrderDecisionModal", () => {
     const { onClose, onDecided } = renderModal();
 
     expect(screen.getByRole("heading", { name: t("orders.decision.title", { code: "#K7PM" }) })).toBeInTheDocument();
-    expect(screen.getByTestId("decision-total")).toHaveTextContent(t("orders.decision.total", { total: "84.00 KM" }));
+    expect(screen.getByTestId("decision-total")).toHaveTextContent(t("orders.decision.total", { total: "84,00 KM" }));
     await userEvent.click(button("orders.decision.confirmDecision"));
-    expect(screen.getByText(t("orders.decision.summaryAll", { count: 2, total: "84.00 KM" }))).toBeInTheDocument();
+    expect(screen.getByText(t("orders.decision.summaryAll", { count: 2, total: "84,00 KM" }))).toBeInTheDocument();
     await userEvent.click(button("orders.decision.save"));
 
     expect(apiMock.post).toHaveBeenCalledWith("/orders/8/decision", {
@@ -68,11 +68,11 @@ describe("OrderDecisionModal", () => {
     await userEvent.type(within(line("Mlijeko")).getByLabelText(t("orders.decision.note")), "Ambalaža oštećena");
 
     expect(screen.getByTestId("decision-total")).toHaveTextContent(
-      t("orders.decision.newTotal", { total: "52.50 KM", ordered: "84.00 KM" }),
+      t("orders.decision.newTotal", { total: "52,50 KM", ordered: "84,00 KM" }),
     );
     await userEvent.click(button("orders.decision.confirmDecision"));
     expect(
-      screen.getByText(t("orders.decision.summary", { accepted: 0, reduced: 1, rejected: 1, total: "52.50 KM" })),
+      screen.getByText(t("orders.decision.summary", { accepted: 0, reduced: 1, rejected: 1, total: "52,50 KM" })),
     ).toBeInTheDocument();
     await userEvent.click(button("orders.decision.save"));
 

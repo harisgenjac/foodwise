@@ -379,7 +379,7 @@ describe("UserCreditsPanel", () => {
 
     expect(await screen.findByText(t("admin.userCredits.pendingTitle"))).toBeInTheDocument();
     expect(pending).toHaveBeenCalledWith({ user_id: 3, status: "PENDING" });
-    expect(screen.getByText(/Standard · .* · 30\.00 KM/)).toBeInTheDocument();
+    expect(screen.getByText(/Standard · .* · 30,00 KM/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: t("admin.creditRequests.approve") }));
     const dialog = screen.getByRole("dialog");

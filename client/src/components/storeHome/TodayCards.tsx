@@ -7,6 +7,7 @@ import { useCredits } from "../../context/CreditsContext.js";
 import { SUBSCRIPTION_SECTION, usageBarColor, usagePercent } from "../../utils/credits.js";
 import { dayAndTime } from "../../utils/storeHome.js";
 import type { StoreHomeToday } from "../../types/index.js";
+import { formatTime } from "../../utils/format.js";
 
 // The tones of the card icons (design/store-home/store.dc.html).
 const TONES = {
@@ -61,7 +62,7 @@ const deadlineLine = (deadline: string, now: number, t: ReturnType<typeof useTra
   return t("storeHome.today.pendingAt", { time: dayAndTime(deadline, now, t, language) });
 };
 
-const timeOf = (value: string) => new Date(value).toLocaleTimeString(undefined, { timeStyle: "short", hourCycle: "h23" });
+const timeOf = (value: string) => formatTime(value);
 
 interface TodayCardsProps {
   today: StoreHomeToday | null;

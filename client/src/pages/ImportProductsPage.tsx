@@ -19,6 +19,8 @@ import CreditHint from "../components/credits/CreditHint.js";
 import { getCreditError, type CreditError } from "../utils/credits.js";
 import { useCredits } from "../context/CreditsContext.js";
 import ConfirmModal from "../components/common/ConfirmModal.js";
+import PageHeader from "../components/common/PageHeader.js";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../components/common/buttonStyles.js";
 
 // Keep in sync with CSV_COLUMNS in server/src/utils/productCsv.ts.
 const CSV_COLUMNS = [
@@ -156,20 +158,8 @@ function ImportProductsPage() {
   return (
     <div className="max-w-6xl mx-auto pb-16">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-neutral-900">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
-              <FileUp className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            {t("importProducts.title")}
-          </h1>
-          <p className="mt-2 text-sm text-neutral-500">{t("importProducts.subtitle")}</p>
-        </div>
-        <button
-          type="button"
-          onClick={downloadTemplate}
-          className="inline-flex w-fit items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 cursor-pointer"
-        >
+        <PageHeader icon={FileUp} title={t("importProducts.title")} subtitle={t("importProducts.subtitle")} className="" />
+        <button type="button" onClick={downloadTemplate} className={`${BUTTON_SECONDARY} w-fit shrink-0`}>
           <Download className="h-4 w-4" />
           {t("importProducts.downloadTemplate")}
         </button>
@@ -184,7 +174,7 @@ function ImportProductsPage() {
           >
             <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
               <PickerField label={t("importProducts.fileLabel")} required error={errorFor("file")}>
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 px-6 py-10 text-center transition-colors hover:border-brand-300 hover:bg-brand-50/40 focus-within:border-brand-800 focus-within:ring-4 focus-within:ring-brand-100">
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-neutral-200 px-6 py-10 text-center transition-colors hover:border-brand-300 hover:bg-brand-50/40 focus-within:border-brand-800 focus-within:ring-4 focus-within:ring-brand-100">
                   <FileUp className="h-8 w-8 text-brand-800" strokeWidth={1.6} />
                   <span className="text-sm font-medium text-neutral-900">
                     {file ? file.name : t("importProducts.chooseFile")}
@@ -222,14 +212,14 @@ function ImportProductsPage() {
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-800 py-3 font-semibold text-white shadow-sm shadow-brand-800/20 transition-all hover:-translate-y-0.5 hover:bg-brand-900 hover:shadow-md disabled:translate-y-0 disabled:opacity-60 cursor-pointer"
+                  className={`${BUTTON_PRIMARY} flex-1`}
                 >
                   <FileUp className="h-5 w-5" strokeWidth={1.8} />
                   {uploading ? t("importProducts.importing") : t("importProducts.importButton")}
                 </button>
                 <Link
                   to="/my-products"
-                  className="rounded-xl border border-neutral-200 bg-white px-6 py-3 text-center text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
+                  className={BUTTON_SECONDARY}
                 >
                   {t("product.cancel")}
                 </Link>

@@ -9,6 +9,7 @@ import { formatCityDistance } from "../../utils/radius.js";
 import StoreNameLink from "../store/StoreNameLink.js";
 import ChainLabel from "../store/ChainLabel.js";
 import type { Product } from "../../types/index.js";
+import { formatDate, formatPrice, formatQuantity } from "../../utils/format.js";
 
 interface DashboardProductCardProps {
   product: Product;
@@ -58,7 +59,7 @@ function DashboardProductCard({ product, showStore = false, actions }: Dashboard
               )}
             </p>
           ) : (
-            <p className="text-xs text-neutral-500">{new Date(product.created_at).toLocaleDateString()}</p>
+            <p className="text-xs text-neutral-500">{formatDate(product.created_at)}</p>
           )}
           <h3 className="text-lg font-bold text-neutral-800 line-clamp-1">{product.name}</h3>
         </div>
@@ -75,20 +76,20 @@ function DashboardProductCard({ product, showStore = false, actions }: Dashboard
           <div className="flex justify-between gap-2">
             <dt className="text-neutral-500">{t("dashboard.price")}</dt>
             <dd className="text-right">
-              <span className="mr-1 text-neutral-500 line-through">{product.original_price} KM</span>
-              <span className="font-semibold text-accent-700">{product.discounted_price} KM</span>
+              <span className="mr-1 text-neutral-500 line-through">{formatPrice(product.original_price)}</span>
+              <span className="font-semibold text-accent-700">{formatPrice(product.discounted_price)}</span>
             </dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-neutral-500">{t("dashboard.quantity")}</dt>
             <dd className="font-medium text-neutral-800">
-              {product.available_quantity ?? product.quantity} {units[product.unit] || product.unit}
+              {formatQuantity(product.available_quantity ?? product.quantity)} {units[product.unit] || product.unit}
             </dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-neutral-500">{t("dashboard.expiryDate")}</dt>
             <dd className={`font-medium ${expiryStyle}`}>
-              {new Date(product.expiry_date).toLocaleDateString()}
+              {formatDate(product.expiry_date)}
             </dd>
           </div>
         </dl>

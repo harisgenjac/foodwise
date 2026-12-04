@@ -9,6 +9,7 @@ import FormField, { inputStyle } from "../components/form/FormField.js";
 import RequiredHint from "../components/form/RequiredHint.js";
 import { useFormValidation } from "../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../utils/validation.js";
+import { BUTTON_PRIMARY } from "../components/common/buttonStyles.js";
 
 // What another page can pass to the login page in the navigation state.
 export interface LoginState {
@@ -109,7 +110,7 @@ function LoginPage() {
         </div>
         <button
           type="submit"
-          className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-800 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900"
+          className={`${BUTTON_PRIMARY} mt-2 w-full`}
         >
           {t("auth.loginButton")}
         </button>

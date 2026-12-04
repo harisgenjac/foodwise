@@ -55,7 +55,7 @@ describe("CreditsPage", () => {
     expect(within(section).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
     expect(within(section).getByRole("img", { name: t("credits.page.usedPercent", { percent: 20 }) })).toBeInTheDocument();
     expect(within(section).getByText(t("credits.page.usedPill", { count: 10 }))).toBeInTheDocument();
-    expect(within(section).getByText(/^Ističu 31\/03\/2030 · /)).toBeInTheDocument();
+    expect(within(section).getByText(/^Ističu 31\.03\.2030\. · /)).toBeInTheDocument();
     expect(within(section).getByText(t("credits.page.donationsFree"))).toBeInTheDocument();
     expect(screen.queryByText(/Zadnje osvježeno/)).not.toBeInTheDocument();
   });

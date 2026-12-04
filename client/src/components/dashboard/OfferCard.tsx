@@ -4,10 +4,12 @@ import { useTranslation } from "react-i18next";
 import { CalendarClock } from "lucide-react";
 import ProductImage from "../product/ProductImage.js";
 import { getDaysUntilExpiry } from "../../utils/expiry.js";
+import { formatPrice } from "../../utils/format.js";
 import { formatNumber } from "../../utils/numbers.js";
 import type { Product } from "../../types/index.js";
 
-export const formatKm = (value: number, language: string) => `${formatNumber(value, language, 2)} KM`;
+// "9,50 KM": the shared price formatter (utils/format).
+export const formatKm = (value: number, language: string) => formatPrice(value, language);
 
 // The discount of a price against the full one, in whole percent (0 without a full price).
 export const discountPercent = (original: number, discounted: number) =>

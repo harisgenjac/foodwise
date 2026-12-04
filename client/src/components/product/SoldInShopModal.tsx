@@ -5,7 +5,9 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { Scale, Store, TriangleAlert } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import Modal, { ModalBody, ModalFooter, ModalHeader, modalFormStyle } from "./Modal.js";
+import Modal, { ModalBody, ModalFooter, modalFormStyle } from "./Modal.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_PRIMARY, DialogHeading } from "../common/dialog.js";
+import { formatQuantity } from "../../utils/format.js";
 import FormField, { inputStyle } from "../form/FormField.js";
 import RequiredHint from "../form/RequiredHint.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
@@ -31,7 +33,8 @@ interface PendingOrder {
 }
 
 // Rounds away float noise (10 − 2.3) and drops trailing zeros: 7.7, 50, 0.25.
-const roundQuantity = (value: number) => String(Math.round(value * 1000) / 1000);
+// "0,5": at most three decimals, with the decimal comma (utils/format).
+const roundQuantity = (value: number) => formatQuantity(Math.round(value * 1000) / 1000);
 
 // "Prodano u radnji": the store records an amount it sold at its own till, which lowers the
 // product's free quantity. It cannot be undone, so the second step repeats the amount and the free
@@ -92,11 +95,7 @@ function SoldInShopModal({ product, onClose, onRecorded }: SoldInShopModalProps)
   };
 
   const cancelButton = (
-    <button
-      type="button"
-      onClick={onClose}
-      className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
-    >
+    <button type="button" onClick={onClose} className={DIALOG_CANCEL}>
       {t("soldInShop.cancel")}
     </button>
   );
@@ -109,14 +108,9 @@ function SoldInShopModal({ product, onClose, onRecorded }: SoldInShopModalProps)
   if (shortage) {
     return (
       <Modal onClose={closeAfterShortage} labelledBy={titleId}>
-        <ModalHeader>
-          <h3 id={titleId} className="flex items-center gap-2 text-lg font-bold text-neutral-900">
-            <Store className="h-5 w-5 text-brand-800" />
-            {t("soldInShop.shortageTitle")}
-          </h3>
-        </ModalHeader>
-        <ModalBody>
-          <div className="space-y-3 rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
+        <DialogHeading id={titleId} icon={Store} tone="warning" title={t("soldInShop.shortageTitle")} />
+        <ModalBody className={DIALOG_BODY}>
+          <div className="space-y-3 rounded-2xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
             <p className="flex items-start gap-2 font-semibold">
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
               {t("soldInShop.shortageText", { amount: roundQuantity(shortage.amount), unit, product: product.name })}
@@ -137,12 +131,8 @@ function SoldInShopModal({ product, onClose, onRecorded }: SoldInShopModalProps)
             </ul>
           </div>
         </ModalBody>
-        <ModalFooter className="pt-6">
-          <button
-            type="button"
-            onClick={closeAfterShortage}
-            className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
-          >
+        <ModalFooter className={DIALOG_FOOTER}>
+          <button type="button" onClick={closeAfterShortage} className={DIALOG_CANCEL}>
             {t("soldInShop.close")}
           </button>
         </ModalFooter>
@@ -152,18 +142,12 @@ function SoldInShopModal({ product, onClose, onRecorded }: SoldInShopModalProps)
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader>
-        <h3 id={titleId} className="flex items-center gap-2 text-lg font-bold text-neutral-900">
-          <Store className="h-5 w-5 text-brand-800" />
-          {t("soldInShop.title")}
-        </h3>
-        <p className="mt-1 text-sm text-neutral-500">{t("soldInShop.text")}</p>
-      </ModalHeader>
+      <DialogHeading id={titleId} icon={Store} tone="success" title={t("soldInShop.title")} subtitle={t("soldInShop.text")} />
 
       {confirming ? (
         <>
-          <ModalBody>
-            <div className="space-y-3 rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
+          <ModalBody className={DIALOG_BODY}>
+            <div className="space-y-3 rounded-2xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
               <p className="font-semibold">{product.name}</p>
               <p>{t("soldInShop.confirmAmount", { amount: roundQuantity(amount), unit })}</p>
               <p>
@@ -188,28 +172,23 @@ function SoldInShopModal({ product, onClose, onRecorded }: SoldInShopModalProps)
               </p>
             </div>
           </ModalBody>
-          <ModalFooter className="pt-6">
+          <ModalFooter className={DIALOG_FOOTER}>
             {cancelButton}
-            <button
-              type="button"
-              onClick={record}
-              disabled={submitting}
-              className="flex-1 cursor-pointer rounded-xl bg-brand-800 py-2.5 font-semibold text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
-            >
+            <button type="button" onClick={record} disabled={submitting} className={DIALOG_PRIMARY}>
               {t("soldInShop.confirmButton")}
             </button>
           </ModalFooter>
         </>
       ) : (
         <form ref={formRef} noValidate onSubmit={goToConfirm} className={modalFormStyle}>
-          <ModalBody>
-            <p className="mb-4 rounded-xl bg-neutral-50 p-3 text-sm text-neutral-700">
+          <ModalBody className={DIALOG_BODY}>
+            <p className="mb-4 rounded-2xl bg-neutral-50 p-3 text-sm text-neutral-700">
               <span className="font-semibold text-neutral-900">{product.name}</span>
               <span className="text-neutral-500"> · </span>
               {t("soldInShop.free", { amount: roundQuantity(available), unit })}
             </p>
             {max <= 0 ? (
-              <p className="rounded-xl bg-warning-50 px-4 py-3 text-sm text-warning-800">{t("soldInShop.nothingFree")}</p>
+              <p className="rounded-2xl bg-warning-50 px-4 py-3 text-sm text-warning-800">{t("soldInShop.nothingFree")}</p>
             ) : (
               <div className="space-y-4">
                 <FormField label={t("soldInShop.quantity")} icon={Scale} suffix={unit} required error={errorFor("quantity")}>
@@ -230,13 +209,10 @@ function SoldInShopModal({ product, onClose, onRecorded }: SoldInShopModalProps)
               </div>
             )}
           </ModalBody>
-          <ModalFooter className="pt-6">
+          <ModalFooter className={DIALOG_FOOTER}>
             {cancelButton}
             {max > 0 && (
-              <button
-                type="submit"
-                className="flex-1 cursor-pointer rounded-xl bg-brand-800 py-2.5 font-semibold text-white transition-colors hover:bg-brand-900"
-              >
+              <button type="submit" className={DIALOG_PRIMARY}>
                 {t("soldInShop.next")}
               </button>
             )}

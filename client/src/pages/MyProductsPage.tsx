@@ -278,7 +278,7 @@ function MyProductsPage() {
           title={t("myProducts.deleteConfirmation")}
           message={t("myProducts.deleteConfirmationText", { name: selectedProduct.name })}
           confirmLabel={t("myProducts.confirmDeleteButton")}
-          cancelLabel={t("myProducts.cancelButton")}
+          cancelLabel={t("common.cancel")}
           busy={deleting}
           onConfirm={() => handleDelete(selectedProduct.id)}
           onClose={() => setSelectedProduct(null)}

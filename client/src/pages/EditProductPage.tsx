@@ -13,6 +13,8 @@ import ProductFormFields, { EMPTY_PRODUCT_FORM, validateProductForm } from "../c
 import RequiredHint from "../components/form/RequiredHint.js";
 import { useFormValidation } from "../hooks/useFormValidation.js";
 import ProductPreview from "../components/product/ProductPreview.js";
+import PageHeader from "../components/common/PageHeader.js";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../components/common/buttonStyles.js";
 import type { Product, ProductFormValues } from "../types/index.js";
 
 function EditProductPage() {
@@ -115,15 +117,7 @@ function EditProductPage() {
         className="mb-4"
         items={[section, { label: productName, to: `/products/${id}` }, { label: t("breadcrumbs.edit") }]}
       />
-      <div className="mb-6">
-        <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-neutral-900">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
-            <Pencil className="h-5 w-5" strokeWidth={1.8} />
-          </span>
-          {t("product.editTitle")}
-        </h1>
-        <p className="mt-2 text-sm text-neutral-500">{t("product.editSubtitle")}</p>
-      </div>
+      <PageHeader icon={Pencil} title={t("product.editTitle")} subtitle={t("product.editSubtitle")} />
 
       <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -137,7 +131,7 @@ function EditProductPage() {
           <button
             type="submit"
             disabled={saving}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-800 py-3 font-semibold text-white shadow-sm shadow-brand-800/20 transition-all hover:-translate-y-0.5 hover:bg-brand-900 hover:shadow-md disabled:translate-y-0 disabled:opacity-60 cursor-pointer"
+            className={`${BUTTON_PRIMARY} w-full`}
           >
             <Save className="h-5 w-5" strokeWidth={1.8} />
             {t("product.saveChanges")}
@@ -145,7 +139,7 @@ function EditProductPage() {
           <RequiredHint className="text-center" />
           <Link
             to={`/products/${id}`}
-            className="block w-full rounded-xl border border-neutral-200 bg-white py-2.5 text-center text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
+            className={`${BUTTON_SECONDARY} w-full`}
           >
             {t("product.cancel")}
           </Link>

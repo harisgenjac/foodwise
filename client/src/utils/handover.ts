@@ -54,18 +54,8 @@ export const handoverStatus = (order: Pick<Order, "status" | "fulfilment_method"
   return order.status === "Completed" ? "delivered" : "courierPickedUp";
 };
 
-// "03.12.2026. 10:51" (24-hour clock).
-export const formatDotDateTime = (value: string) => {
-  const date = new Date(value);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}. ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
-
-// "15:00" (24-hour clock).
-export const formatClock = (value: string) => {
-  const date = new Date(value);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-};
+// "03.12.2026. 10:51" and "15:00" (24-hour clock): the shared formatters (utils/format).
+export { formatDateTime as formatDotDateTime, formatTime as formatClock } from "./format.js";
 
 // "Kroasani 3 pak + još 1": the first accepted product and how many more.
 export const productsSummary = (order: Pick<Order, "items">, t: TFunction) => {

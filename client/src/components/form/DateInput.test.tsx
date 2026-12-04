@@ -10,10 +10,10 @@ const renderInput = (value = "2026-03-05") => {
 };
 
 describe("DateInput", () => {
-  it("shows the date as dd/mm/yyyy", () => {
+  it("shows the date as dd.mm.yyyy.", () => {
     const { input } = renderInput();
-    expect(input).toHaveValue("05/03/2026");
-    expect(input).toHaveAttribute("placeholder", t("common.datePlaceholder"));
+    expect(input).toHaveValue("05.03.2026.");
+    expect(input).toHaveAttribute("placeholder", t("common.dotDatePlaceholder"));
   });
 
   it("sends a typed date as YYYY-MM-DD when the field loses focus", async () => {
@@ -26,24 +26,24 @@ describe("DateInput", () => {
     expect(onChange).toHaveBeenCalledWith("2026-12-01");
   });
 
-  it("adds the slashes while digits are typed on a number pad", async () => {
+  it("adds the dots while digits are typed on a number pad", async () => {
     const { input, onChange } = renderInput();
     expect(input).toHaveAttribute("inputmode", "numeric");
     await userEvent.clear(input);
     await userEvent.type(input, "0511");
-    expect(input).toHaveValue("05/11/");
+    expect(input).toHaveValue("05.11.");
     await userEvent.type(input, "2026");
-    expect(input).toHaveValue("05/11/2026");
+    expect(input).toHaveValue("05.11.2026");
 
     await userEvent.tab();
     expect(onChange).toHaveBeenCalledWith("2026-11-05");
   });
 
-  it("removes a slash with backspace instead of adding it back", async () => {
+  it("removes a dot with backspace instead of adding it back", async () => {
     const { input } = renderInput();
     await userEvent.clear(input);
     await userEvent.type(input, "05");
-    expect(input).toHaveValue("05/");
+    expect(input).toHaveValue("05.");
     await userEvent.type(input, "{Backspace}");
     expect(input).toHaveValue("05");
   });
@@ -68,7 +68,7 @@ describe("DateInput", () => {
     await userEvent.tab();
 
     expect(onChange).not.toHaveBeenCalled();
-    expect(input).toHaveValue("05/03/2026");
+    expect(input).toHaveValue("05.03.2026.");
   });
 
   it("marks a required field and shows its error", async () => {

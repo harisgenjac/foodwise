@@ -90,7 +90,7 @@ function OrdersSection({ value, onChange, error }: OrdersSectionProps) {
               id="preparation-minutes"
               value={value.preparation_minutes}
               onChange={(e) => onChange({ ...value, preparation_minutes: Number(e.target.value) })}
-              className="min-h-11 w-full cursor-pointer rounded-xl border border-neutral-200 bg-white py-2 pr-3 pl-9 text-base text-neutral-900 focus:border-brand-800 focus:ring-4 focus:ring-brand-100 focus:outline-none sm:text-sm"
+              className="select-chevron min-h-11 w-full rounded-xl border border-neutral-200 bg-white py-2 pl-9 text-base text-neutral-900 focus:border-brand-800 focus:ring-4 focus:ring-brand-100 focus:outline-none sm:text-sm"
             >
               {PREPARATION_MINUTES.map((minutes) => (
                 <option key={minutes} value={minutes}>

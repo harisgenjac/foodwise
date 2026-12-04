@@ -220,10 +220,10 @@ describe("ProductDetailsPage for a restaurant", () => {
       const panel = screen.getByTestId("panel-product");
       expect(within(panel).getByTestId("fact-available")).toHaveTextContent("8 kg");
       expect(within(panel).getByTestId("fact-available")).toHaveTextContent(t("productPage.orderLess"));
-      expect(within(panel).getByTestId("fact-expiry")).toHaveTextContent("01/01/2030");
+      expect(within(panel).getByTestId("fact-expiry")).toHaveTextContent("01.01.2030.");
       expect(within(panel).getByTestId("fact-expiry")).toHaveTextContent("Ističe za 3 dana");
       expect(within(panel).getByTestId("fact-unit")).toHaveTextContent(t("units.kg"));
-      expect(within(panel).getByTestId("fact-added")).toHaveTextContent("01/01/2030");
+      expect(within(panel).getByTestId("fact-added")).toHaveTextContent("01.01.2030.");
       expect(panel).not.toHaveTextContent("Svježa piletina");
       expect(panel).not.toHaveTextContent("5,00 KM");
       expect(panel).not.toHaveTextContent(t("categories.Meat"));

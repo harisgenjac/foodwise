@@ -232,7 +232,6 @@ function ProductDetailsPage() {
       {showDeleteConfirm && (
         <ConfirmModal
           variant="danger"
-          layout="start"
           icon={Trash2}
           title={t("myProducts.deleteDialog.title", { name: product.name })}
           message={t("myProducts.deleteDialog.text")}

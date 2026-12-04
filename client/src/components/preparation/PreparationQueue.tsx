@@ -55,11 +55,8 @@ function PreparationQueue({ tab, onTabChange, preparing, ready, selectedId, onSe
         aria-labelledby={`preparation-tab-${tab}`}
         className="flex flex-col gap-2"
       >
-        {orders.length === 0 ? (
-          <p className="px-2 py-6 text-center text-sm text-neutral-600">
-            {t(tab === "preparing" ? "packing.emptyPreparing" : "packing.emptyReady")}
-          </p>
-        ) : (
+        {/* An empty tab's text is the EmptyCard in the order's column (PreparationPage). */}
+        {orders.length > 0 &&
           orders.map((order) => {
             const selected = order.id === selectedId;
             const tone = readyTone(order, now);
@@ -97,8 +94,7 @@ function PreparationQueue({ tab, onTabChange, preparing, ready, selectedId, onSe
                 )}
               </button>
             );
-          })
-        )}
+          })}
       </div>
     </section>
   );

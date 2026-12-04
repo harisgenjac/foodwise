@@ -39,7 +39,7 @@ test("a store donates a product's free quantity and returns it to the offer", as
     await open(store, "/donate-food");
     await expect(store.getByRole("heading", { level: 1, name: "Doniraj hranu" })).toBeVisible();
     await expect(donationCard).toHaveCount(1);
-    for (const text of ["Besplatno", "Povrće", "5 kg", sarajevoDate(4)]) {
+    for (const text of ["Besplatno", "Povrće", "5 kg", `${sarajevoDate(4).replaceAll("/", ".")}.`]) {
       await expect(donationCard.getByText(text, { exact: true }).first()).toBeVisible();
     }
     await expectNotInMarketplace(restaurant, productName);

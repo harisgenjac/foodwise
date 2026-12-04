@@ -7,6 +7,7 @@ import SubscribeModal from "../credits/SubscribeModal.js";
 import TopupModal from "../credits/TopupModal.js";
 import { formatCreditMonth, nextCreditMonth } from "../../utils/credits.js";
 import type { CreditRequest, Plan, TopupPackage } from "../../types/index.js";
+import { formatPriceNumber } from "../../utils/format.js";
 
 // What the actions need to know about a branch's credits this month.
 interface BranchCreditState {
@@ -134,7 +135,7 @@ function BranchCreditActions({
                 <span className="font-semibold text-neutral-900">{plan.name}</span>
                 <span className="text-sm text-neutral-600">
                   {t("credits.profile.planCredits", { count: plan.credits_per_period })} ·{" "}
-                  {t("credits.profile.price", { price: plan.price })}
+                  {t("credits.profile.price", { price: formatPriceNumber(plan.price) })}
                 </span>
               </button>
             ))}
@@ -162,7 +163,7 @@ function BranchCreditActions({
                 <span className="font-semibold text-neutral-900">
                   +{t("credits.profile.creditsCount", { count: topup.credits })}
                 </span>
-                <span className="text-sm text-accent-700">{t("credits.profile.price", { price: topup.price })}</span>
+                <span className="text-sm text-accent-700">{t("credits.profile.price", { price: formatPriceNumber(topup.price) })}</span>
               </button>
             ))}
           </ModalBody>

@@ -7,6 +7,7 @@ import Modal, { ModalBody, ModalFooter, ModalHeader } from "../product/Modal.js"
 import { inputStyle } from "../form/FormField.js";
 import { describeCreditRequest } from "../../utils/credits.js";
 import type { CreditRequest } from "../../types/index.js";
+import { formatPriceNumber } from "../../utils/format.js";
 
 const MAX_NOTE_LENGTH = 500;
 
@@ -52,7 +53,7 @@ function BranchRequestDecisionModal({ request, action, onClose, onDone }: Branch
         <p className="text-sm text-neutral-600">
           {t(approve ? "company.credits.approveText" : "company.credits.rejectText", {
             branch: request.branch_name ?? "",
-            what: `${describeCreditRequest(request, t)} · ${t("credits.profile.price", { price: request.price })}`,
+            what: `${describeCreditRequest(request, t)} · ${t("credits.profile.price", { price: formatPriceNumber(request.price) })}`,
           })}
         </p>
         {!approve && (

@@ -2,10 +2,20 @@ import { useId, useState } from "react";
 import toast from "react-hot-toast";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Check, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Check, ClipboardCheck, TriangleAlert, X, XCircle } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../product/Modal.js";
-import { inputStyle } from "../form/FormField.js";
+import Modal, { ModalBody, ModalFooter } from "../product/Modal.js";
+import { CARD_INPUT } from "../form/cardFormStyles.js";
+import {
+  CHECKBOX,
+  DIALOG_BODY,
+  DIALOG_CANCEL,
+  DIALOG_DANGER,
+  DIALOG_FOOTER,
+  DIALOG_PRIMARY,
+  DialogHeading,
+  segmentButton,
+} from "../common/dialog.js";
 import {
   CHANGE_REASONS,
   formatAmount,
@@ -291,7 +301,7 @@ function OrderDecisionModal({
         aria-label={t("orders.decision.reason")}
         value={reason}
         onChange={(e) => onChange({ reason: e.target.value as ChangeReason | "" })}
-        className={inputStyle}
+        className={`${CARD_INPUT} select-chevron`}
       >
         <option value="">{t("orders.decision.chooseReason")}</option>
         {CHANGE_REASONS.map((value) => (
@@ -309,7 +319,7 @@ function OrderDecisionModal({
           rows={2}
           value={note}
           onChange={(e) => onChange({ note: e.target.value })}
-          className={inputStyle}
+          className="w-full resize-none rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-base text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100 sm:text-[15px]"
         />
       )}
       {showErrors && error && (error === "orders.decision.errors.reason" || error === "orders.decision.errors.note") && (
@@ -330,27 +340,28 @@ function OrderDecisionModal({
     error: string | null,
   ) => (
     <div className="space-y-1">
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700">
-        <input type="checkbox" checked={checked} onChange={(e) => onToggle(e.target.checked)} className="h-4 w-4 accent-brand-800" />
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-neutral-800">
+        <input type="checkbox" checked={checked} onChange={(e) => onToggle(e.target.checked)} className={CHECKBOX} />
         {label}
       </label>
       {checked && (
-        <div className="flex items-center gap-2 pl-6">
+        <div className="flex items-center gap-2 pl-7">
           <input
             type="number"
             inputMode="decimal"
             min="0"
             step="any"
+            placeholder="0,00"
             aria-label={t("orders.decision.saleQuantity")}
             value={quantity}
             onChange={(e) => onQuantity(e.target.value)}
-            className={`${inputStyle} w-28`}
+            className={`${CARD_INPUT} w-28`}
           />
           <span className="text-sm text-neutral-500">{t(`units.${unit}`, { defaultValue: unit })}</span>
         </div>
       )}
       {showErrors && error === "orders.decision.errors.sale" && (
-        <p role="alert" className="pl-6 text-sm text-danger-700">
+        <p role="alert" className="pl-7 text-sm text-danger-700">
           {t(error)}
         </p>
       )}
@@ -362,7 +373,7 @@ function OrderDecisionModal({
     if (shortageOf(item) <= 0) return null;
     const max = maxAcceptable(item);
     return (
-      <p data-testid="shortage-note" className="flex items-start gap-2 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800">
+      <p data-testid="shortage-note" className="flex items-start gap-2 rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-800">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
         {max > 0
           ? t("orders.decision.shortage", { amount: formatAmount(max, item.unit) })
@@ -390,10 +401,10 @@ function OrderDecisionModal({
         const error = lineError(item, line);
         const freed = ordered(item) - acceptedOf(item, line);
         return (
-          <section key={item.id} data-testid="decision-line" className="space-y-3 rounded-xl border border-neutral-100 p-3">
+          <section key={item.id} data-testid="decision-line" className="space-y-3 rounded-2xl border border-[#EEEDEB] p-3.5">
             {itemHeader(item)}
             {shortageNote(item)}
-            <div role="radiogroup" aria-label={item.product_name} className="grid grid-cols-3 gap-1 rounded-xl bg-neutral-50 p-1">
+            <div role="radiogroup" aria-label={item.product_name} className="grid grid-cols-3 gap-2">
               {(["ACCEPT", "ACCEPT_LESS", "REJECT"] as const).map((action) => (
                 <button
                   key={action}
@@ -401,13 +412,7 @@ function OrderDecisionModal({
                   role="radio"
                   aria-checked={line.action === action}
                   onClick={() => setLine(item, { action })}
-                  className={`min-h-11 cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 sm:text-sm ${
-                    line.action === action
-                      ? action === "REJECT"
-                        ? "bg-danger-600 text-white"
-                        : "bg-brand-800 text-white"
-                      : "text-neutral-600 hover:bg-white"
-                  }`}
+                  className={`${segmentButton(line.action === action, action === "REJECT" ? "danger" : "success")} px-2 text-xs sm:text-sm`}
                 >
                   {t(`orders.decision.actions.${action}`)}
                 </button>
@@ -425,7 +430,7 @@ function OrderDecisionModal({
                     placeholder={t("orders.decision.lessThan", { amount: formatAmount(item.quantity, item.unit) })}
                     value={line.quantity}
                     onChange={(e) => setLine(item, { quantity: e.target.value })}
-                    className={`${inputStyle} w-40`}
+                    className={`${CARD_INPUT} w-40`}
                   />
                   <span className="text-sm text-neutral-500">{t(`units.${item.unit}`, { defaultValue: item.unit })}</span>
                 </div>
@@ -458,11 +463,11 @@ function OrderDecisionModal({
     </div>
   ) : (
     <div className="space-y-3">
-      <p className="rounded-xl bg-warning-50 p-3 text-sm text-warning-800">
+      <p className="rounded-2xl bg-warning-50 p-3 text-sm text-warning-800">
         {shortageItems.length > 0 ? t("orders.decision.wholeOnlySold") : t("orders.decision.wholeOnly")}
       </p>
       {items.map((item) => (
-        <div key={item.id} className="space-y-2 rounded-xl border border-neutral-100 p-3">
+        <div key={item.id} className="space-y-2 rounded-2xl border border-[#EEEDEB] p-3.5">
           {itemHeader(item)}
           {shortageNote(item)}
         </div>
@@ -487,7 +492,7 @@ function OrderDecisionModal({
             const setSale = (change: Partial<typeof sale>) =>
               setRejection((current) => ({ ...current, sales: { ...current.sales, [item.id]: { ...sale, ...change } } }));
             return (
-              <div key={item.id} className="rounded-xl border border-neutral-100 p-3">
+              <div key={item.id} className="rounded-2xl border border-[#EEEDEB] px-3.5 py-1.5">
                 {saleField(
                   t("orders.decision.recordSaleOf", { product: item.product_name }),
                   sale.sale,
@@ -525,34 +530,33 @@ function OrderDecisionModal({
     </div>
   );
 
-  const secondaryButton =
-    "inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200";
-  const dangerButton =
-    "inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-200 py-2.5 font-semibold text-danger-700 transition-colors hover:bg-danger-50";
-  const primaryButton =
-    "inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-800 py-2.5 font-semibold text-white transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60";
+  const secondaryButton = DIALOG_CANCEL;
+  const dangerButton = DIALOG_DANGER;
+  const primaryButton = DIALOG_PRIMARY;
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader>
-        <h3 id={titleId} className="text-lg font-bold text-neutral-900">
-          {step === "reject" ? t("orders.decision.rejectTitle", { code }) : t("orders.decision.title", { code })}
-        </h3>
-        <p className="text-sm text-neutral-500">{restaurant}</p>
+      <DialogHeading
+        id={titleId}
+        icon={step === "reject" || (step === "confirm" && confirming === "reject") ? XCircle : ClipboardCheck}
+        tone={step === "reject" || (step === "confirm" && confirming === "reject") ? "danger" : "success"}
+        title={step === "reject" ? t("orders.decision.rejectTitle", { code }) : t("orders.decision.title", { code })}
+        subtitle={restaurant}
+      >
         <AnswerDeadline order={order} viewer="STORE" className="mt-1" />
-      </ModalHeader>
+      </DialogHeading>
 
-      <ModalBody>{step === "decide" ? decideStep : step === "reject" ? rejectStep : confirmStep}</ModalBody>
+      <ModalBody className={DIALOG_BODY}>{step === "decide" ? decideStep : step === "reject" ? rejectStep : confirmStep}</ModalBody>
 
       {step === "decide" && order.accept_partial && (
-        <p data-testid="decision-total" className="shrink-0 px-6 pt-3 text-sm text-neutral-600">
+        <p data-testid="decision-total" className="shrink-0 px-6 pt-3 text-sm text-neutral-600 sm:px-7">
           {Math.round(newTotal * 100) === Math.round(orderedTotal * 100)
             ? t("orders.decision.total", { total: formatMoney(orderedTotal) })
             : t("orders.decision.newTotal", { total: formatMoney(newTotal), ordered: formatMoney(orderedTotal) })}
         </p>
       )}
 
-      <ModalFooter className="flex-col sm:flex-row">
+      <ModalFooter className={DIALOG_FOOTER}>
         {step === "decide" && (
           <>
             {fromCard ? (
@@ -596,11 +600,7 @@ function OrderDecisionModal({
               <ArrowLeft className="h-4 w-4" />
               {t("orders.decision.back")}
             </button>
-            <button
-              type="button"
-              onClick={() => toConfirm("reject")}
-              className={`${primaryButton} bg-danger-600 hover:bg-danger-700`}
-            >
+            <button type="button" onClick={() => toConfirm("reject")} className={dangerButton}>
               <X className="h-4 w-4" />
               {t("orders.decision.rejectOrder")}
             </button>
@@ -616,7 +616,7 @@ function OrderDecisionModal({
               type="button"
               onClick={save}
               disabled={busy}
-              className={confirming === "reject" ? `${primaryButton} bg-danger-600 hover:bg-danger-700` : primaryButton}
+              className={confirming === "reject" ? dangerButton : primaryButton}
             >
               <Check className="h-4 w-4" />
               {confirming === "reject" ? t("orders.decision.saveReject") : t("orders.decision.save")}

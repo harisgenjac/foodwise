@@ -11,6 +11,7 @@ import { useAuth } from "../context/AuthContext.js";
 import { useFormValidation } from "../hooks/useFormValidation.js";
 import { REQUIRED } from "../utils/validation.js";
 import type { LoginState } from "./LoginPage.js";
+import { BUTTON_PRIMARY } from "../components/common/buttonStyles.js";
 
 type LinkState = "checking" | "valid" | "invalid";
 
@@ -92,7 +93,7 @@ function ResetPasswordPage() {
         </p>
         <Link
           to="/forgot-password"
-          className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-800 py-2.5 font-semibold text-white hover:bg-brand-900"
+          className={`${BUTTON_PRIMARY} mt-6 w-full`}
         >
           {t("auth.reset.newLink")}
         </Link>
@@ -137,7 +138,7 @@ function ResetPasswordPage() {
         <button
           type="submit"
           disabled={saving}
-          className="mt-2 inline-flex w-full cursor-pointer items-center justify-center rounded-xl bg-brand-800 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:opacity-60"
+          className={`${BUTTON_PRIMARY} mt-2 w-full`}
         >
           {t(`${texts}.submit`)}
         </button>

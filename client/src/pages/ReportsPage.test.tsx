@@ -157,7 +157,7 @@ describe("ReportsPage", () => {
       await userEvent.type(to, "31/12/2019");
       await userEvent.tab();
       expect(dialog.queryByText(t("reports.invalidPeriod"))).not.toBeInTheDocument();
-      expect(dialog.getByTestId("report-period-summary")).toHaveTextContent("01/01 – 31/12/2019");
+      expect(dialog.getByTestId("report-period-summary")).toHaveTextContent("01.01. – 31.12.2019.");
     });
 
     it("sends the request, closes and puts the new row on top as generating", async () => {

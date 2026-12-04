@@ -35,7 +35,7 @@ describe('isValidPeriod', () => {
 
 describe('formatPeriod', () => {
   it('shows the year once within one year and both across a year change', () => {
-    expect(formatPeriod('2026-11-01', '2026-11-30')).toBe('01/11 – 30/11/2026');
-    expect(formatPeriod('2025-12-01', '2026-01-31')).toBe('01/12/2025 – 31/01/2026');
+    expect(formatPeriod('2026-11-01', '2026-11-30')).toBe('01.11. – 30.11.2026.');
+    expect(formatPeriod('2025-12-01', '2026-01-31')).toBe('01.12.2025. – 31.01.2026.');
   });
 });

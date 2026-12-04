@@ -85,7 +85,7 @@ function HandoverPage() {
   ];
 
   return (
-    <div className="mx-auto flex max-w-[1136px] flex-col gap-6 pb-10 font-jakarta text-neutral-900">
+    <div className="mx-auto flex w-full max-w-[1136px] flex-col gap-6 pb-10 font-jakarta text-neutral-900">
       <div className="flex items-center gap-4">
         <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
           <PackageCheck className="h-6 w-6" aria-hidden="true" />

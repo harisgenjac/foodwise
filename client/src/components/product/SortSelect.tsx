@@ -57,7 +57,7 @@ function SortSelect<T extends string>({ value, onChange, options }: SortSelectPr
         <select
           value={value}
           onChange={(e) => onChange(e.target.value as T)}
-          className={`${inputStyle} sm:w-56`}
+          className={`${inputStyle} select-chevron sm:w-56`}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>

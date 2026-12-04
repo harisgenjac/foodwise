@@ -109,7 +109,7 @@ describe("CompanyOverviewPage", () => {
     expect(within(screen.getByTestId("decision-TOPUP_REVIEW-22")).getByText(
       t("company.overview.topupRequested", {
         credits: `+${t("credits.profile.creditsCount", { count: 20 })}`,
-        price: t("credits.profile.price", { price: "15.00" }),
+        price: t("credits.profile.price", { price: "15,00" }),
       }),
     )).toBeInTheDocument();
     expect(within(screen.getByTestId("decision-NO_PLAN-23")).getByText(t("company.overview.noPlan"))).toBeInTheDocument();
