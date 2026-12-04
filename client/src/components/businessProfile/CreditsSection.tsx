@@ -11,7 +11,8 @@ import { usePagedLimit } from "../../hooks/usePagedLimit.js";
 import { LIST_PAGE_SIZE } from "../../utils/pagination.js";
 import { formatDisplayDate } from "../../utils/expiry.js";
 import { formatCreditMonth, nextCreditMonth, usageBarColor, usagePercent } from "../../utils/credits.js";
-import { Chip, HintTip, SectionError, Switch } from "./ui.js";
+import { Chip, SectionError, Switch } from "./ui.js";
+import HintTip from "../common/HintTip.js";
 import type { CreditRequest, CreditRequestStatus, Plan, TopupPackage } from "../../types/index.js";
 import type { CreditDraft } from "./draft.js";
 

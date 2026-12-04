@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-// Self-hosted fonts of the restaurant home page and the footer (font-jakarta, font-condensed).
+// Self-hosted fonts: Plus Jakarta Sans for the whole app (font-sans), Barlow Condensed for the
+// footer and home page headings (font-condensed).
 import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/600.css";

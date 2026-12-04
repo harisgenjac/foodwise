@@ -25,16 +25,14 @@ export const CHANGE_REASONS: ChangeReason[] = ["NOT_ENOUGH_STOCK", "QUALITY", "O
 // A note may be at most this long (orders.change_note).
 export const MAX_CHANGE_NOTE = 300;
 
-export const formatMoney = (amount: number | string) => `${Number(amount).toFixed(2)} KM`;
+// Prices, quantities and order times come from the shared formatters (utils/format).
+import { formatDateTime, formatPrice, formatQuantity } from "./format.js";
+export const formatMoney = formatPrice;
+export const formatAmount = formatQuantity;
+export const formatOrderDateTime = formatDateTime;
 
-// An order's date and time ("18. nov 2026. 14:30") and a time of day ("14:30"), always 24-hour.
-export const ORDER_DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" };
+// A time of day ("14:30"), always 24-hour.
 export const TIME_OF_DAY: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
-export const formatOrderDateTime = (value: string | Date) => new Date(value).toLocaleString(undefined, ORDER_DATE_TIME);
-
-// "15 kg", "2.5 l": the amount without trailing zeros and the unit's short code.
-export const formatAmount = (quantity: number | string, unit: string) => `${parseFloat(String(quantity))} ${unit}`;
-
 // A line the store rejected or that was cancelled: it no longer counts.
 export const isDropped = (item: Pick<OrderItem, "status">) => item.status === "Rejected" || item.status === "Cancelled";
 

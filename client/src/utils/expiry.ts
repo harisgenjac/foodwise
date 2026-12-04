@@ -34,11 +34,8 @@ export function daysFromToday(dateInput: string): number {
   return Math.round((target.getTime() - today.getTime()) / DAY_MS);
 }
 
-// YYYY-MM-DD as dd/mm/yyyy, the format dates are shown in on the reports page.
-export function formatDisplayDate(iso: string): string {
-  const [year, month, day] = iso.split('-');
-  return year && month && day ? `${day}/${month}/${year}` : '';
-}
+// Dates are shown by the shared formatter (utils/format): "04.12.2026.".
+export { formatDate as formatDisplayDate, formatDate as formatDotDate } from './format.js';
 
 // dd/mm/yyyy (also d/m/yyyy, with "/", "." or "-", or eight bare digits ddmmyyyy) as YYYY-MM-DD,
 // or null for anything that is not a real date (31/02/2026).
@@ -102,12 +99,3 @@ export function formatTimeTyping(next: string, previous: string): string {
   if (digits.length < 2 || (digits.length === 2 && deleting)) return digits;
   return `${digits.slice(0, 2)}:${digits.slice(2)}`;
 }
-
-// A date (YYYY-MM-DD or a timestamp) as the design shows it: 02.12.2026.
-export const formatDotDate = (value: string) => {
-  const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (plain) return `${plain[3]}.${plain[2]}.${plain[1]}.`;
-  const date = new Date(value);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}.`;
-};

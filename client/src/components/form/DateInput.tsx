@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { CalendarDays } from "lucide-react";
 import { inputStyle, invalidStyle, requiredMark } from "./FormField.js";
 import FieldError from "./FieldError.js";
-import { formatDateTyping, formatDisplayDate, formatDotDate, parseDisplayDate } from "../../utils/expiry.js";
+import { formatDateTyping, parseDisplayDate } from "../../utils/expiry.js";
+import { formatDate } from "../../utils/format.js";
 import { CARD_INPUT, CARD_LABEL, cardRequiredMark } from "./cardFormStyles.js";
 
 interface DateInputProps {
@@ -18,8 +19,8 @@ interface DateInputProps {
   error?: string | undefined;
   // After the typed text has been committed (for useFormValidation's blur).
   onBlur?: () => void;
-  // "default": the app's form look, dd/mm/yyyy. "card": the redesigned forms (cardFormStyles: 48 px,
-  // bold label, orange asterisk) with the date as dd.mm.yyyy.
+  // "default": the older form look. "card": the redesigned forms (cardFormStyles: 48 px, bold label,
+  // orange asterisk). Both show the date as dd.mm.yyyy.
   variant?: "default" | "card";
   // Locks the field and hides the calendar button (a published product's expiry date).
   disabled?: boolean;
@@ -27,7 +28,7 @@ interface DateInputProps {
   hideLabel?: boolean;
 }
 
-// A date field shown as dd/mm/yyyy whatever the browser's locale (a native date input follows the
+// A date field shown as dd.mm.yyyy. whatever the browser's locale (a native date input follows the
 // locale). The text can be typed; the calendar button opens the native picker of a hidden date input.
 function DateInput({
   label,
@@ -53,12 +54,11 @@ function DateInput({
   const textStyle = card
     ? `${CARD_INPUT} pr-12 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500`
     : `${inputStyle.replace("pl-10", "pl-3").replace("pr-3", "pr-12")} min-h-11`;
-  // The card look types with dots ("04.12.2026") and shows a saved date with the closing dot.
-  const display = (date: string) => (date ? (card ? formatDotDate(date) : formatDisplayDate(date)) : "");
-  const typed = (text: string, previous: string) => {
-    const next = formatDateTyping(text, previous.replace(/\.$/, "").replace(/\./g, "/"));
-    return card ? next.replace(/\//g, ".") : next;
-  };
+  // Typed with dots ("04.12.2026"); a saved date shows with the closing dot, which is dropped before
+  // comparing (only after a full date, so backspace still removes a typed dot).
+  const display = (date: string) => (date ? formatDate(date) : "");
+  const typed = (text: string, previous: string) =>
+    formatDateTyping(text, previous.replace(/^(\d{2}\.\d{2}\.\d{4})\.$/, "$1").replace(/\./g, "/")).replace(/\//g, ".");
   const shown = draft ?? display(value);
 
   const commit = () => {
@@ -101,9 +101,9 @@ function DateInput({
           id={id}
           type="text"
           inputMode="numeric"
-          placeholder={t(card ? "common.dotDatePlaceholder" : "common.datePlaceholder")}
+          placeholder={t("common.dotDatePlaceholder")}
           value={shown}
-          // The number pad has no "/": typed digits are shown as dd/mm/yyyy.
+          // The number pad has no ".": typed digits are shown as dd.mm.yyyy.
           onChange={(e) => setDraft(typed(e.target.value, shown))}
           disabled={disabled}
           onBlur={() => {

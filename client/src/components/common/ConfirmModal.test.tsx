@@ -51,7 +51,8 @@ describe("ConfirmModal", () => {
     unmount();
 
     renderModal();
-    expect(confirmButton()).toHaveClass("bg-danger-600");
+    // Destructive actions are a red outline, never a red fill.
+    expect(confirmButton()).toHaveClass("border-danger-300", "text-danger-700");
   });
 
   it("starts on Cancel for danger and on the action for success", () => {

@@ -1,11 +1,8 @@
 import type { TFunction } from "i18next";
 
 // Delivery times as the restaurant sees them: the local hour and minute ("12:40").
-export function formatClock(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
+import { formatTime } from "./format.js";
+export const formatClock = formatTime;
 
 // A delivery order's mode where the order shows its delivery: "Standardna dostava" or "Zakazano za
 // 16:00"; null for a pickup order.

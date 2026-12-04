@@ -25,7 +25,25 @@ function AppToaster() {
       position="top-right"
       containerClassName="max-sm:inset-2!"
       containerStyle={{ zIndex: 9999 }}
-      toastOptions={{ duration: TOAST_DURATION_MS, className: "max-sm:w-full! max-sm:max-w-none!" }}
+      toastOptions={{
+        duration: TOAST_DURATION_MS,
+        className: "max-sm:w-full! max-sm:max-w-none!",
+        // The app's card look: white, rounded, our border and soft shadow, the app font.
+        style: {
+          fontFamily: "inherit",
+          fontSize: "14px",
+          fontWeight: 600,
+          lineHeight: 1.45,
+          color: "var(--color-neutral-900)",
+          background: "var(--color-white)",
+          border: "1px solid #EEEDEB",
+          borderRadius: "16px",
+          padding: "12px 12px 12px 14px",
+          boxShadow: "0 14px 40px rgba(28,25,23,0.14)",
+        },
+        success: { iconTheme: { primary: "var(--color-brand-800)", secondary: "var(--color-white)" } },
+        error: { iconTheme: { primary: "var(--color-danger-600)", secondary: "var(--color-white)" } },
+      }}
     >
       {(item) => (
         <ToastBar toast={item}>

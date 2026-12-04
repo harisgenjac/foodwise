@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Hourglass, Timer } from "lucide-react";
 import type { Order } from "../../types/index.js";
-import { ORDER_DATE_TIME } from "../../utils/orders.js";
+import { formatDateTime, formatTime } from "../../utils/format.js";
 
 // Under this the deadline is shown in amber.
 const DEADLINE_SOON_MS = 5 * 60 * 1000;
@@ -31,10 +31,7 @@ function AnswerDeadline({ order, viewer, className = "", boxed = false }: Answer
 
   const deadline = new Date(order.auto_reject_at);
   const today = new Date(now).toDateString() === deadline.toDateString();
-  const time = deadline.toLocaleString(
-    undefined,
-    today ? { timeStyle: "short", hourCycle: "h23" } : ORDER_DATE_TIME,
-  );
+  const time = today ? formatTime(deadline) : formatDateTime(deadline);
   const soon = deadline.getTime() - now < DEADLINE_SOON_MS;
   const text = t(viewer === "STORE" ? "orders.autoReject.storeDeadline" : "orders.autoReject.deadline", { time });
   if (boxed) {

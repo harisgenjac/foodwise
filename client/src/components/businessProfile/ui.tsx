@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Info, type LucideIcon } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 
 // The building blocks of the restaurant and store My profile page (design/profile/).
 
@@ -109,49 +109,6 @@ export function Switch({
       </span>
       {showLabel && <span className="text-sm font-semibold text-neutral-900">{label}</span>}
     </button>
-  );
-}
-
-// An info button with a small dark tooltip: opens on hover, focus and click (a tap), closes on
-// Escape, mouse leave and blur.
-export function HintTip({ text, label }: { text: string; label: string }) {
-  const tipId = useId();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  return (
-    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button
-        type="button"
-        aria-label={label}
-        aria-describedby={tipId}
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        className="relative flex h-6 w-6 cursor-help items-center justify-center rounded-full text-neutral-600 after:absolute after:-inset-2.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-800"
-      >
-        <Info className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <span
-        id={tipId}
-        role="tooltip"
-        data-open={open}
-        className={`absolute bottom-[calc(100%+8px)] z-20 w-[min(280px,80vw)] left-1/2 -translate-x-1/2 rounded-[10px] bg-neutral-900 px-3 py-2 text-[13px] leading-[1.45] font-medium text-white transition-opacity ${
-          open ? "opacity-100" : "invisible opacity-0"
-        }`}
-      >
-        {text}
-      </span>
-    </span>
   );
 }
 
