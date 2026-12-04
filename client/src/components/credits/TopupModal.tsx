@@ -6,6 +6,7 @@ import api, { apiErrorMessage } from "../../api/axios.js";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../product/Modal.js";
 import { formatDisplayDate } from "../../utils/expiry.js";
 import type { TopupPackage } from "../../types/index.js";
+import { formatPriceNumber } from "../../utils/format.js";
 
 interface TopupModalProps {
   topup: TopupPackage;
@@ -63,7 +64,7 @@ function TopupModal({
                 credits: t("credits.profile.creditsCount", { count: topup.credits }),
               })}
         </h3>
-        <p className="mt-1 text-sm text-neutral-500">{t("credits.profile.price", { price: topup.price })}</p>
+        <p className="mt-1 text-sm text-neutral-500">{t("credits.profile.price", { price: formatPriceNumber(topup.price) })}</p>
       </ModalHeader>
 
       <ModalBody>

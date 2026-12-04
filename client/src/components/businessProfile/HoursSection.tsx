@@ -1,12 +1,13 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import FieldError from "../form/FieldError.js";
+import TimeInput from "../form/TimeInput.js";
 import { Switch } from "./ui.js";
 import { DEFAULT_DAY_HOURS, newSchedule, WEEKDAYS, type Schedule, type Weekday } from "../../utils/schedule.js";
 
 const timeInput =
-  "min-h-11 w-full min-w-0 rounded-xl border border-neutral-200 bg-white py-2 pr-2 pl-9 text-base text-neutral-900 tabular-nums focus:border-brand-800 focus:ring-4 focus:ring-brand-100 focus:outline-none sm:text-sm";
+  "min-h-11 w-full min-w-0 rounded-xl border border-neutral-200 bg-white py-2 pr-2 text-base text-neutral-900 focus:border-brand-800 focus:ring-4 focus:ring-brand-100 focus:outline-none sm:text-sm";
 
 interface HoursTableProps {
   title: string;
@@ -67,32 +68,22 @@ export function HoursTable({ title, value, onChange, error, testId }: HoursTable
               <span className="text-sm font-semibold text-neutral-900">{dayName}</span>
               {hours ? (
                 <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-                  <span className="relative min-w-0 flex-1">
-                    <Clock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden="true" />
-                    <input
-                      type="time"
-                      value={hours.open}
-                      onChange={(e) => e.target.value && setDay(day, { ...hours, open: e.target.value })}
-                      aria-label={t("schedule.opensAt", { day: dayName })}
-                      className={timeInput}
-                    />
-                  </span>
+                  <TimeInput
+                    value={hours.open}
+                    onChange={(open) => open && setDay(day, { ...hours, open })}
+                    aria-label={t("schedule.opensAt", { day: dayName })}
+                    className={timeInput}
+                  />
                   <span className="text-neutral-500" aria-hidden="true">
                     –
                   </span>
-                  <span className="relative min-w-0 flex-1">
-                    <Clock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden="true" />
-                    <input
-                      type="time"
-                      // 24:00 (open until midnight) shows as 00:00 in a time input.
-                      value={hours.close === "24:00" ? "00:00" : hours.close}
-                      onChange={(e) =>
-                        e.target.value && setDay(day, { ...hours, close: e.target.value === "00:00" ? "24:00" : e.target.value })
-                      }
-                      aria-label={t("schedule.closesAt", { day: dayName })}
-                      className={timeInput}
-                    />
-                  </span>
+                  <TimeInput
+                    // 24:00 (open until midnight) shows as 00:00 in a time field.
+                    value={hours.close === "24:00" ? "00:00" : hours.close}
+                    onChange={(close) => close && setDay(day, { ...hours, close: close === "00:00" ? "24:00" : close })}
+                    aria-label={t("schedule.closesAt", { day: dayName })}
+                    className={timeInput}
+                  />
                 </div>
               ) : (
                 <span data-testid="hours-closed" className="col-span-2 text-sm font-medium text-neutral-600 sm:col-span-1">

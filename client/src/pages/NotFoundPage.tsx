@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext.js";
 import LoadingSpinner from "../components/LoadingSpinner.js";
 import LanguageSwitcher from "../components/LanguageSwitcher.js";
 import Logo from "../components/brand/Logo.js";
+import { BUTTON_PRIMARY } from "../components/common/buttonStyles.js";
 
 // Any address without a route. Rendered outside the Layout, so it works logged in or out: the
 // button leads to the dashboard, or to the login page for a visitor who is not logged in.
@@ -32,7 +33,7 @@ function NotFoundPage() {
           <p className="mt-2 text-neutral-600">{t("notFound.text")}</p>
           <Link
             to={user ? "/dashboard" : "/login"}
-            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-800 px-5 font-semibold text-white transition-colors hover:bg-brand-900"
+            className={`${BUTTON_PRIMARY} mt-6`}
           >
             {t(user ? "notFound.toDashboard" : "notFound.toLogin")}
           </Link>

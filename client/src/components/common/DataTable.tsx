@@ -164,7 +164,7 @@ function DataTable<T>({
                   const [key = "", dir] = e.target.value.split(":");
                   sort.setSort(key, dir === "desc" ? "desc" : "asc");
                 }}
-                className={inputStyle}
+                className={`${inputStyle} select-chevron`}
               >
                 <option value="">{t("table.sortDefault")}</option>
                 {sortable.flatMap((column) => [

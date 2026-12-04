@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { ClipboardList } from "lucide-react";
 import api, { apiErrorMessage } from "../api/axios.js";
 import LoadingSpinner from "../components/LoadingSpinner.js";
-import EmptyState from "../components/product/EmptyState.js";
+import EmptyCard from "../components/common/EmptyCard.js";
 import LoadErrorState from "../components/product/LoadErrorState.js";
 import PreparationQueue, { type PreparationTab } from "../components/preparation/PreparationQueue.js";
 import PreparationOrder, { type PrintKind } from "../components/preparation/PreparationOrder.js";
@@ -119,7 +119,7 @@ function PreparationPage() {
 
   return (
     <>
-      <div className="mx-auto flex max-w-[1136px] flex-col gap-6 pb-10 font-jakarta text-neutral-900 print:hidden">
+      <div className="mx-auto flex w-full max-w-[1136px] flex-col gap-6 pb-10 font-jakarta text-neutral-900 print:hidden">
         <div className="flex items-center gap-4">
           <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
             <ClipboardList className="h-6 w-6" aria-hidden="true" />
@@ -135,7 +135,7 @@ function PreparationPage() {
         ) : error && orders.length === 0 ? (
           <LoadErrorState />
         ) : orders.length === 0 ? (
-          <EmptyState icon={ClipboardList} title={t("packing.emptyTitle")} subtitle={t("packing.emptySubtitle")} />
+          <EmptyCard icon={ClipboardList} title={t("packing.emptyTitle")} text={t("packing.emptySubtitle")} />
         ) : (
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
             <PreparationQueue
@@ -148,7 +148,7 @@ function PreparationPage() {
               checkedCount={(order) => preparedLines(order).filter((item) => checkedOf(order).has(item.id)).length}
               now={now}
             />
-            {selected && (
+            {selected ? (
               <PreparationOrder
                 key={selected.id}
                 order={selected}
@@ -160,6 +160,11 @@ function PreparationPage() {
                 busy={busy}
                 now={now}
               />
+            ) : (
+              // An empty tab keeps the order's column, so the layout does not shrink.
+              <div className="min-w-0 lg:flex-[999_1_520px]">
+                <EmptyCard icon={ClipboardList} title={t(tab === "preparing" ? "packing.emptyPreparing" : "packing.emptyReady")} />
+              </div>
             )}
           </div>
         )}

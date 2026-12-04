@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
-import { Info } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
 import { discountPercent, formatKm } from "../dashboard/OfferCard.js";
+import HintTip from "../common/HintTip.js";
+import { formatPriceNumber } from "../../utils/format.js";
 import type { StoreHomeProduct } from "../../types/index.js";
 
 // A typed price as a number: a comma or a point as the decimal sign; null when it is not a number.
@@ -23,51 +24,6 @@ const checkPrice = (text: string, original: number, language: string, t: ReturnT
   if (price >= original) return { valid: false, error: t("storeHome.products.priceBelowFull", { price: formatKm(original, language) }) };
   return { valid: true, price };
 };
-
-// "Važi za nove narudžbe": a small dark tooltip on an info button (hover, focus, tap; Escape closes).
-function NewOrdersTip() {
-  const { t } = useTranslation();
-  const tipId = useId();
-  const [open, setOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  return (
-    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-label={t("storeHome.products.tipLabel")}
-        aria-describedby={tipId}
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        className="relative flex h-6 w-6 cursor-help items-center justify-center rounded-full text-neutral-600 after:absolute after:-inset-2.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-800"
-      >
-        <Info className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <span
-        id={tipId}
-        role="tooltip"
-        data-open={open}
-        className={`absolute bottom-[calc(100%+8px)] left-1/2 z-20 -translate-x-1/2 rounded-[10px] bg-neutral-900 px-3 py-2 text-[13px] leading-[1.4] font-semibold whitespace-nowrap text-white transition-opacity ${
-          open ? "opacity-100" : "invisible opacity-0"
-        }`}
-      >
-        {t("storeHome.products.tip")}
-      </span>
-    </span>
-  );
-}
 
 interface PriceEditorProps {
   product: StoreHomeProduct;
@@ -129,7 +85,8 @@ function PriceEditor({ product, onSaved }: PriceEditorProps) {
     <div className="relative z-10 mt-2.5 flex flex-col gap-1.5 border-t border-neutral-100 pt-2.5">
       <div className="flex items-center gap-1 text-[13px] font-bold text-neutral-700">
         <label htmlFor={inputId}>{t("storeHome.products.newPrice")}</label>
-        <NewOrdersTip />
+        {/* "Važi za nove narudžbe" in the app's white tooltip. */}
+        <HintTip label={t("storeHome.products.tipLabel")} text={t("storeHome.products.tip")} />
       </div>
       <form
         className="flex gap-2"
@@ -139,7 +96,7 @@ function PriceEditor({ product, onSaved }: PriceEditorProps) {
         }}
       >
         <span
-          className={`flex h-11 min-w-0 flex-1 items-center rounded-xl border-[1.5px] bg-white px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-brand-800 ${
+          className={`flex h-11 min-w-0 flex-1 items-center rounded-full border-[1.5px] bg-white px-4 focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-300 ${
             error ? "border-danger-600" : "border-neutral-200"
           }`}
         >
@@ -153,7 +110,7 @@ function PriceEditor({ product, onSaved }: PriceEditorProps) {
               setServerError(null);
               setSaved(false);
             }}
-            placeholder={Number(product.discounted_price).toFixed(2).replace(".", i18n.language === "bs" ? "," : ".")}
+            placeholder={formatPriceNumber(product.discounted_price)}
             aria-label={t("storeHome.products.newPriceFor", { name: product.name })}
             aria-invalid={error ? true : undefined}
             aria-describedby={hintId}
@@ -167,7 +124,7 @@ function PriceEditor({ product, onSaved }: PriceEditorProps) {
           type="submit"
           disabled={saving}
           aria-disabled={!check.valid || undefined}
-          className="h-11 cursor-pointer rounded-xl bg-brand-800 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800"
+          className="h-11 cursor-pointer rounded-full bg-brand-800 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
         >
           {t("storeHome.products.save")}
         </button>

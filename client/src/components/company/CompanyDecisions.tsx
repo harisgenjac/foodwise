@@ -6,6 +6,7 @@ import BranchCreditActions from "./BranchCreditActions.js";
 import BranchRequestDecisionModal from "./BranchRequestDecisionModal.js";
 import { describeCreditRequest, formatCreditMonth } from "../../utils/credits.js";
 import type { CompanyDashboard, CompanyDecision, CreditRequest } from "../../types/index.js";
+import { formatPriceNumber } from "../../utils/format.js";
 
 interface CompanyDecisionsProps {
   dashboard: CompanyDashboard;
@@ -27,7 +28,7 @@ function CompanyDecisions({ dashboard, onChanged }: CompanyDecisionsProps) {
       case "TOPUP_REVIEW":
         return t("company.overview.topupRequested", {
           credits: describeCreditRequest(item.request, t),
-          price: t("credits.profile.price", { price: item.request.price }),
+          price: t("credits.profile.price", { price: formatPriceNumber(item.request.price) }),
         });
       case "NO_PLAN":
         return t("company.overview.noPlan");

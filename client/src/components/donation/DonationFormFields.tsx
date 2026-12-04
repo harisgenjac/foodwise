@@ -10,6 +10,8 @@ import ProductImagePicker from "../product/ProductImagePicker.js";
 import { useDonationLabels } from "../../hooks/useDonationLabels.js";
 import { ALLERGENS, MEAL_CATEGORY, SERVING_TEMPERATURES } from "../../utils/donations.js";
 import { dateInDays } from "../../utils/expiry.js";
+import TimeInput from "../form/TimeInput.js";
+import CategoryOption, { CATEGORY_GRID } from "../form/CategoryOption.js";
 import { DONATION_CARD, DONATION_INPUT, DONATION_LABEL, allergenPill, choicePill } from "./donationStyles.js";
 import type { DonationField } from "../../utils/donations.js";
 import type { DonationFormValues, DonationType } from "../../types/index.js";
@@ -104,6 +106,7 @@ function PillGroup({
   error,
   errorId,
   onBlur,
+  layout = "flex flex-wrap gap-2",
   children,
 }: {
   label: string;
@@ -112,6 +115,8 @@ function PillGroup({
   errorId?: string;
   // Called when focus leaves the group (not when it moves between its pills).
   onBlur?: () => void;
+  // The group's layout (default: pills that wrap).
+  layout?: string;
   children: ReactNode;
 }) {
   const labelId = useId();
@@ -128,7 +133,7 @@ function PillGroup({
         onBlur={(e) => {
           if (onBlur && !e.currentTarget.contains(e.relatedTarget)) onBlur();
         }}
-        className={`flex flex-wrap gap-2 ${error ? "-m-1 rounded-[26px] p-1 ring-2 ring-danger-300" : ""}`}
+        className={`${layout} ${error ? "-m-1 rounded-[26px] p-1 ring-2 ring-danger-300" : ""}`}
       >
         {children}
       </div>
@@ -238,21 +243,17 @@ function DonationFormFields({
           error={errorFor("category")}
           errorId={`${id("category")}-error`}
           onBlur={onBlur("category")}
+          layout={CATEGORY_GRID}
         >
-          {Object.entries(labels.categories).map(([key, label]) => {
-            const selected = values.category === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onChange("category", key)}
-                className={choicePill(selected)}
-              >
-                {label}
-              </button>
-            );
-          })}
+          {Object.entries(labels.categories).map(([key, label]) => (
+            <CategoryOption
+              key={key}
+              category={key}
+              label={label}
+              selected={values.category === key}
+              onSelect={() => onChange("category", key)}
+            />
+          ))}
         </PillGroup>
       </Section>
 
@@ -322,7 +323,7 @@ function DonationFormFields({
               {...inputProps("unit")}
               value={values.unit}
               onChange={(e) => onChange("unit", e.target.value)}
-              className={inputClass("unit", "cursor-pointer")}
+              className={inputClass("unit", "select-chevron")}
             >
               <option value="">{t("product.selectUnit")}</option>
               {Object.entries(labels.units).map(([key, label]) => (
@@ -346,7 +347,7 @@ function DonationFormFields({
               inputMode="decimal"
               min="0"
               step="0.01"
-              placeholder="0.00"
+              placeholder="0,00"
               value={values.original_price}
               onChange={(e) => onChange("original_price", e.target.value)}
               className={inputClass("original_price", "pr-12")}
@@ -366,7 +367,7 @@ function DonationFormFields({
                 inputMode="decimal"
                 min="0"
                 step="0.01"
-                placeholder="0.00"
+                placeholder="0,00"
                 value={values.donation_price}
                 onChange={(e) => onChange("donation_price", e.target.value)}
                 className={inputClass("donation_price", "pr-12")}
@@ -428,20 +429,18 @@ function DonationFormFields({
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field id={id("pickup_from")} label={t("donations.form.pickupFrom")}>
-            <input
+            <TimeInput
               id={id("pickup_from")}
-              type="time"
               value={values.pickup_from}
-              onChange={(e) => onChange("pickup_from", e.target.value)}
+              onChange={(value) => onChange("pickup_from", value)}
               className={DONATION_INPUT}
             />
           </Field>
           <Field id={id("pickup_until")} label={t("donations.form.pickupUntil")} error={errorFor("pickup_until")}>
-            <input
+            <TimeInput
               {...inputProps("pickup_until")}
-              type="time"
               value={values.pickup_until}
-              onChange={(e) => onChange("pickup_until", e.target.value)}
+              onChange={(value) => onChange("pickup_until", value)}
               className={inputClass("pickup_until")}
             />
           </Field>

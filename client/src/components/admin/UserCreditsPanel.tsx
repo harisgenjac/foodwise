@@ -12,6 +12,7 @@ import { ADMIN_PAGE_SIZE, formatDateTime } from "../../utils/admin.js";
 import { formatDisplayDate } from "../../utils/expiry.js";
 import { describeCreditRequest, formatCreditMonth } from "../../utils/credits.js";
 import type { AdminCreditRequest, CreditSubscription, CreditTransaction } from "../../types/index.js";
+import { formatPrice } from "../../utils/format.js";
 
 interface Balance {
   periodStart: string;
@@ -193,7 +194,7 @@ function UserCreditsPanel({ userId }: { userId: number }) {
               <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div>
                   <p className="text-sm font-medium text-neutral-800">
-                    {requestTypes[request.request_type]} · {describeCreditRequest(request, t)} · {request.price} KM
+                    {requestTypes[request.request_type]} · {describeCreditRequest(request, t)} · {formatPrice(request.price)}
                   </p>
                   <p className="text-xs text-neutral-500">
                     {formatCreditMonth(request.period_month, monthNames)} · {formatDateTime(request.created_at)}

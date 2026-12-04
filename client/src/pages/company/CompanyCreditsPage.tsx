@@ -25,6 +25,7 @@ import {
   formatCreditMonth,
 } from "../../utils/credits.js";
 import type { CompanyBranchCredits, CompanyCredits, CreditRequest } from "../../types/index.js";
+import { formatPriceNumber } from "../../utils/format.js";
 
 const cardStyle = "rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm";
 // "Krediti i pretplate": the headquarters asks and pays for its branches' credits. This month's
@@ -323,7 +324,7 @@ function CompanyCreditsPage() {
                 <div className="text-sm">
                   <p className="font-medium text-neutral-900">{request.branch_name}</p>
                   <p className="text-neutral-600">
-                    {describeCreditRequest(request, t)} · {t("credits.profile.price", { price: request.price })} ·{" "}
+                    {describeCreditRequest(request, t)} · {t("credits.profile.price", { price: formatPriceNumber(request.price) })} ·{" "}
                     {formatDateTime(request.created_at)}
                   </p>
                 </div>

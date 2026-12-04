@@ -118,7 +118,7 @@ function ReportsPage() {
   }));
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-7 pb-16 font-jakarta">
+    <div className="mx-auto flex w-full max-w-[1136px] flex-col gap-7 pb-16 font-jakarta">
       <header className="flex flex-wrap items-center gap-4">
         <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
           <FileChartColumn className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Eye, Info } from "lucide-react";
+import { Eye, Heart, Info } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Breadcrumbs from "../Breadcrumbs.js";
+import PageHeader from "../common/PageHeader.js";
 import DonationFormFields from "./DonationFormFields.js";
 import DonationCard from "./DonationCard.js";
 import { DONATION_CARD, FOCUS_RING } from "./donationStyles.js";
@@ -83,10 +84,7 @@ function DonationForm({
   return (
     <div className="mx-auto flex max-w-[1120px] flex-col gap-6 pb-16 font-jakarta text-neutral-900">
       <Breadcrumbs items={[{ label: t("donations.title"), to: "/donate-food" }, { label: breadcrumb }]} />
-      <div>
-        <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">{title}</h1>
-        <p className="mt-1 text-[15px] text-neutral-600">{subtitle}</p>
-      </div>
+      <PageHeader icon={Heart} title={title} subtitle={subtitle} className="" />
 
       <form
         ref={formRef}

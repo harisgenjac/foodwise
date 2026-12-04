@@ -134,9 +134,9 @@ describe("StoreHomeProducts", () => {
     expect(tip).toHaveTextContent("Važi za nove narudžbe");
     expect(tip).toHaveAttribute("data-open", "false");
 
-    fireEvent.mouseEnter(button.parentElement!);
+    fireEvent.mouseEnter(button);
     expect(tip).toHaveAttribute("data-open", "true");
-    fireEvent.mouseLeave(button.parentElement!);
+    fireEvent.mouseLeave(button);
     expect(tip).toHaveAttribute("data-open", "false");
 
     fireEvent.focus(button);

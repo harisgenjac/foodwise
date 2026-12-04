@@ -141,7 +141,7 @@ function BasicInfoSection({
               emptyLabel={t("cities.choose")}
               disabled={isBranch}
               name="city"
-              className={inputStyle}
+              className={`${inputStyle} select-chevron`}
             />
           </FormField>
           {isBranch && <p className="mt-1.5 text-xs text-neutral-600">{t("user.managedByCompany")}</p>}

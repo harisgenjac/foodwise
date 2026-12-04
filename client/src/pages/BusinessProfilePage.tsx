@@ -332,7 +332,7 @@ function BusinessProfilePage() {
       className="mx-auto max-w-[1180px] space-y-5 pb-16 font-jakarta text-neutral-900"
     >
       <header className="flex items-center gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-800">
+        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
           <UserRound className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">

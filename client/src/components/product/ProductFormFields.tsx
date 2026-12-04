@@ -8,7 +8,7 @@ import DecimalInput from "../form/DecimalInput.js";
 import FieldError from "../form/FieldError.js";
 import ProductImagePicker from "./ProductImagePicker.js";
 import { isBlank, REQUIRED, type FieldErrors } from "../../utils/validation.js";
-import { getCategoryIcon, getCategoryTint } from "../../utils/categoryIcons.js";
+import CategoryOption, { CATEGORY_GRID } from "../form/CategoryOption.js";
 import { dateInDays } from "../../utils/expiry.js";
 import { formatNumber } from "../../utils/numbers.js";
 import type { ProductFormValues } from "../../types/index.js";
@@ -120,32 +120,19 @@ function ProductFormFields({
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget)) onBlur("category")();
             }}
-            className={`grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:grid-cols-3 ${
+            className={`${CATEGORY_GRID} ${
               categoryError ? "-m-1 rounded-2xl p-1 ring-2 ring-danger-300" : ""
             }`}
           >
-            {Object.entries(categories).map(([key, label]) => {
-              const Icon = getCategoryIcon(key);
-              const selected = values.category === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => onChange("category", key)}
-                  aria-pressed={selected}
-                  className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-bold text-neutral-900 transition-colors ${FOCUS_RING} ${
-                    selected
-                      ? "border-brand-800 bg-brand-50 shadow-[inset_0_0_0_1px_var(--color-brand-800)]"
-                      : "border-neutral-200 bg-white hover:border-brand-200 hover:bg-brand-50/50"
-                  }`}
-                >
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${getCategoryTint(key)}`}>
-                    <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 break-words leading-tight">{label}</span>
-                </button>
-              );
-            })}
+            {Object.entries(categories).map(([key, label]) => (
+              <CategoryOption
+                key={key}
+                category={key}
+                label={label}
+                selected={values.category === key}
+                onSelect={() => onChange("category", key)}
+              />
+            ))}
           </div>
           <FieldError id={`${id("category")}-error`} message={categoryError} />
         </div>
@@ -221,7 +208,7 @@ function ProductFormFields({
               {...field("unit")}
               value={values.unit}
               onChange={(e) => onChange("unit", e.target.value)}
-              className={cardInputClass({ error: errorFor("unit"), icon: true, extra: "cursor-pointer" })}
+              className={cardInputClass({ error: errorFor("unit"), icon: true, extra: "select-chevron" })}
             >
               <option value="">{t("product.selectUnit")}</option>
               {Object.entries(units).map(([key, label]) => (

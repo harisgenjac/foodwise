@@ -13,6 +13,7 @@ import { useCart } from "../../context/CartContext.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
 import ProductImage from "../product/ProductImage.js";
 import type { Product } from "../../types/index.js";
+import { formatPrice } from "../../utils/format.js";
 
 interface AddToCartModalProps {
   product: Product;
@@ -111,7 +112,7 @@ function AddToCartModal({ product, storeLine, onClose }: AddToCartModalProps) {
               <p className="truncate font-semibold text-neutral-900">{product.name}</p>
               {subtitle && <p className="truncate text-xs text-neutral-500">{subtitle}</p>}
               <p className="mt-0.5 text-sm">
-                <span className="font-semibold text-accent-700">{product.discounted_price} KM</span>
+                <span className="font-semibold text-accent-700">{formatPrice(product.discounted_price)}</span>
                 <span className="text-neutral-500"> · </span>
                 <span className="text-neutral-600">
                   {t("product.available")}: {parseFloat(available)} {unit}
