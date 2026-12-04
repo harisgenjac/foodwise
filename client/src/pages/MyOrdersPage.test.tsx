@@ -209,7 +209,7 @@ describe("MyOrdersPage", () => {
     await userEvent.tab();
     await waitFor(() => expect(lastListParams()).toMatchObject({ from: "2026-10-01", to: "2026-10-15" }));
     await userEvent.keyboard("{Escape}");
-    expect(chips()).toEqual(["Naručeno: 01/10/2026 – 15/10/2026"]);
+    expect(chips()).toEqual(["Naručeno: 01.10.2026. – 15.10.2026."]);
 
     // The chip's × clears both dates.
     await userEvent.click(screen.getByRole("button", { name: t("listFilters.remove", { filter: t("myOrders.filters.periodLabel") }) }));
@@ -229,7 +229,7 @@ describe("MyOrdersPage", () => {
     await userEvent.tab();
     await waitFor(() => expect(lastListParams()).toMatchObject({ from: "2026-10-12", to: "" }));
     await userEvent.keyboard("{Escape}");
-    expect(chips()).toEqual(["Od 12/10/2026"]);
+    expect(chips()).toEqual(["Od 12.10.2026."]);
   });
 
   describe("the order card", () => {

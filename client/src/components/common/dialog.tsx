@@ -64,11 +64,13 @@ interface DialogHeadingProps {
   tone: DialogTone;
   // A line under the title (e.g. a plan's credits and price).
   subtitle?: ReactNode;
+  // More under the title (e.g. the answer deadline of an order).
+  children?: ReactNode;
   className?: string;
 }
 
 // The dialog's title row: the icon tile and the title (named by `id`, the Modal's labelledBy).
-export function DialogHeading({ id, title, icon: Icon, tone, subtitle, className = "" }: DialogHeadingProps) {
+export function DialogHeading({ id, title, icon: Icon, tone, subtitle, children, className = "" }: DialogHeadingProps) {
   return (
     <ModalHeader className={`flex flex-col items-start sm:px-7 sm:pt-7 ${className}`}>
       <span className={`mb-4 flex h-[52px] w-[52px] items-center justify-center rounded-2xl ${ICON_TONES[tone]}`}>
@@ -78,6 +80,7 @@ export function DialogHeading({ id, title, icon: Icon, tone, subtitle, className
         {title}
       </h3>
       {subtitle && <p className="mt-1 text-[15px] text-neutral-600">{subtitle}</p>}
+      {children}
     </ModalHeader>
   );
 }

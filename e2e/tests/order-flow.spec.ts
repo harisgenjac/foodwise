@@ -32,7 +32,7 @@ test("a store publishes a product, a restaurant orders it and the store hands it
   await card.getByRole("button", { name: "Prihvati", exact: true }).click();
   const decision = store.getByRole("dialog", { name: `Odluka o narudžbi #${code}` });
   await decision.getByRole("button", { name: "Potvrdi odluku" }).click();
-  await expect(decision.getByText("Prihvatate cijelu narudžbu (1 stavka) · 8.00 KM")).toBeVisible();
+  await expect(decision.getByText("Prihvatate cijelu narudžbu (1 stavka) · 8,00 KM")).toBeVisible();
   await decision.getByRole("button", { name: "Sačuvaj odluku" }).click();
   await expect(toast(store, "Odluka o narudžbi je sačuvana.")).toBeVisible();
 

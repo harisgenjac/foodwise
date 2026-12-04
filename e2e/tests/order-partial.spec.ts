@@ -44,9 +44,9 @@ test("the store accepts part of an order with reasons, and the restaurant sees t
     await milkLine.getByRole("radio", { name: "Odbij" }).click();
     await milkLine.getByLabel("Razlog").selectOption({ label: "Kvalitet" });
 
-    await expect(dialog.getByText("Novi iznos: 8.00 KM umjesto 20.00 KM")).toBeVisible();
+    await expect(dialog.getByText("Novi iznos: 8,00 KM umjesto 20,00 KM")).toBeVisible();
     await dialog.getByRole("button", { name: "Potvrdi odluku" }).click();
-    await expect(dialog.getByText("Prihvatate 0, manje količine 1, odbijate 1 · 8.00 KM")).toBeVisible();
+    await expect(dialog.getByText("Prihvatate 0, manje količine 1, odbijate 1 · 8,00 KM")).toBeVisible();
     await dialog.getByRole("button", { name: "Sačuvaj odluku" }).click();
     await expect(toast(store, "Odluka o narudžbi je sačuvana.")).toBeVisible();
   });

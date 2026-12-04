@@ -31,8 +31,8 @@ describe("expiry utils", () => {
     expect(dateInDays(12)).toBe("2026-11-01");
   });
 
-  it("shows a date as dd/mm/yyyy", () => {
-    expect(formatDisplayDate("2026-03-05")).toBe("05/03/2026");
+  it("shows a date as dd.mm.yyyy.", () => {
+    expect(formatDisplayDate("2026-03-05")).toBe("05.03.2026.");
     expect(formatDisplayDate("")).toBe("");
   });
 
@@ -41,7 +41,8 @@ describe("expiry utils", () => {
     expect(parseDisplayDate(" 5/3/2026 ")).toBe("2026-03-05");
     expect(parseDisplayDate("5.3.2026")).toBe("2026-03-05");
     expect(parseDisplayDate("29-02-2028")).toBe("2028-02-29");
-    expect(parseDisplayDate(formatDisplayDate("2026-12-31"))).toBe("2026-12-31");
+    // The shown date ends with a dot, which DateInput drops before parsing.
+    expect(parseDisplayDate(formatDisplayDate("2026-12-31").replace(/.$/, ""))).toBe("2026-12-31");
     // Eight digits typed on a phone's number pad.
     expect(parseDisplayDate("05112026")).toBe("2026-11-05");
     expect(parseDisplayDate("31022026")).toBeNull();

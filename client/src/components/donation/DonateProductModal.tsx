@@ -4,7 +4,9 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { Gift, HandCoins, Scale } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import Modal, { ModalBody, ModalFooter, ModalHeader, modalFormStyle } from "../product/Modal.js";
+import Modal, { ModalBody, ModalFooter, modalFormStyle } from "../product/Modal.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_PRIMARY, DialogHeading, choiceCard } from "../common/dialog.js";
+import { formatPriceNumber, formatQuantity } from "../../utils/format.js";
 import LoadingSpinner from "../LoadingSpinner.js";
 import FormField, { inputStyle } from "../form/FormField.js";
 import RequiredHint from "../form/RequiredHint.js";
@@ -83,14 +85,17 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader>
-        <h3 id={titleId} className="text-lg font-bold text-neutral-900">{t("donations.fromProduct.title")}</h3>
-        <p className="mt-1 text-sm text-neutral-500">{t("donations.fromProduct.text")}</p>
-      </ModalHeader>
+      <DialogHeading
+        id={titleId}
+        icon={Gift}
+        tone="success"
+        title={t("donations.fromProduct.title")}
+        subtitle={t("donations.fromProduct.text")}
+      />
 
       <form ref={formRef} noValidate onSubmit={handleDonate} className={modalFormStyle}>
-        <ModalBody>
-          <div className="mb-5 flex items-center gap-3 rounded-xl bg-neutral-50 p-3">
+        <ModalBody className={DIALOG_BODY}>
+          <div className="mb-5 flex items-center gap-3 rounded-2xl bg-neutral-50 p-3">
             <ProductImage
               imageUrl={product.image_url}
               alt={product.name}
@@ -99,9 +104,9 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-neutral-900">{product.name}</p>
               <p className="mt-0.5 text-sm text-neutral-600">
-                {t("product.available")}: {available ?? "–"} {unit}
+                {t("product.available")}: {available === null ? "–" : formatQuantity(available)} {unit}
                 <span className="text-neutral-500"> · </span>
-                {t("donations.fromProduct.value", { price: product.original_price })}
+                {t("donations.fromProduct.value", { price: formatPriceNumber(product.original_price) })}
               </p>
             </div>
           </div>
@@ -109,7 +114,7 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
             {available === null ? (
               <LoadingSpinner />
             ) : available <= 0 ? (
-              <p className="rounded-xl bg-warning-50 px-4 py-3 text-sm text-warning-800">
+              <p className="rounded-2xl bg-warning-50 px-4 py-3 text-sm text-warning-800">
                 {t("donations.fromProduct.nothingAvailable")}
               </p>
             ) : (
@@ -125,11 +130,7 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
                         role="radio"
                         aria-checked={selected}
                         onClick={() => setDonationType(type)}
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
-                          selected
-                            ? "border-brand-800 bg-brand-50 text-brand-800 ring-4 ring-brand-100"
-                            : "border-neutral-200 bg-white text-neutral-700 hover:border-brand-200"
-                        }`}
+                        className={`${choiceCard(selected)} text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300`}
                       >
                         <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
                         {t(`donations.types.${type}`)}
@@ -170,7 +171,7 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
                         inputMode="decimal"
                         min="0"
                         step="0.01"
-                        placeholder="0.00"
+                        placeholder="0,00"
                         value={donationPrice}
                         onChange={(e) => setDonationPrice(e.target.value)}
                         onBlur={blur("donationPrice")}
@@ -191,18 +192,14 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
             )}
         </ModalBody>
 
-        <ModalFooter className="pt-6">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
-          >
+        <ModalFooter className={DIALOG_FOOTER}>
+          <button type="button" onClick={onClose} className={DIALOG_CANCEL}>
             {t("donations.form.cancel")}
           </button>
           <button
             type="submit"
             disabled={submitting || available === null || available <= 0}
-            className="flex-1 cursor-pointer rounded-xl bg-brand-800 py-2.5 font-semibold text-white transition-colors hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60"
+            className={DIALOG_PRIMARY}
           >
             {t("donations.fromProduct.confirm")}
           </button>

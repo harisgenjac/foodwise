@@ -880,7 +880,6 @@
     },
     "dialog": {
       "title": "Request a report",
-      "close": "Close",
       "period": "Period",
       "summary": "{{period}} · picked-up orders only, at most one year.",
       "rules": "Picked-up orders only, at most one year.",

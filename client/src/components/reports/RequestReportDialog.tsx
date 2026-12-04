@@ -1,11 +1,11 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { FilePlus2, X } from "lucide-react";
+import { FilePlus2 } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
 import DateInput from "../form/DateInput.js";
-import Modal, { ModalBody, ModalFooter, ModalHeader, modalFormStyle } from "../product/Modal.js";
+import Modal, { ModalBody, ModalFooter, modalFormStyle } from "../product/Modal.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_PRIMARY, DialogHeading } from "../common/dialog.js";
 import { useReportPeriod } from "./ReportPeriodPicker.js";
-import { GHOST_BUTTON, PRIMARY_BUTTON } from "./reportStyles.js";
 import { PRESETS, formatPeriod } from "../../utils/reportPeriods.js";
 import type { ReportRequest } from "../../types/index.js";
 
@@ -23,8 +23,8 @@ const PILL =
 // pills (Prošli mjesec first chosen), the Od / Do dates only for Prilagođeno, the chosen range with
 // the rules under it, and POST /reports/requests. The period follows useReportPeriod (at most a year,
 // Do not before Od). After sending, the dialog closes and the page puts the new row on top; a
-// server error stays in the dialog. Modal traps the focus, closes on Escape and returns the focus to
-// the "Zatraži" that opened it; below sm it spans the screen but for the page's gutter.
+// server error stays in the dialog. In the shared dialog look (common/dialog). Modal traps the focus,
+// closes on Escape and returns the focus to the "Zatraži" that opened it.
 function RequestReportDialog({ report, onClose, onRequested }: RequestReportDialogProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
@@ -56,24 +56,9 @@ function RequestReportDialog({ report, onClose, onRequested }: RequestReportDial
 
   return (
     <Modal onClose={onClose} labelledBy={titleId} widthClassName="max-w-[520px]">
-      <ModalHeader className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id={titleId} className="text-xl font-extrabold text-neutral-900">
-            {t("reports.dialog.title")}
-          </h2>
-          <p className="mt-0.5 text-sm text-neutral-600">{report.title}</p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("reports.dialog.close")}
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-900 transition-colors hover:bg-brand-50 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </ModalHeader>
+      <DialogHeading id={titleId} icon={FilePlus2} tone="success" title={t("reports.dialog.title")} subtitle={report.title} />
       <form onSubmit={submit} className={modalFormStyle} noValidate>
-        <ModalBody className="flex flex-col gap-[18px]">
+        <ModalBody className={`${DIALOG_BODY} flex flex-col gap-[18px]`}>
           <div>
             <p id={periodLabelId} className="mb-2 text-sm font-semibold text-neutral-900">
               {t("reports.dialog.period")}
@@ -126,11 +111,11 @@ function RequestReportDialog({ report, onClose, onRequested }: RequestReportDial
             </p>
           )}
         </ModalBody>
-        <ModalFooter className="flex-wrap justify-end">
-          <button type="button" onClick={onClose} className={`${GHOST_BUTTON} flex-1 sm:flex-none`}>
+        <ModalFooter className={DIALOG_FOOTER}>
+          <button type="button" onClick={onClose} className={DIALOG_CANCEL}>
             {t("reports.dialog.cancel")}
           </button>
-          <button type="submit" disabled={!valid || busy} className={`${PRIMARY_BUTTON} flex-1 sm:flex-none`}>
+          <button type="submit" disabled={!valid || busy} className={DIALOG_PRIMARY}>
             <FilePlus2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             {t("reports.dialog.submit")}
           </button>

@@ -55,7 +55,7 @@ describe("DonateFoodPage", () => {
 
     expect(within(grah).getByTestId("donation-type-badge")).toHaveTextContent(t("donations.typeBadges.FREE"));
     expect(within(grah).getByText(t("donations.categories.Meals"))).toBeInTheDocument();
-    expect(within(grah).getByText(t("donations.card.published", { date: "01/12/2026" }))).toBeInTheDocument();
+    expect(within(grah).getByText(t("donations.card.published", { date: "01.12.2026." }))).toBeInTheDocument();
     expect(within(grah).getByTestId("donation-status")).toHaveTextContent(t("donations.statuses.Available"));
     expect(detail(grah, t("donations.card.donorPays"))).toHaveTextContent(t("donations.card.free"));
     expect(detail(grah, t("dashboard.quantity"))).toHaveTextContent("17 porcija");

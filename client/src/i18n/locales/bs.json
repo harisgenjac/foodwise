@@ -898,7 +898,6 @@
     },
     "dialog": {
       "title": "Zatraži izvještaj",
-      "close": "Zatvori",
       "period": "Period",
       "summary": "{{period}} · samo preuzete narudžbe, najviše godinu dana.",
       "rules": "Samo preuzete narudžbe, najviše godinu dana.",
