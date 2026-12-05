@@ -15,15 +15,17 @@ export interface Queryable {
 // (cities, plans, top-up packages; referenceData.ts).
 export const KEPT_TABLES = ["pgmigrations", "cities", "plans", "topup_packages"];
 
-// Empties every other table and restarts the ids. TRUNCATE fires no row triggers, so the
-// append-only credit ledger empties too.
-export const wipeData = async (db: Queryable) => {
+// Empties every other table. TRUNCATE fires no row triggers, so the append-only credit ledger
+// empties too. The ids restart unless `restartIdentity` is false: the demo reset keeps counting,
+// so a session token from before a reset can never name a new account.
+export const wipeData = async (db: Queryable, { restartIdentity = true }: { restartIdentity?: boolean } = {}) => {
   const tables = await db.query<{ tablename: string }>(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> ALL($1)",
     [KEPT_TABLES],
   );
   if (tables.rows.length === 0) return;
-  await db.query(`TRUNCATE ${tables.rows.map((row) => `"${row.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
+  const identity = restartIdentity ? "RESTART IDENTITY" : "CONTINUE IDENTITY";
+  await db.query(`TRUNCATE ${tables.rows.map((row) => `"${row.tablename}"`).join(", ")} ${identity} CASCADE`);
 };
 
 // The same hours every day of the week (utils/schedule.ts).

@@ -10,6 +10,8 @@
     "dev": "concurrently \"tsc --watch\" \"node --watch dist/server.js\"",
     "test": "dotenv run -q -f .env.test -- vitest run",
     "seed:base": "npm run build && node dist/scripts/seedBase.js",
+    "seed:demo": "npm run build && node dist/scripts/seedDemo.js",
+    "demo:reset": "npm run build && node dist/scripts/demoReset.js",
     "db:reset": "npm run build && node dist/scripts/dbReset.js",
     "create-admin": "npm run build && node dist/scripts/createAdmin.js",
     "test:watch": "dotenv run -q -f .env.test -- vitest",

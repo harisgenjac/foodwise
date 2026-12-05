@@ -1,7 +1,8 @@
 // npm run db:reset: a fresh local database. Drops and recreates the public schema, runs the
-// migrations, empties the local uploads (logos, product images) and runs the base seed (the
-// reference data). Refuses to run in production or on a database whose name looks like a
-// production one. Uses DATABASE_URL and UPLOADS_DIR from .env.
+// migrations, empties the local uploads (logos, product images) and stored reports, and runs the
+// base seed (the reference data) and the demo seed (the demo accounts, when DEMO_PASSWORD is set).
+// Refuses to run in production or on a database whose name looks like a production one. Uses
+// DATABASE_URL, UPLOADS_DIR, REPORTS_DIR and DEMO_PASSWORD from .env.
 import "dotenv/config";
 import fs from "fs";
 import path from "path";
@@ -55,9 +56,9 @@ const main = async () => {
   run("Migrations", migrateCli, ["up"]);
 
   const uploadsDir = path.resolve(SERVER_DIR, process.env.UPLOADS_DIR || "uploads");
-  console.log(`\n▶ Emptying ${uploadsDir}`);
-  for (const kind of UPLOAD_KINDS) {
-    const dir = path.join(uploadsDir, kind);
+  const reportsDir = path.resolve(SERVER_DIR, process.env.REPORTS_DIR || "reports");
+  console.log(`\n▶ Emptying ${uploadsDir} and ${reportsDir}`);
+  for (const dir of [...UPLOAD_KINDS.map((kind) => path.join(uploadsDir, kind)), reportsDir]) {
     if (!fs.existsSync(dir)) continue;
     // Dotfiles (uploads/logos/.gitkeep) stay.
     for (const file of fs.readdirSync(dir)) {
@@ -66,6 +67,11 @@ const main = async () => {
   }
 
   run("Base seed", path.join(SERVER_DIR, "dist/scripts/seedBase.js"));
+  if (process.env.DEMO_PASSWORD) {
+    run("Demo seed", path.join(SERVER_DIR, "dist/scripts/seedDemo.js"));
+  } else {
+    console.log("\n▶ Demo seed skipped: set DEMO_PASSWORD in .env to get the demo accounts.");
+  }
 };
 
 main().catch((error) => {
