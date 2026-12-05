@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Cloud, Coins, Plus, ReceiptText, Salad } from "lucide-react";
+import { Cloud, Coins, Plus, Salad } from "lucide-react";
 import api from "../api/axios.js";
 import HomeHero, { type HeroStat } from "../components/dashboard/HomeHero.js";
 import { ShopkeeperIllustration } from "../components/dashboard/HomeIllustrations.js";
@@ -99,19 +99,13 @@ function StoreDashboardPage() {
               variant: "primary",
               icon: <Plus className="h-[18px] w-[18px]" strokeWidth={2.6} aria-hidden="true" />,
             },
-            {
-              label: t("storeHome.hero.orders"),
-              to: "/orders",
-              variant: "outline",
-              icon: <ReceiptText className="h-5 w-5" strokeWidth={2} aria-hidden="true" />,
-            },
           ]}
           illustration={<ShopkeeperIllustration label={t("storeHome.hero.shopkeeper")} />}
           bubble={t("storeHome.hero.bubble", { returnObjects: true }) as string[]}
           stats={stats}
           statsLabel={t("home.stats.label")}
           statsFailed={impactFailed}
-          corner={<OrderReceivingSwitch />}
+          afterActions={<OrderReceivingSwitch />}
         />
 
         <div className="-mx-4 bg-sand px-4 pt-8 pb-14 sm:-mx-6 sm:px-6">

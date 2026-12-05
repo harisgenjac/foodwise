@@ -2718,7 +2718,6 @@
     "hero": {
       "text": "Sell food that is about to expire instead of throwing it away. Restaurants in your town are waiting for it, and you put money back in the till.",
       "addProduct": "Add product",
-      "orders": "Orders",
       "shopkeeper": "A shopkeeper holding a crate full of vegetables",
       "bubble": [
         "Better a discount than waste!",
@@ -2727,7 +2726,8 @@
         "Every kilogram counts!"
       ],
       "receiving": "Taking orders",
-      "receivingError": "The change was not saved. Please try again."
+      "receivingError": "The change was not saved. Please try again.",
+      "paused": "Orders paused"
     },
     "stats": {
       "foodSavedTip": "All the food restaurants picked up from you instead of throwing it away. Litres are counted as kilograms; items sold by the piece are not included.",

@@ -19,7 +19,8 @@ describe("OrderReceivingSwitch", () => {
     renderSwitch({ orders_paused: false, orders_paused_until: null });
     await waitFor(() => expect(theSwitch()).toBeEnabled());
     expect(theSwitch()).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByTestId("hero-orders")).toHaveTextContent(t("profile.orders.active"));
+    expect(screen.getByTestId("hero-orders")).toHaveTextContent(t("storeHome.hero.receiving"));
+    expect(theSwitch()).toHaveAccessibleDescription(t("profile.orders.active"));
 
     await userEvent.click(theSwitch());
     const dialog = screen.getByRole("dialog", { name: t("orderPause.modalTitle") });
@@ -45,9 +46,9 @@ describe("OrderReceivingSwitch", () => {
     renderSwitch({ orders_paused: true, orders_paused_until: null });
     await waitFor(() => expect(theSwitch()).toBeEnabled());
     expect(theSwitch()).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByTestId("hero-orders")).toHaveTextContent(
-      t("profile.orders.pausedChip", { until: t("orderPause.untilResumed") }),
-    );
+    // The pill says it is paused; how long is the switch's description.
+    expect(screen.getByTestId("hero-orders")).toHaveTextContent(t("storeHome.hero.paused"));
+    expect(theSwitch()).toHaveAccessibleDescription(t("profile.orders.pausedChip", { until: t("orderPause.untilResumed") }));
 
     await userEvent.click(theSwitch());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

@@ -2766,7 +2766,6 @@
     "hero": {
       "text": "Prodajte hranu kojoj uskoro ističe rok umjesto da je bacite. Restorani iz vašeg grada je čekaju, a vi vraćate novac u kasu.",
       "addProduct": "Dodaj proizvod",
-      "orders": "Narudžbe",
       "shopkeeper": "Prodavač drži gajbu punu povrća",
       "bubble": [
         "Bolje popust nego otpad!",
@@ -2775,7 +2774,8 @@
         "Svaki kilogram se računa!"
       ],
       "receiving": "Primam narudžbe",
-      "receivingError": "Promjena nije sačuvana. Pokušajte ponovo."
+      "receivingError": "Promjena nije sačuvana. Pokušajte ponovo.",
+      "paused": "Narudžbe pauzirane"
     },
     "stats": {
       "foodSavedTip": "Sva hrana koju su restorani preuzeli od vas, umjesto da završi u smeću. Litre računamo kao kilograme, a proizvodi u komadima nisu uračunati.",

@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import { Switch } from "../businessProfile/ui.js";
 import PauseOrdersModal from "../profile/PauseOrdersModal.js";
 import { formatPauseEnd, isPaused, pauseUntil, type PauseOption } from "../../utils/orderPause.js";
 import type { StorePause } from "../../types/index.js";
@@ -47,25 +46,43 @@ function OrderReceivingSwitch() {
   const paused = isPaused(pause);
   const until = formatPauseEnd(pause?.orders_paused_until ?? null, t);
 
+  const on = pause !== null && !paused;
+  const toggle = () => (on ? setAsking(true) : save({ orders_paused: false, orders_paused_until: null }));
+
   return (
     <div
       data-testid="hero-orders"
-      className="flex w-full items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3 text-neutral-900 shadow-[0_10px_24px_rgba(0,0,0,0.18)] sm:w-auto"
+      className={`inline-flex h-[50px] items-center gap-3 rounded-full border pr-2.5 pl-5 text-base font-bold text-white transition-colors ${
+        on ? "border-[rgba(190,242,100,0.5)] bg-[rgba(190,242,100,0.14)]" : "border-[rgba(252,165,165,0.6)] bg-[rgba(252,165,165,0.14)]"
+      }`}
     >
-      <div className="min-w-0">
-        <p className="text-[15px] font-bold">{t("storeHome.hero.receiving")}</p>
-        <p id={statusId} className={`text-sm font-semibold ${paused ? "text-warning-700" : "text-brand-800"}`}>
-          {pause === null ? "…" : paused ? t("profile.orders.pausedChip", { until }) : t("profile.orders.active")}
-        </p>
-      </div>
-      <Switch
-        checked={pause !== null && !paused}
+      <span aria-hidden="true">{on || pause === null ? t("storeHome.hero.receiving") : t("storeHome.hero.paused")}</span>
+      {/* How long the pause lasts, for screen readers (the pill only says it is paused). */}
+      <span id={statusId} className="sr-only">
+        {pause === null ? "" : paused ? t("profile.orders.pausedChip", { until }) : t("profile.orders.active")}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={t("storeHome.hero.receiving")}
+        aria-describedby={statusId}
         disabled={pause === null || saving}
-        onChange={(on) => (on ? save({ orders_paused: false, orders_paused_until: null }) : setAsking(true))}
-        label={t("storeHome.hero.receiving")}
-        describedBy={statusId}
-        testId="hero-orders-switch"
-      />
+        data-testid="hero-orders-switch"
+        onClick={toggle}
+        className="inline-flex shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span
+          aria-hidden="true"
+          className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${on ? "bg-lime" : "bg-white/[0.22]"}`}
+        >
+          <span
+            className={`absolute h-5 w-5 rounded-full shadow transition-transform ${
+              on ? "translate-x-6 bg-brand-900" : "translate-x-1 bg-white"
+            }`}
+          />
+        </span>
+      </button>
 
       {asking && (
         <PauseOrdersModal
