@@ -42,8 +42,8 @@ describe("StoreCard", () => {
   });
 
   it("puts the chain chip under a branch's name and the independent chip under every other", () => {
-    const { unmount } = renderCard({ ...STORE, business_name: "Bingo Visoko", company_name: "Bingo d.o.o." });
-    expect(screen.getByTestId("store-kind")).toHaveTextContent(t("store.chainLabel", { company: "Bingo d.o.o." }));
+    const { unmount } = renderCard({ ...STORE, business_name: "Zornik Visoko", company_name: "Zornik d.o.o." });
+    expect(screen.getByTestId("store-kind")).toHaveTextContent(t("store.chainLabel", { company: "Zornik d.o.o." }));
     unmount();
     renderCard();
     expect(screen.getByTestId("store-kind")).toHaveTextContent(t("store.independent"));

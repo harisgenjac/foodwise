@@ -12,7 +12,7 @@ const ready = ({ product_name = "Piletina", ...overrides }: Partial<Order> & { p
   makeOrder({ ...PREPARED, ...overrides, items: overrides.items ?? [makeOrderItem({ product_name, status: "Confirmed" })] });
 
 const pickupK7 = ready({ id: 1, code: "K7PM", business_name: "Restoran Panorama", pickup_at: "2030-01-01T15:00:00.000Z" });
-const pickupK8 = ready({ id: 2, code: "K8AB", business_name: "Bistro Avlija", pickup_at: "2030-01-01T18:00:00.000Z", product_name: "Mlijeko" });
+const pickupK8 = ready({ id: 2, code: "K8AB", business_name: "Bistro Javorak", pickup_at: "2030-01-01T18:00:00.000Z", product_name: "Mlijeko" });
 const deliveryYP = ready({
   id: 3,
   code: "YP8V",
@@ -256,7 +256,7 @@ describe("HandoverPage Predano", () => {
       total: "42.80",
       picked_up_at: new Date(2026, 11, 3, 10, 51).toISOString(),
     }),
-    ready({ id: 12, code: "FJEL", status: "Completed", business_name: "Bistro Avlija", picked_up_at: new Date(2026, 11, 3, 9, 30).toISOString() }),
+    ready({ id: 12, code: "FJEL", status: "Completed", business_name: "Bistro Javorak", picked_up_at: new Date(2026, 11, 3, 9, 30).toISOString() }),
     ready({ id: 13, code: "3BAD", status: "Completed", fulfilment_method: "DELIVERY", picked_up_at: new Date(2026, 11, 2, 15, 20).toISOString() }),
   ];
 
@@ -291,8 +291,8 @@ describe("HandoverPage Predano", () => {
     const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     expect(historyParams()[0]).toMatchObject({ scope: "completed", q: "", date: iso, limit: 12 });
 
-    await userEvent.type(screen.getByRole("searchbox", { name: t("handover.history.searchLabel") }), "avlija");
-    await waitFor(() => expect(historyParams().at(-1)).toMatchObject({ q: "avlija", date: iso }), { timeout: 2000 });
+    await userEvent.type(screen.getByRole("searchbox", { name: t("handover.history.searchLabel") }), "javorak");
+    await waitFor(() => expect(historyParams().at(-1)).toMatchObject({ q: "javorak", date: iso }), { timeout: 2000 });
 
     const date = screen.getByRole("textbox", { name: t("handover.history.dateLabel") });
     await userEvent.clear(date);

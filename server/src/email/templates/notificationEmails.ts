@@ -20,7 +20,7 @@ interface Values {
   product: string;
   branch: string;
   credits: string;
-  // "Bingo d.o.o. → Bingo Tuzla" for a branch's request.
+  // "Zornik d.o.o. → Zornik Tuzla" for a branch's request.
   requester: string;
   topup: boolean;
   // An order: "#K7PM", the parties, and for a partly accepted one the new and the sent total

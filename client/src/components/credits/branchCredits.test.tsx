@@ -10,7 +10,7 @@ import type { CreditRequest, CreditSummary } from "../../types/index.js";
 // A branch (a store of a company): its headquarters chooses and pays the plan, so the branch sees
 // who pays, never picks a plan or auto-renew, and asks its headquarters for extra credits.
 
-const COMPANY = "Bingo d.o.o.";
+const COMPANY = "Zornik d.o.o.";
 const PACKAGES = [{ id: 4, credits: 20, price: "15.00" }];
 const TOPUP: CreditRequest = {
   id: 9,

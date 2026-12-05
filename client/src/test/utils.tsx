@@ -174,7 +174,7 @@ export const makeCart = (items: CartLine[] = [makeCartLine()], overrides: Partia
     items.length > 0
       ? {
           id: 2,
-          business_name: "Prodavnica Merkator",
+          business_name: "Prodavnica Brezik",
           orders_paused: false,
           orders_paused_until: null,
           logo_url: null,

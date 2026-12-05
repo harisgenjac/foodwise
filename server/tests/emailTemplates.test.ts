@@ -221,11 +221,11 @@ const FULL: Record<NotificationType, NotificationEmailData> = (() => {
     ...credit,
     recipientRole: "COMPANY",
     branchId: 9,
-    branchName: "Bingo Tuzla",
-    creditRequester: "Bingo Tuzla",
-    creditCompany: "Bingo d.o.o.",
+    branchName: "Zornik Tuzla",
+    creditRequester: "Zornik Tuzla",
+    creditCompany: "Zornik d.o.o.",
   };
-  const branch = { ...EMPTY, recipientRole: "COMPANY", branchId: 9, branchName: "Bingo Tuzla", details: "Kasni" };
+  const branch = { ...EMPTY, recipientRole: "COMPANY", branchId: 9, branchName: "Zornik Tuzla", details: "Kasni" };
   return {
     ORDER_CREATED: DATA,
     ORDER_CANCELLED: DATA,
@@ -323,11 +323,11 @@ describe("every notification email", () => {
     expect(accepted.text).toContain("Prodavnica: Market Centar");
     expect(accepted.text).not.toContain("Restoran: ");
     const created = NOTIFICATION_TEMPLATES.CREDIT_REQUEST_CREATED.render(
-      { ...FULL.CREDIT_REQUEST_CREATED, creditCompany: "Bingo d.o.o." },
+      { ...FULL.CREDIT_REQUEST_CREATED, creditCompany: "Zornik d.o.o." },
       "bs",
       APP_URL,
     );
-    expect(created.text).toContain("Podnosilac: Bingo d.o.o. → Bistro");
+    expect(created.text).toContain("Podnosilac: Zornik d.o.o. → Bistro");
   });
 
   it("uses the English announcement when there is one, else the Bosnian", () => {

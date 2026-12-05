@@ -7,7 +7,7 @@ interface ChainLabelProps {
   className?: string;
 }
 
-// "dio Bingo d.o.o." / "part of Bingo d.o.o." next to a branch's name, so restaurants know the
+// "dio Zornik d.o.o." / "part of Zornik d.o.o." next to a branch's name, so restaurants know the
 // store belongs to a chain. The headquarters itself never appears to restaurants.
 function ChainLabel({ company, className = "" }: ChainLabelProps) {
   const { t } = useTranslation();

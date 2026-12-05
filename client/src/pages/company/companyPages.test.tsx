@@ -12,17 +12,17 @@ import type { Company } from "../../types/index.js";
 const hq = makeUser({
   id: 9,
   role: "COMPANY",
-  email: "bingo@test.com",
+  email: "zornik@test.com",
   first_name: "Selma",
-  last_name: "Bingo",
+  last_name: "Zornik",
   phone: "035 000 111",
   company_id: 3,
-  company_name: "Bingo d.o.o.",
+  company_name: "Zornik d.o.o.",
 });
 
 const company: Company = {
   id: 3,
-  name: "Bingo d.o.o.",
+  name: "Zornik d.o.o.",
   description: "Trgovački lanac",
   logo_url: null,
   branch_count: 0,
@@ -36,7 +36,7 @@ describe("Company headquarters", () => {
       user: hq,
       get: {
         "/company/dashboard": {
-          company: { id: 3, name: "Bingo d.o.o." },
+          company: { id: 3, name: "Zornik d.o.o." },
           periodStart: "2030-01-01",
           periodEnd: "2030-01-31",
           nextPeriodStart: "2030-02-01",
@@ -52,7 +52,7 @@ describe("Company headquarters", () => {
         },
       },
     });
-    expect(await screen.findByRole("heading", { level: 1, name: "Bingo d.o.o." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Zornik d.o.o." })).toBeInTheDocument();
     expect(screen.getByText(t("company.overview.noBranchesTitle"))).toBeInTheDocument();
   });
 
@@ -81,8 +81,8 @@ describe("Company headquarters", () => {
   it("keeps a new logo as a draft and uploads it with the round save button", async () => {
     URL.createObjectURL = vi.fn(() => "blob:logo") as unknown as typeof URL.createObjectURL;
     URL.revokeObjectURL = vi.fn();
-    apiMock.post.mockResolvedValue({ data: { message: "Logo uploaded.", logo_url: "/uploads/logos/bingo.png" } });
-    apiMock.put.mockResolvedValue({ data: { message: "Company profile updated.", company: { ...company, logo_url: "/uploads/logos/bingo.png" } } });
+    apiMock.post.mockResolvedValue({ data: { message: "Logo uploaded.", logo_url: "/uploads/logos/zornik.png" } });
+    apiMock.put.mockResolvedValue({ data: { message: "Company profile updated.", company: { ...company, logo_url: "/uploads/logos/zornik.png" } } });
     renderWithProviders(<CompanyProfilePage />, {
       route: "/company/profile",
       path: "/company/profile",
@@ -115,7 +115,7 @@ describe("Company headquarters", () => {
     await userEvent.click(screen.getByRole("button", { name: t("user.saveButton") }));
     expect(apiMock.put).toHaveBeenCalledWith("/users/me", {
       first_name: "Selma",
-      last_name: "Bingo",
+      last_name: "Zornik",
       phone: "035 000 111",
     });
   });

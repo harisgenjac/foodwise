@@ -1833,10 +1833,10 @@
       "infoTextInvite": "The staff get an email with a link to set their password, then enter a first and last name. If the link expires, they can use “Forgot password?” or you can set a temporary password on the branch page. Until the branch sets its own logo and description, the company's are shown.",
       "submit": "Create branch",
       "error": "The branch was not created. Please try again.",
-      "namePlaceholder": "e.g. Bingo Mostar",
+      "namePlaceholder": "e.g. Zornik Mostar",
       "phonePlaceholder": "e.g. 032 400 300",
       "addressPlaceholder": "Street and number",
-      "emailPlaceholder": "e.g. mostar@bingo.ba",
+      "emailPlaceholder": "e.g. mostar@example.com",
       "methodLegend": "How the staff get in",
       "methods": {
         "INVITE": {

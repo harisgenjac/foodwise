@@ -200,7 +200,7 @@ describe("branch notifications", () => {
       product_id: null,
       product_name: null,
       branch_id: 21,
-      branch_name: "Bingo Visoko",
+      branch_name: "Zornik Visoko",
       details: "Kršenje pravila",
       ...overrides,
     });
@@ -210,11 +210,11 @@ describe("branch notifications", () => {
   });
 
   it("names the branch and adds the reason", () => {
-    const blocked = t("notifications.types.BRANCH_BLOCKED", { branch: "Bingo Visoko" });
+    const blocked = t("notifications.types.BRANCH_BLOCKED", { branch: "Zornik Visoko" });
     const reason = t("notifications.reason", { reason: "Kršenje pravila" });
     expect(getNotificationText(branchNotification(), t)).toBe(blocked + " " + reason);
     expect(getNotificationText(branchNotification({ type: "BRANCH_REACTIVATED", details: null }), t)).toBe(
-      t("notifications.types.BRANCH_REACTIVATED", { branch: "Bingo Visoko" }),
+      t("notifications.types.BRANCH_REACTIVATED", { branch: "Zornik Visoko" }),
     );
   });
 });
@@ -231,21 +231,21 @@ describe("branch credit notifications", () => {
     });
 
   it("names the company and the branch in the admin's new request", () => {
-    const created = credit({ type: "CREDIT_REQUEST_CREATED", credit_requester: "Bingo Tuzla", credit_company: "Bingo d.o.o." });
+    const created = credit({ type: "CREDIT_REQUEST_CREATED", credit_requester: "Zornik Tuzla", credit_company: "Zornik d.o.o." });
     expect(getNotificationText(created, t)).toBe(
-      t("notifications.credits.topupCreated", { credits: 20, requester: "Bingo d.o.o. → Bingo Tuzla" }),
+      t("notifications.credits.topupCreated", { credits: 20, requester: "Zornik d.o.o. → Zornik Tuzla" }),
     );
   });
 
   it("tells the headquarters about a branch's request and opens its credits page", () => {
-    const asked = credit({ type: "BRANCH_TOPUP_REQUESTED", branch_id: 22, branch_name: "Bingo Tuzla" });
+    const asked = credit({ type: "BRANCH_TOPUP_REQUESTED", branch_id: 22, branch_name: "Zornik Tuzla" });
     expect(getNotificationText(asked, t)).toBe(
-      t("notifications.credits.branchTopupRequested", { credits: 20, branch: "Bingo Tuzla" }),
+      t("notifications.credits.branchTopupRequested", { credits: 20, branch: "Zornik Tuzla" }),
     );
     expect(getNotificationLink(asked, "COMPANY")).toBe("/company/credits");
-    const approved = credit({ type: "BRANCH_CREDIT_REQUEST_APPROVED", branch_id: 22, branch_name: "Bingo Tuzla" });
+    const approved = credit({ type: "BRANCH_CREDIT_REQUEST_APPROVED", branch_id: 22, branch_name: "Zornik Tuzla" });
     expect(getNotificationText(approved, t)).toBe(
-      t("notifications.credits.branchTopupApproved", { credits: 20, branch: "Bingo Tuzla" }),
+      t("notifications.credits.branchTopupApproved", { credits: 20, branch: "Zornik Tuzla" }),
     );
     expect(getNotificationLink(approved, "COMPANY")).toBe("/company/branches/22");
   });
@@ -272,21 +272,21 @@ describe("branch credit notifications", () => {
     });
 
   it("names the company and the branch in the admin's new request", () => {
-    const created = credit({ type: "CREDIT_REQUEST_CREATED", credit_requester: "Bingo Tuzla", credit_company: "Bingo d.o.o." });
+    const created = credit({ type: "CREDIT_REQUEST_CREATED", credit_requester: "Zornik Tuzla", credit_company: "Zornik d.o.o." });
     expect(getNotificationText(created, t)).toBe(
-      t("notifications.credits.topupCreated", { credits: 20, requester: "Bingo d.o.o. → Bingo Tuzla" }),
+      t("notifications.credits.topupCreated", { credits: 20, requester: "Zornik d.o.o. → Zornik Tuzla" }),
     );
   });
 
   it("tells the headquarters about a branch's request and opens its credits page", () => {
-    const asked = credit({ type: "BRANCH_TOPUP_REQUESTED", branch_id: 22, branch_name: "Bingo Tuzla" });
+    const asked = credit({ type: "BRANCH_TOPUP_REQUESTED", branch_id: 22, branch_name: "Zornik Tuzla" });
     expect(getNotificationText(asked, t)).toBe(
-      t("notifications.credits.branchTopupRequested", { credits: 20, branch: "Bingo Tuzla" }),
+      t("notifications.credits.branchTopupRequested", { credits: 20, branch: "Zornik Tuzla" }),
     );
     expect(getNotificationLink(asked, "COMPANY")).toBe("/company/credits");
-    const approved = credit({ type: "BRANCH_CREDIT_REQUEST_APPROVED", branch_id: 22, branch_name: "Bingo Tuzla" });
+    const approved = credit({ type: "BRANCH_CREDIT_REQUEST_APPROVED", branch_id: 22, branch_name: "Zornik Tuzla" });
     expect(getNotificationText(approved, t)).toBe(
-      t("notifications.credits.branchTopupApproved", { credits: 20, branch: "Bingo Tuzla" }),
+      t("notifications.credits.branchTopupApproved", { credits: 20, branch: "Zornik Tuzla" }),
     );
     expect(getNotificationLink(approved, "COMPANY")).toBe("/company/branches/22");
   });

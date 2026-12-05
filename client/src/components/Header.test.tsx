@@ -142,11 +142,11 @@ describe("Header for a branch", () => {
       {
         route: "/dashboard",
         path: "/dashboard",
-        user: makeUser({ role: "STORE", business_name: "Bingo Visoko", company_id: 3, company_name: "Bingo d.o.o." }),
+        user: makeUser({ role: "STORE", business_name: "Zornik Visoko", company_id: 3, company_name: "Zornik d.o.o." }),
       },
     );
     expect(
-      await screen.findByText(t("header.branchOf", { branch: "Bingo Visoko", company: "Bingo d.o.o." })),
+      await screen.findByText(t("header.branchOf", { branch: "Zornik Visoko", company: "Zornik d.o.o." })),
     ).toBeInTheDocument();
     expect(screen.queryByText(t("auth.storeRole"))).not.toBeInTheDocument();
   });

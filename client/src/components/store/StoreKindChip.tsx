@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Building2, Store } from "lucide-react";
 
-// Under a store's name on the store list and the store page (design/stores/): "dio Bingo d.o.o."
+// Under a store's name on the store list and the store page (design/stores/): "dio Zornik d.o.o."
 // in green with a building for a branch, "Samostalna prodavnica" in grey with a store otherwise, so
 // every card has one chip and the cards line up. The full text is the title when it is cut.
 function StoreKindChip({ company, className = "" }: { company: string | null | undefined; className?: string }) {

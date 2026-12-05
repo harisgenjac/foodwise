@@ -39,7 +39,7 @@ const PRODUCT: AdminProduct = {
 
 const CREDIT_ROW: AdminCreditUser = {
   id: 3,
-  email: "store@demo.com",
+  email: "store@example.com",
   role: "STORE",
   business_name: "Market Centar",
   is_blocked: false,

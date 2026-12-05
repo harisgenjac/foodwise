@@ -7,7 +7,7 @@ import type { BranchDetails, CompanyBranchCredits, CompanyCredits, CreditRequest
 
 // The headquarters' "Krediti i pretplate" page and the branch page's credits card.
 
-const hq = makeUser({ id: 9, role: "COMPANY", company_id: 3, company_name: "Bingo d.o.o.", phone: "035 000" });
+const hq = makeUser({ id: 9, role: "COMPANY", company_id: 3, company_name: "Zornik d.o.o.", phone: "035 000" });
 const PLANS = [
   { id: 1, name: "Basic", credits_per_period: 20, price: "15.00" },
   { id: 2, name: "Standard", credits_per_period: 50, price: "30.00" },
@@ -32,13 +32,13 @@ const request = (overrides: Partial<CreditRequest> = {}): CreditRequest => ({
   plan_name: null,
   credits: 20,
   price: "15.00",
-  branch_name: "Bingo Tuzla",
+  branch_name: "Zornik Tuzla",
   ...overrides,
 });
 
 const branchRow = (overrides: Partial<CompanyBranchCredits>): CompanyBranchCredits => ({
   id: 21,
-  business_name: "Bingo Visoko",
+  business_name: "Zornik Visoko",
   status: "active",
   plan_name: "Standard",
   has_subscription: true,
@@ -58,10 +58,10 @@ const OVERVIEW: CompanyCredits = {
   totals: { total: 70, used: 29, available: 41, branches: 3, withPlan: 2 },
   branches: [
     branchRow({}),
-    branchRow({ id: 22, business_name: "Bingo Tuzla", plan_name: "Basic", auto_renew: false, total: 20, used: 19, available: 1 }),
+    branchRow({ id: 22, business_name: "Zornik Tuzla", plan_name: "Basic", auto_renew: false, total: 20, used: 19, available: 1 }),
     branchRow({
       id: 23,
-      business_name: "Bingo Kakanj",
+      business_name: "Zornik Kakanj",
       plan_name: null,
       has_subscription: false,
       auto_renew: null,
@@ -108,7 +108,7 @@ describe("CompanyCreditsPage", () => {
     expect(tuzla).toHaveAttribute("aria-valuenow", "95");
     expect(tuzla.firstElementChild).toHaveClass("bg-danger-500");
     expect(within(row(23)).getAllByText(t("company.credits.noPlan")).length).toBeGreaterThan(0);
-    expect(within(row(21)).getByRole("link", { name: "Bingo Visoko" })).toHaveAttribute("href", "/company/branches/21");
+    expect(within(row(21)).getByRole("link", { name: "Zornik Visoko" })).toHaveAttribute("href", "/company/branches/21");
   });
 
   it("chooses a plan for a branch with the store's explanation, the branch named in the title", async () => {
@@ -119,7 +119,7 @@ describe("CompanyCreditsPage", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Standard/ }));
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(t("credits.modal.titleForBranch", { plan: "Standard", branch: "Bingo Kakanj" }));
+    expect(dialog).toHaveTextContent(t("credits.modal.titleForBranch", { plan: "Standard", branch: "Zornik Kakanj" }));
     expect(dialog).toHaveTextContent(t("credits.modal.chargeStore"));
     await userEvent.click(within(dialog).getByRole("radio", { name: t("credits.modal.autoRenew") }));
     await userEvent.click(within(dialog).getByRole("button", { name: t("credits.modal.submit") }));
@@ -143,7 +143,7 @@ describe("CompanyCreditsPage", () => {
     expect(dialog).toHaveTextContent(
       t("credits.topupModal.titleForBranch", {
         credits: t("credits.profile.creditsCount", { count: 20 }),
-        branch: "Bingo Visoko",
+        branch: "Zornik Visoko",
       }),
     );
     expect(dialog).toHaveTextContent(t("credits.topupModal.what"));
@@ -159,9 +159,9 @@ describe("CompanyCreditsPage", () => {
     renderPage();
     // jsdom renders both the table (md up) and the phone cards; this uses the table.
     const table = await screen.findByRole("table", { name: t("company.credits.branchesTitle") });
-    const toggle = within(table).getByRole("switch", { name: t("company.credits.autoRenewFor", { branch: "Bingo Visoko" }) });
+    const toggle = within(table).getByRole("switch", { name: t("company.credits.autoRenewFor", { branch: "Zornik Visoko" }) });
     expect(toggle).toBeChecked();
-    expect(within(table).getByRole("switch", { name: t("company.credits.autoRenewFor", { branch: "Bingo Kakanj" }) })).toBeDisabled();
+    expect(within(table).getByRole("switch", { name: t("company.credits.autoRenewFor", { branch: "Zornik Kakanj" }) })).toBeDisabled();
     await userEvent.click(toggle);
     expect(apiMock.patch).toHaveBeenCalledWith("/company/branches/21/credits/auto-renew", { auto_renew: false });
   });
@@ -169,14 +169,14 @@ describe("CompanyCreditsPage", () => {
   it("shows each branch as a card on phones, with the plan, usage, auto-renew and full-width actions", async () => {
     renderPage();
     const card = within((await screen.findAllByTestId("data-card"))[0]!);
-    expect(card.getByRole("link", { name: "Bingo Visoko" })).toHaveAttribute("href", "/company/branches/21");
+    expect(card.getByRole("link", { name: "Zornik Visoko" })).toHaveAttribute("href", "/company/branches/21");
     expect(card.getAllByRole("term").map((term) => term.textContent)).toEqual([
       t("company.credits.columnPlan"),
       t("company.credits.columnUsage"),
       t("company.credits.columnNextMonth"),
       t("company.credits.columnAutoRenew"),
     ]);
-    expect(card.getByRole("switch", { name: t("company.credits.autoRenewFor", { branch: "Bingo Visoko" }) })).toBeChecked();
+    expect(card.getByRole("switch", { name: t("company.credits.autoRenewFor", { branch: "Zornik Visoko" }) })).toBeChecked();
     expect(card.getByRole("button", { name: t("company.credits.choosePlan") })).toHaveClass("min-h-11", "w-full");
     expect(card.getByRole("button", { name: t("company.credits.addCredits") })).toHaveClass("min-h-11", "w-full");
   });
@@ -185,7 +185,7 @@ describe("CompanyCreditsPage", () => {
     apiMock.post.mockResolvedValue({ data: {} });
     renderPage();
     const section = (await screen.findByRole("heading", { name: t("company.credits.branchRequestsTitle") })).closest("section")!;
-    expect(within(section).getByText("Bingo Tuzla")).toBeInTheDocument();
+    expect(within(section).getByText("Zornik Tuzla")).toBeInTheDocument();
 
     await userEvent.click(within(section).getByRole("button", { name: t("company.credits.approve") }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t("company.credits.approve") }));
@@ -238,10 +238,10 @@ describe("the branch page's credits card", () => {
   const details: BranchDetails = {
     branch: {
       id: 21,
-      email: "bingo.visoko@test.com",
+      email: "zornik.visoko@test.com",
       first_name: "Mirza",
       last_name: "Hadžić",
-      business_name: "Bingo Visoko",
+      business_name: "Zornik Visoko",
       city_id: 1,
       city: "Visoko",
       address: "Alije Izetbegovića 22",
@@ -276,7 +276,7 @@ describe("the branch page's credits card", () => {
         "/company/branches/21": details,
         "/company/branches/21/products": () => ({ products: [], total: 0 }),
         "/company/branches/21/credits": {
-          credits: makeCreditSummary({ managedByCompany: true, companyName: "Bingo d.o.o.", used: 46, available: 4 }),
+          credits: makeCreditSummary({ managedByCompany: true, companyName: "Zornik d.o.o.", used: 46, available: 4 }),
           history: { year: 2030, months: [], categories: [] },
           requests: [],
           total: 0,

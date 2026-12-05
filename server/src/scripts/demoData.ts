@@ -4,12 +4,12 @@
 // APP_TIMEZONE), so the demo always looks current.
 //
 // The accounts (all with the password in DEMO_PASSWORD):
-// - demo.restoran@josvrijedi.ba  restaurant Restoran Avlija (Sarajevo)
-// - demo.trgovina@josvrijedi.ba  independent store Market Ćošak (Sarajevo)
-// - demo.firma@josvrijedi.ba     headquarters of the chain Zlatna Košarica d.o.o., with the branch
+// - demo.restoran@josvrijedi.ba  restaurant Restoran Modri Javor (Sarajevo)
+// - demo.trgovina@josvrijedi.ba  independent store Market Zeleni Ugao (Sarajevo)
+// - demo.firma@josvrijedi.ba     headquarters of the chain Svježa Korpica d.o.o., with the branch
 //                                logins filijala.centar@, filijala.ilidza@ and filijala.visoko@
 // - demo.admin@josvrijedi.ba     platform administrator
-// - demo.bistro@josvrijedi.ba    a second restaurant (Bistro Lipa), so the stores have more than one
+// - demo.bistro@josvrijedi.ba    a second restaurant (Bistro Tri Breze), so the stores have more than one
 //                                customer
 //
 // The data follows the app's rules: every product is charged its credit through creditService at
@@ -306,37 +306,37 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
   const pickupHours = everyDay("08:00", "20:00");
   const restaurantHours = everyDay("10:00", "23:00");
 
-  const avlija = { address: "Ferhadija 12", latitude: 43.8592, longitude: 18.4247 };
+  const javor = { address: "Ferhadija 12", latitude: 43.8592, longitude: 18.4247 };
   const restaurantId = await insertBusiness(client, {
     role: "RESTAURANT", email: DEMO_ACCOUNTS.restaurant, firstName: "Emir", lastName: "Softić",
-    businessName: "Restoran Avlija", cityId: city("Sarajevo"), address: avlija.address, phone: "+38761234567",
+    businessName: "Restoran Modri Javor", cityId: city("Sarajevo"), address: javor.address, phone: "+38761234567",
     passwordHash, openingSchedule: restaurantHours,
     description: "Tradicionalna bosanska kuhinja u srcu Baščaršije. Svaki dan kuhamo svježa jela od lokalnih namirnica.",
-    location: avlija, createdAt,
+    location: javor, createdAt,
   });
-  const lipa = { address: "Kolodvorska 8", latitude: 43.8551, longitude: 18.3993 };
+  const breze = { address: "Kolodvorska 8", latitude: 43.8551, longitude: 18.3993 };
   const bistroId = await insertBusiness(client, {
     role: "RESTAURANT", email: DEMO_ACCOUNTS.bistro, firstName: "Maja", lastName: "Jurić",
-    businessName: "Bistro Lipa", cityId: city("Sarajevo"), address: lipa.address, phone: "+38762345678",
+    businessName: "Bistro Tri Breze", cityId: city("Sarajevo"), address: breze.address, phone: "+38762345678",
     passwordHash, openingSchedule: everyDay("08:00", "22:00"),
-    description: "Mali bistro sa dnevnim menijem, domaćim pecivom i kafom.", location: lipa, createdAt,
+    description: "Mali bistro sa dnevnim menijem, domaćim pecivom i kafom.", location: breze, createdAt,
   });
   const storeId = await insertBusiness(client, {
     role: "STORE", email: DEMO_ACCOUNTS.store, firstName: "Haris", lastName: "Delić",
-    businessName: "Market Ćošak", cityId: city("Sarajevo"), address: "Zmaja od Bosne 40", phone: "+38733456789",
+    businessName: "Market Zeleni Ugao", cityId: city("Sarajevo"), address: "Zmaja od Bosne 40", phone: "+38733456789",
     passwordHash, openingSchedule: storeHours, pickupSchedule: pickupHours,
     description: "Komšijski market sa svježim voćem, povrćem, mesom i pekarskim proizvodima.",
     location: { latitude: 43.8546, longitude: 18.3958 }, deliveryEnabled: true, preparationMinutes: 30, createdAt,
   });
   const { companyId, hqId } = await insertCompany(client, {
-    name: "Zlatna Košarica d.o.o.",
+    name: "Svježa Korpica d.o.o.",
     description: "Lanac supermarketa u Sarajevu i okolini.",
     hq: { firstName: "Selma", lastName: "Kovač", email: DEMO_ACCOUNTS.company, phone: "+38733567890" },
     passwordHash, createdAt,
   });
   const branch = (email: string, name: string, cityName: string, address: string, latitude: number, longitude: number) =>
     insertBusiness(client, {
-      role: "STORE", email, firstName: "Poslovnica", lastName: name, businessName: `Zlatna Košarica ${name}`,
+      role: "STORE", email, firstName: "Poslovnica", lastName: name, businessName: `Svježa Korpica ${name}`,
       cityId: city(cityName), address, phone: "+38733567800", passwordHash, openingSchedule: storeHours,
       pickupSchedule: pickupHours, companyId, location: { latitude, longitude }, createdAt,
     });
@@ -421,7 +421,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     return products[key]!;
   };
 
-  // Market Ćošak: on offer (two expire today, one tomorrow).
+  // Market Zeleni Ugao: on offer (two expire today, one tomorrow).
   await post("chicken", storeId, {
     name: "Pileći file", description: "Svježi pileći file, vakumirano pakovanje.", category: "Meat", unit: "kg",
     original: 14.9, price: 9.9, quantity: 12, expiry: day(2), postedAt: at(day(-1), 8.5),
@@ -483,7 +483,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     quantity: 8, expiry: day(-11), postedAt: at(day(-14), 9), status: "Sold", updatedAt: at(day(-14), 12.5),
   });
 
-  // Zlatna Košarica Centar.
+  // Svježa Korpica Centar.
   await post("trout", centarId, {
     name: "Svježa pastrmka", description: "Pastrmka iz domaćeg uzgoja, očišćena.", category: "Fish", unit: "kg",
     original: 16, price: 10.5, quantity: 8, expiry: tomorrow, postedAt: at(day(-1), 9),
@@ -513,7 +513,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     original: 24, price: 15, quantity: 4, expiry: day(-6), postedAt: at(day(-9), 9), status: "Sold",
     updatedAt: at(day(-8), 9.7),
   });
-  // Zlatna Košarica Ilidža.
+  // Svježa Korpica Ilidža.
   await post("rolls", ilidzaId, {
     name: "Pecivo", description: "Mliječno pecivo iz jutarnje ture.", category: "Bakery", unit: "kom",
     original: 0.6, price: 0.3, quantity: 60, expiry: today, postedAt: at(day(-1), 7),
@@ -676,7 +676,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     ];
     const order = await insertOrder({
       storeId, restaurantId: bistroId, status: "InDelivery", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
-      pickupAt: pickedUpAt, updatedAt: pickedUpAt, lines, delivery: deliveryTo(lipa, estimatedAt, readyAt),
+      pickupAt: pickedUpAt, updatedAt: pickedUpAt, lines, delivery: deliveryTo(breze, estimatedAt, readyAt),
       events: [
         store(decidedAt, "Confirmed", storeId),
         store(readyAt, "Prepared", storeId),
@@ -715,7 +715,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const lines: Line[] = [{ product: p("croissants"), ordered: 6, status: "Completed" }];
     const order = await insertOrder({
       storeId, restaurantId: bistroId, status: "Completed", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
-      pickupAt: pickedUpAt, updatedAt: deliveredAt, lines, delivery: deliveryTo(lipa, deliveredAt, readyAt),
+      pickupAt: pickedUpAt, updatedAt: deliveredAt, lines, delivery: deliveryTo(breze, deliveredAt, readyAt),
       events: [
         store(decidedAt, "Confirmed", storeId),
         store(readyAt, "Prepared", storeId),
@@ -834,7 +834,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const lines: Line[] = [{ product: p("smokedTrout"), ordered: 4, status: "Completed" }];
     problemOrder = await insertOrder({
       storeId: centarId, restaurantId, status: "Completed", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
-      pickupAt: pickedUpAt, updatedAt: deliveredAt, lines, delivery: deliveryTo(avlija, at(day(-8), 10.9), readyAt),
+      pickupAt: pickedUpAt, updatedAt: deliveredAt, lines, delivery: deliveryTo(javor, at(day(-8), 10.9), readyAt),
       events: [
         store(decidedAt, "Confirmed", centarId),
         store(readyAt, "Prepared", centarId),

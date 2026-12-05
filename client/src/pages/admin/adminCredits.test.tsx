@@ -28,11 +28,11 @@ const REQUEST: AdminCreditRequest = {
   credits: 50,
   price: "30.00",
   admin_note: null,
-  user_email: "store@demo.com",
+  user_email: "store@example.com",
   user_business_name: "Market Centar",
   user_role: "STORE",
   company_name: null,
-  requested_by_email: "store@demo.com",
+  requested_by_email: "store@example.com",
   requested_by_role: "STORE",
   reviewed_by_email: null,
 };
@@ -69,7 +69,7 @@ describe("AdminCreditRequestsPage", () => {
       user: admin,
       get: {
         "/admin/credits/requests": {
-          requests: [{ ...REQUEST, status: "REJECTED", admin_note: "No payment", reviewed_at: "2030-01-03T10:00:00.000Z", reviewed_by_email: "admin@demo.com" }],
+          requests: [{ ...REQUEST, status: "REJECTED", admin_note: "No payment", reviewed_at: "2030-01-03T10:00:00.000Z", reviewed_by_email: "admin@example.com" }],
           total: 1,
         },
       },
@@ -109,7 +109,7 @@ describe("AdminCreditRequestsPage on phones (cards)", () => {
       user: admin,
       get: {
         "/admin/credits/requests": {
-          requests: [{ ...REQUEST, status: "APPROVED", admin_note: "Plaćeno", reviewed_at: "2030-01-03T10:00:00.000Z", reviewed_by_email: "admin@demo.com" }],
+          requests: [{ ...REQUEST, status: "APPROVED", admin_note: "Plaćeno", reviewed_at: "2030-01-03T10:00:00.000Z", reviewed_by_email: "admin@example.com" }],
           total: 1,
         },
       },
@@ -145,10 +145,10 @@ describe("a branch's request in the admin list", () => {
     const branchRequest: AdminCreditRequest = {
       ...REQUEST,
       id: 6,
-      user_business_name: "Bingo Tuzla",
-      company_name: "Bingo d.o.o.",
+      user_business_name: "Zornik Tuzla",
+      company_name: "Zornik d.o.o.",
       source: "COMPANY",
-      requested_by_email: "bingo@demo.com",
+      requested_by_email: "zornik@example.com",
       requested_by_role: "COMPANY",
     };
     const renewal: AdminCreditRequest = {
@@ -167,13 +167,13 @@ describe("a branch's request in the admin list", () => {
     });
 
     const table = await screen.findByRole("table");
-    expect(within(table).getByRole("link", { name: "Bingo d.o.o. → Bingo Tuzla" })).toHaveAttribute("href", "/admin/users/3");
-    expect(within(table).getByText(t("admin.creditRequests.sentByCompany", { email: "bingo@demo.com" }))).toBeInTheDocument();
+    expect(within(table).getByRole("link", { name: "Zornik d.o.o. → Zornik Tuzla" })).toHaveAttribute("href", "/admin/users/3");
+    expect(within(table).getByText(t("admin.creditRequests.sentByCompany", { email: "zornik@example.com" }))).toBeInTheDocument();
     expect(within(table).getByText(t("admin.creditRequests.sentByRenewal"))).toBeInTheDocument();
 
     await userEvent.click(screen.getAllByRole("button", { name: t("admin.creditRequests.approve") })[0]!);
     expect(
-      within(screen.getByRole("dialog")).getByText(t("admin.creditRequests.sentByCompany", { email: "bingo@demo.com" })),
+      within(screen.getByRole("dialog")).getByText(t("admin.creditRequests.sentByCompany", { email: "zornik@example.com" })),
     ).toBeInTheDocument();
   });
 });
@@ -182,11 +182,11 @@ describe("AdminCreditsPage", () => {
   it("shows the company of a branch", async () => {
     const branch: AdminCreditUser = {
       id: 4,
-      email: "bingo.tuzla@demo.com",
+      email: "zornik.tuzla@example.com",
       role: "STORE",
-      business_name: "Bingo Tuzla",
+      business_name: "Zornik Tuzla",
       is_blocked: false,
-      company_name: "Bingo d.o.o.",
+      company_name: "Zornik d.o.o.",
       pending_requests: 0,
       plan_name: "Basic",
       has_subscription: true,
@@ -200,14 +200,14 @@ describe("AdminCreditsPage", () => {
       user: admin,
       get: { "/admin/credits/overview": { users: [branch], total: 1 }, "/admin/credits/plans": { plans: [] } },
     });
-    expect(within(await screen.findByRole("table")).getByText("Bingo d.o.o.")).toBeInTheDocument();
+    expect(within(await screen.findByRole("table")).getByText("Zornik d.o.o.")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: t("admin.credits.columnCompany") })).toBeInTheDocument();
   });
 
   it("lists balances and links pending requests", async () => {
     const row: AdminCreditUser = {
       id: 3,
-      email: "store@demo.com",
+      email: "store@example.com",
       role: "STORE",
       business_name: "Market Centar",
       is_blocked: false,
@@ -240,7 +240,7 @@ describe("AdminCreditsPage on phones (cards)", () => {
   it("shows the plan, the balances and the pending requests as a button, and the card opens the user", async () => {
     const row: AdminCreditUser = {
       id: 3,
-      email: "store@demo.com",
+      email: "store@example.com",
       role: "STORE",
       business_name: "Market Centar",
       is_blocked: false,
@@ -299,7 +299,7 @@ describe("AdminCreditsPage on phones (cards)", () => {
 
 const makeCreditRow = (): AdminCreditUser => ({
   id: 9,
-  email: "r@demo.com",
+  email: "r@example.com",
   role: "RESTAURANT",
   business_name: "Ukus",
   is_blocked: false,
@@ -328,7 +328,7 @@ describe("UserCreditsPanel", () => {
         refunds_transaction_id: null,
         actor: "USER",
         created_at: "2030-01-02T09:00:00.000Z",
-        created_by_email: "store@demo.com",
+        created_by_email: "store@example.com",
       },
     ],
     total: 1,

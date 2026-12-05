@@ -50,11 +50,11 @@ describe("StoresPage", () => {
 
   it("shows the chain or the independent chip on every card", async () => {
     renderPage({
-      stores: () => ({ stores: [store(1, "Bingo Visoko", { company_name: "Bingo d.o.o." }), store(2, "Market")], total: 2 }),
+      stores: () => ({ stores: [store(1, "Zornik Visoko", { company_name: "Zornik d.o.o." }), store(2, "Market")], total: 2 }),
     });
     await screen.findByText("Market");
     expect(screen.getAllByTestId("store-kind").map((chip) => chip.textContent)).toEqual([
-      t("store.chainLabel", { company: "Bingo d.o.o." }),
+      t("store.chainLabel", { company: "Zornik d.o.o." }),
       t("store.independent"),
     ]);
   });

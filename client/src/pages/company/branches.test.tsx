@@ -7,11 +7,11 @@ import CompanyBranchDetailsPage from "./CompanyBranchDetailsPage.js";
 import { apiMock, axiosError, makeOrder, makeOrderItem, makeProduct, makeUser, renderWithProviders, t } from "../../test/utils.js";
 import type { Branch, BranchDetails, Company } from "../../types/index.js";
 
-const hq = makeUser({ id: 9, role: "COMPANY", company_id: 3, company_name: "Bingo d.o.o.", phone: "035 000" });
+const hq = makeUser({ id: 9, role: "COMPANY", company_id: 3, company_name: "Zornik d.o.o.", phone: "035 000" });
 
 const company: Company = {
   id: 3,
-  name: "Bingo d.o.o.",
+  name: "Zornik d.o.o.",
   description: "Lanac",
   logo_url: "/uploads/logos/company-3.png",
   branch_count: 2,
@@ -20,10 +20,10 @@ const company: Company = {
 
 const visoko: Branch = {
   id: 21,
-  business_name: "Bingo Visoko",
+  business_name: "Zornik Visoko",
   city: "Visoko",
   address: "Alije Izetbegovića 22",
-  email: "bingo.visoko@test.com",
+  email: "zornik.visoko@test.com",
   status: "active",
   active_products: 4,
   pending_orders: 1,
@@ -36,10 +36,10 @@ const visoko: Branch = {
 const details = (overrides: Partial<BranchDetails["branch"]> = {}): BranchDetails => ({
   branch: {
     id: 21,
-    email: "bingo.visoko@test.com",
+    email: "zornik.visoko@test.com",
     first_name: "Mirza",
     last_name: "Hadžić",
-    business_name: "Bingo Visoko",
+    business_name: "Zornik Visoko",
     city_id: 1,
     city: "Sarajevo",
     address: "Alije Izetbegovića 22",
@@ -76,14 +76,14 @@ describe("CompanyBranchesPage", () => {
     });
 
   it("lists the branches as cards with status, address, login, plan, counts and credits", async () => {
-    const closed = { ...visoko, id: 22, business_name: "Bingo Kakanj", status: "deactivated" as const, plan_name: null };
+    const closed = { ...visoko, id: 22, business_name: "Zornik Kakanj", status: "deactivated" as const, plan_name: null };
     renderPage(() => ({ branches: [visoko, closed], total: 2 }));
 
     const card = within(await screen.findByTestId("branch-card-21"));
-    expect(card.getByRole("heading", { name: "Bingo Visoko" })).toBeInTheDocument();
+    expect(card.getByRole("heading", { name: "Zornik Visoko" })).toBeInTheDocument();
     expect(card.getByText(t("company.branchStatus.active"))).toBeInTheDocument();
     expect(card.getByText("Alije Izetbegovića 22, Visoko")).toBeInTheDocument();
-    expect(card.getByText("bingo.visoko@test.com")).toBeInTheDocument();
+    expect(card.getByText("zornik.visoko@test.com")).toBeInTheDocument();
     expect(card.getAllByRole("term").map((term) => term.textContent)).toEqual([
       t("company.overview.columnPlan"),
       t("company.overview.columnOffers"),
@@ -91,7 +91,7 @@ describe("CompanyBranchesPage", () => {
       t("company.overview.columnCredits"),
     ]);
     expect(card.getAllByRole("definition").map((value) => value.textContent)).toEqual(["Standard", "4", "1", "6 / 50"]);
-    expect(card.getByRole("link", { name: t("company.branches.openBranch", { name: "Bingo Visoko" }) })).toHaveAttribute(
+    expect(card.getByRole("link", { name: t("company.branches.openBranch", { name: "Zornik Visoko" }) })).toHaveAttribute(
       "href",
       "/company/branches/21",
     );
@@ -144,7 +144,7 @@ describe("CompanyCreateBranchPage", () => {
     });
 
   const fill = async () => {
-    await userEvent.type(await screen.findByLabelText(t("company.createBranch.name")), "Bingo Breza");
+    await userEvent.type(await screen.findByLabelText(t("company.createBranch.name")), "Zornik Breza");
     await screen.findByRole("option", { name: "Tuzla" });
     await userEvent.selectOptions(screen.getByLabelText(t("cities.label")), "Tuzla");
     await userEvent.type(screen.getByLabelText(t("user.address")), "Titova 1");
@@ -153,7 +153,7 @@ describe("CompanyCreateBranchPage", () => {
   };
 
   const branchFields = {
-    business_name: "Bingo Breza",
+    business_name: "Zornik Breza",
     city_id: 2,
     address: "Titova 1",
     phone: "032 111",
@@ -174,10 +174,10 @@ describe("CompanyCreateBranchPage", () => {
     await fill();
 
     const preview = screen.getByTestId("branch-preview");
-    expect(within(preview).getByText("Bingo Breza")).toBeInTheDocument();
+    expect(within(preview).getByText("Zornik Breza")).toBeInTheDocument();
     expect(within(preview).getByText("Tuzla")).toBeInTheDocument();
     await waitFor(() =>
-      expect(within(preview).getByText(t("store.chainLabel", { company: "Bingo d.o.o." }))).toBeInTheDocument(),
+      expect(within(preview).getByText(t("store.chainLabel", { company: "Zornik d.o.o." }))).toBeInTheDocument(),
     );
     // "Šta slijedi" is shown once, with the invitation's text.
     expect(screen.getAllByRole("heading", { name: t("company.createBranch.infoTitle") })).toHaveLength(1);
@@ -241,7 +241,7 @@ describe("CompanyBranchDetailsPage", () => {
 
   it("shows the data, the read-only notice and the month's numbers", async () => {
     renderPage();
-    expect(await screen.findByRole("heading", { level: 1, name: "Bingo Visoko" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Zornik Visoko" })).toBeInTheDocument();
     expect(screen.getByText(t("company.branchDetails.readOnly"))).toBeInTheDocument();
     expect(screen.getByText("12,5 kg")).toBeInTheDocument();
     expect(screen.getByText("7")).toBeInTheDocument();
@@ -250,10 +250,10 @@ describe("CompanyBranchDetailsPage", () => {
     const toggle = screen.getByRole("button", { name: new RegExp(t("company.branchDetails.detailsTitle")) });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveAttribute("aria-controls", "branch-details-body");
-    expect(screen.getByText("bingo.visoko@test.com")).not.toBeVisible();
+    expect(screen.getByText("zornik.visoko@test.com")).not.toBeVisible();
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("bingo.visoko@test.com")).toBeVisible();
+    expect(screen.getByText("zornik.visoko@test.com")).toBeVisible();
   });
 
   it("lists products and orders without any actions, with a search and a status filter per tab", async () => {
@@ -292,10 +292,10 @@ describe("CompanyBranchDetailsPage", () => {
     const dialog = screen.getByRole("dialog");
     const name = within(dialog).getByLabelText(t("company.createBranch.name"));
     await userEvent.clear(name);
-    await userEvent.type(name, "Bingo Visoko 2");
+    await userEvent.type(name, "Zornik Visoko 2");
     await userEvent.click(within(dialog).getByRole("button", { name: t("company.branchDetails.save") }));
     expect(apiMock.put).toHaveBeenCalledWith("/company/branches/21", {
-      business_name: "Bingo Visoko 2",
+      business_name: "Zornik Visoko 2",
       city_id: 1,
       address: "Alije Izetbegovića 22",
       phone: "032 400",
@@ -315,7 +315,7 @@ describe("CompanyBranchDetailsPage", () => {
 
   it("hides the invitation once the branch has logged in", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Bingo Visoko" });
+    await screen.findByRole("heading", { level: 1, name: "Zornik Visoko" });
     expect(screen.queryByRole("button", { name: t("company.branchDetails.resendInvitation") })).not.toBeInTheDocument();
     expect(screen.queryByText(t("company.branchDetails.neverLoggedIn"))).not.toBeInTheDocument();
   });
@@ -326,14 +326,14 @@ describe("CompanyBranchDetailsPage", () => {
     expect(await screen.findByText(t("company.branchDetails.neverLoggedIn"))).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: t("company.branchDetails.resendInvitation") }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(/bingo\.visoko@test\.com/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/zornik\.visoko@test\.com/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: t("company.branchDetails.confirmSend") }));
     expect(apiMock.post).toHaveBeenCalledWith("/company/branches/21/invitation");
   });
 
   it("does not offer the invitation to a deactivated branch", async () => {
     renderPage(details({ last_login_at: null, status: "deactivated", deactivated_at: "2026-10-05T10:00:00.000Z" }));
-    await screen.findByRole("heading", { level: 1, name: "Bingo Visoko" });
+    await screen.findByRole("heading", { level: 1, name: "Zornik Visoko" });
     expect(screen.queryByRole("button", { name: t("company.branchDetails.resendInvitation") })).not.toBeInTheDocument();
   });
 
@@ -371,15 +371,15 @@ describe("CompanyBranchDetailsPage", () => {
   });
 
   it("has no power button on a deactivated branch", async () => {
-    renderPage(details({ status: "deactivated", deactivated_at: "2026-10-20T08:00:00.000Z", deactivated_by_email: "bingo@test.com" }));
-    await screen.findByRole("heading", { level: 1, name: "Bingo Visoko" });
+    renderPage(details({ status: "deactivated", deactivated_at: "2026-10-20T08:00:00.000Z", deactivated_by_email: "zornik@test.com" }));
+    await screen.findByRole("heading", { level: 1, name: "Zornik Visoko" });
     expect(screen.queryByTestId("hero-deactivate")).not.toBeInTheDocument();
   });
 
   it("reactivates a deactivated branch", async () => {
     apiMock.post.mockResolvedValue({ data: { message: "Branch reactivated." } });
-    renderPage(details({ status: "deactivated", deactivated_at: "2026-10-20T08:00:00.000Z", deactivated_by_email: "bingo@test.com" }));
-    expect(await screen.findByText(/bingo@test.com/)).toBeInTheDocument();
+    renderPage(details({ status: "deactivated", deactivated_at: "2026-10-20T08:00:00.000Z", deactivated_by_email: "zornik@test.com" }));
+    expect(await screen.findByText(/zornik@test.com/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: t("company.branchDetails.reactivate") }));
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: t("company.branchDetails.reactivate") }),

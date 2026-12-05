@@ -14,9 +14,9 @@ describe("MyProfilePage for a headquarters and an admin", () => {
   });
 
   it("saves a headquarters login's name and required phone", async () => {
-    renderPage(makeUser({ role: "COMPANY", company_id: 3, company_name: "Bingo d.o.o.", phone: "033 000 111" }));
+    renderPage(makeUser({ role: "COMPANY", company_id: 3, company_name: "Zornik d.o.o.", phone: "033 000 111" }));
     const phone = await screen.findByDisplayValue("033 000 111");
-    expect(screen.getByText("Bingo d.o.o.")).toBeInTheDocument();
+    expect(screen.getByText("Zornik d.o.o.")).toBeInTheDocument();
     await userEvent.clear(phone);
     await userEvent.click(screen.getByRole("button", { name: t("user.saveButton") }));
     expect(await screen.findByText(t("common.fieldRequired"))).toBeInTheDocument();

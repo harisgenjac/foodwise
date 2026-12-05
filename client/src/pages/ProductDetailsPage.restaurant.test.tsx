@@ -67,7 +67,7 @@ const otherStoreError = () =>
     statusText: "",
     headers: {},
     config: { headers: new AxiosHeaders() },
-    data: { error: "Your cart has products from another store.", code: "CART_OTHER_STORE", store_name: "Bingo Ilidža" },
+    data: { error: "Your cart has products from another store.", code: "CART_OTHER_STORE", store_name: "Zornik Ilidža" },
   });
 
 beforeEach(() => {
@@ -152,7 +152,7 @@ describe("ProductDetailsPage for a restaurant", () => {
       apiMock.put.mockRejectedValueOnce(otherStoreError());
       await userEvent.click(addButton());
       const dialog = await screen.findByRole("dialog", { name: t("cart.otherStore.title") });
-      expect(dialog).toHaveTextContent("Bingo Ilidža");
+      expect(dialog).toHaveTextContent("Zornik Ilidža");
       apiMock.put.mockResolvedValueOnce({ data: { cart: makeCart([makeCartLine({ product_id: 10, quantity: "1" })]) } });
       await userEvent.click(within(dialog).getByRole("button", { name: t("cart.otherStore.confirm") }));
       expect(apiMock.put).toHaveBeenLastCalledWith("/cart/items/10", { quantity: 1, replace: true });
@@ -299,7 +299,7 @@ describe("ProductDetailsPage for a restaurant", () => {
       cart = makeCart([makeCartLine({ product_id: 10, quantity: "2" })]);
       renderPage();
       const bar = await screen.findByTestId("store-cart-bar");
-      expect(within(bar).getByTestId("store-cart-bar-store")).toHaveTextContent("Korpa · Prodavnica Merkator");
+      expect(within(bar).getByTestId("store-cart-bar-store")).toHaveTextContent("Korpa · Prodavnica Brezik");
       expect(within(bar).getByRole("link", { name: t("storePage.cartBar.goToCart") })).toHaveAttribute("href", "/cart");
     });
 

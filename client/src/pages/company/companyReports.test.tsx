@@ -10,15 +10,15 @@ import type { ReportRequest } from "../../types/index.js";
 
 vi.mock("../../context/LiveEventsContext.js", () => ({ useLiveEvents: () => undefined }));
 
-const hq = makeUser({ id: 9, role: "COMPANY", company_id: 3, company_name: "Bingo d.o.o." });
+const hq = makeUser({ id: 9, role: "COMPANY", company_id: 3, company_name: "Zornik d.o.o." });
 
 const CREDITS = {
   periodStart: "2030-01-01",
   periodEnd: "2030-01-31",
   totals: { total: 0, used: 0, available: 0, branches: 2, withPlan: 0 },
   branches: [
-    { id: 21, business_name: "Bingo Visoko", status: "active", open_requests: [] },
-    { id: 24, business_name: "Bingo Zatvoreno", status: "deactivated", open_requests: [] },
+    { id: 21, business_name: "Zornik Visoko", status: "active", open_requests: [] },
+    { id: 24, business_name: "Zornik Zatvoreno", status: "deactivated", open_requests: [] },
   ],
 };
 
@@ -56,7 +56,7 @@ describe("CompanyReportsPage", () => {
   it("lists the three company reports and names a requested one with its branch", async () => {
     renderPage([
       makeRequest({ id: 1 }),
-      makeRequest({ id: 2, type: "impact", branch_id: 21, branch_name: "Bingo Visoko" }),
+      makeRequest({ id: 2, type: "impact", branch_id: 21, branch_name: "Zornik Visoko" }),
     ]);
     const table = await screen.findByRole("table", { name: t("reports.available.title") });
     expect(within(table).getByText(t("company.reports.items.sales.title"))).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("CompanyReportsPage", () => {
       t("company.reports.requestTitle", { report: t("company.reports.items.sales.title"), branch: t("company.reports.allBranches") }),
     );
     expect(screen.getByTestId("requested-report-2")).toHaveTextContent(
-      t("company.reports.requestTitle", { report: t("company.reports.items.impact.title"), branch: "Bingo Visoko" }),
+      t("company.reports.requestTitle", { report: t("company.reports.items.impact.title"), branch: "Zornik Visoko" }),
     );
     expect(apiMock.get).toHaveBeenCalledWith("/company/reports/requests");
   });
@@ -83,8 +83,8 @@ describe("CompanyReportsPage", () => {
     expect(select).toHaveValue("");
     expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
       t("company.reports.allBranches"),
-      "Bingo Visoko",
-      `Bingo Zatvoreno (${t("company.branchStatus.deactivated")})`,
+      "Zornik Visoko",
+      `Zornik Zatvoreno (${t("company.branchStatus.deactivated")})`,
     ]);
     await userEvent.click(dialog.getByRole("button", { name: t("reports.dialog.submit") }));
     await waitFor(() =>

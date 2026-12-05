@@ -138,7 +138,7 @@ describe("Pickups", () => {
     });
 
     it("searches the handed-over orders by code, restaurant or product and filters them by day", async () => {
-      await pool.query("UPDATE users SET business_name = 'Bistro Avlija' WHERE email = $1", [RESTAURANT_A]);
+      await pool.query("UPDATE users SET business_name = 'Bistro Javorak' WHERE email = $1", [RESTAURANT_A]);
       const milk = await createProduct(store, { name: "Mlijeko", quantity: 10 });
       const bread = await createProduct(store, { name: "Hljeb", quantity: 10 });
       const milkOrder = await orderIdOf(await insertItem(milk.id, RESTAURANT_A, { status: "Completed" }));
@@ -154,7 +154,7 @@ describe("Pickups", () => {
 
       const search = async (params: string) => ids((await store.get(`/api/orders/pickups?scope=completed&${params}`)).body);
       expect(await search("q=mlij")).toEqual([milkOrder]);
-      expect(await search("q=avlija")).toEqual([milkOrder, breadOrder]);
+      expect(await search("q=javorak")).toEqual([milkOrder, breadOrder]);
       expect(await search(`q=${encodeURIComponent(`#${breadCode.slice(0, 2).toLowerCase()}`)}`)).toContain(breadOrder);
       expect(await search(`date=${days[0]!.today}`)).toEqual([milkOrder]);
       expect(await search(`date=${days[0]!.yesterday}`)).toEqual([breadOrder]);
