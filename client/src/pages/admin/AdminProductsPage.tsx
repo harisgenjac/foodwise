@@ -22,6 +22,7 @@ import { PRODUCT_STATUS_STYLES } from "../../utils/productStatus.js";
 import { formatDisplayDate } from "../../utils/expiry.js";
 import { ADMIN_PAGE_SIZE } from "../../utils/admin.js";
 import { formatMoney } from "../../utils/orders.js";
+import { formatPriceNumber } from "../../utils/format.js";
 import type { AdminProduct } from "../../types/index.js";
 
 // Sortable columns (the server whitelist of GET /admin/products).
@@ -139,7 +140,7 @@ function AdminProductsPage() {
       cell: (product) => (
         <>
           <span className="font-semibold text-accent-700">{formatMoney(product.discounted_price)}</span>
-          <span className="ml-1 text-xs text-neutral-600 line-through">{parseFloat(product.original_price).toFixed(2)}</span>
+          <span className="ml-1 text-xs text-neutral-600 line-through">{formatPriceNumber(product.original_price)}</span>
         </>
       ),
     },

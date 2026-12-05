@@ -3,10 +3,13 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
-import { AlertCircle, Building2, FileText, MapPin, Phone, Timer, UserRound } from "lucide-react";
+import { AlertCircle, Building2, ChevronDown, MapPin, Phone, Timer, UserRound, UserRoundPen } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import Modal, { ModalBody, ModalFooter, ModalHeader, modalFormStyle } from "../product/Modal.js";
-import FormField, { inputStyle } from "../form/FormField.js";
+import Modal, { ModalBody, ModalFooter, modalFormStyle } from "../product/Modal.js";
+import { CardField, cardFieldProps, cardInputClass } from "../form/FormCard.js";
+import { CARD_LABEL } from "../form/cardFormStyles.js";
+import { Switch } from "../businessProfile/ui.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_PRIMARY, DIALOG_TEXT, DialogHeading } from "../common/dialog.js";
 import RequiredHint from "../form/RequiredHint.js";
 import CitySelect from "../form/CitySelect.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
@@ -40,6 +43,7 @@ type ProfileField =
 function EditProfileModal({ user, name, onClose, onSaved }: EditProfileModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const fieldId = useId();
   const isBusiness = user.role === "STORE" || user.role === "RESTAURANT";
   const isCompany = user.role === "COMPANY";
   const [values, setValues] = useState<Record<ProfileField, string>>({
@@ -126,49 +130,57 @@ function EditProfileModal({ user, name, onClose, onSaved }: EditProfileModalProp
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader>
-        <h2 id={titleId} className="text-lg font-semibold text-neutral-900">{t("admin.userDetails.editProfileTitle")}</h2>
-        <p className="mt-1 text-sm text-neutral-600">{t("admin.userDetails.editProfileText", { name })}</p>
-      </ModalHeader>
+      <DialogHeading id={titleId} title={t("admin.userDetails.editProfileTitle")} icon={UserRoundPen} tone="success" />
       <form ref={formRef} noValidate onSubmit={handleSubmit} className={modalFormStyle}>
-        <ModalBody className="space-y-4">
+        <ModalBody className={`${DIALOG_BODY} space-y-4`}>
+          <p className={DIALOG_TEXT}>{t("admin.userDetails.editProfileText", { name })}</p>
           {error && (
-            <p className="flex items-center gap-2 rounded-xl border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+            <p role="alert" className="flex items-center gap-2 rounded-2xl border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               {error}
             </p>
           )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {fields.map(({ field, label, icon, wide, required }) => {
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {fields.map(({ field, label, icon, wide, required = false }) => {
               const setValue = (value: string) => setValues((current) => ({ ...current, [field]: value }));
+              const id = `${fieldId}-${field}`;
+              const error = errorFor(field);
               return (
                 <div key={field} className={wide ? "sm:col-span-2" : undefined}>
-                  <FormField label={label} icon={icon} required={required ?? false} error={errorFor(field)}>
+                  <CardField id={id} label={label} icon={icon} required={required} error={error}>
                     {field === "city_id" ? (
-                      <CitySelect
-                        value={values.city_id}
-                        onChange={setValue}
-                        emptyLabel={t("cities.choose")}
-                        onBlur={blur(field)}
-                        className={inputStyle}
-                      />
+                      <>
+                        <CitySelect
+                          {...cardFieldProps(id, { required, error })}
+                          value={values.city_id}
+                          onChange={setValue}
+                          emptyLabel={t("cities.choose")}
+                          onBlur={blur(field)}
+                          className={cardInputClass({ error, icon: true, extra: "cursor-pointer appearance-none pr-10" })}
+                        />
+                        <ChevronDown
+                          className="pointer-events-none absolute top-1/2 right-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-600"
+                          aria-hidden="true"
+                        />
+                      </>
                     ) : (
                       <input
+                        {...cardFieldProps(id, { required, error })}
                         type="text"
                         value={values[field]}
                         onChange={(e) => setValue(e.target.value)}
                         onBlur={blur(field)}
-                        className={inputStyle}
+                        className={cardInputClass({ error, icon: true })}
                       />
                     )}
-                  </FormField>
+                  </CardField>
                 </div>
               );
             })}
             {isBusiness && (
               <div className="sm:col-span-2">
-                <p className="mb-2 text-sm font-medium text-neutral-700">{t("location.title")}</p>
+                <p className={CARD_LABEL}>{t("location.title")}</p>
                 <LocationPicker
                   value={location}
                   onChange={setLocation}
@@ -193,38 +205,34 @@ function EditProfileModal({ user, name, onClose, onSaved }: EditProfileModalProp
               </div>
             )}
             {user.role === "STORE" && (
-              <fieldset className="space-y-3 rounded-xl border border-neutral-100 p-3 sm:col-span-2">
-                <legend className="px-1 text-sm font-medium text-neutral-700">{t("orderSettings.title")}</legend>
-                <label className="flex cursor-pointer items-start gap-2 text-sm text-neutral-700">
-                  <input
-                    type="checkbox"
-                    checked={deliveryEnabled}
-                    onChange={(e) => setDeliveryEnabled(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-brand-800"
-                  />
-                  {t("orderSettings.delivery", { provider: DELIVERY_PROVIDER_NAME })}
-                </label>
-                <label className="flex cursor-pointer items-start gap-2 text-sm text-neutral-700">
-                  <input
-                    type="checkbox"
+              <fieldset className="space-y-2 rounded-2xl border border-[#EEEDEB] px-4 pt-2 pb-4 sm:col-span-2">
+                <legend className="px-1 text-sm font-bold text-neutral-900">{t("orderSettings.title")}</legend>
+                <Switch
+                  showLabel
+                  checked={deliveryEnabled}
+                  onChange={setDeliveryEnabled}
+                  label={t("orderSettings.delivery", { provider: DELIVERY_PROVIDER_NAME })}
+                />
+                <div>
+                  <Switch
+                    showLabel
                     checked={ordersPaused}
-                    onChange={(e) => setOrdersPaused(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-brand-800"
+                    onChange={setOrdersPaused}
+                    label={t("orderSettings.adminPaused")}
+                    describedBy={wasPaused && ordersPaused ? `${fieldId}-pause-end` : undefined}
                   />
-                  <span>
-                    {t("orderSettings.adminPaused")}
-                    {wasPaused && ordersPaused && (
-                      <span className="block text-xs text-neutral-500">
-                        {formatPauseEnd(user.orders_paused_until ?? null, t)}
-                      </span>
-                    )}
-                  </span>
-                </label>
-                <FormField label={t("orderSettings.preparation")} icon={Timer}>
+                  {wasPaused && ordersPaused && (
+                    <p id={`${fieldId}-pause-end`} className="ml-[60px] text-[13px] text-neutral-600">
+                      {formatPauseEnd(user.orders_paused_until ?? null, t)}
+                    </p>
+                  )}
+                </div>
+                <CardField id={`${fieldId}-preparation`} label={t("orderSettings.preparation")} icon={Timer}>
                   <select
+                    id={`${fieldId}-preparation`}
                     value={preparationMinutes}
                     onChange={(e) => setPreparationMinutes(Number(e.target.value))}
-                    className={inputStyle}
+                    className={cardInputClass({ icon: true, extra: "cursor-pointer appearance-none pr-10" })}
                   >
                     {PREPARATION_MINUTES.map((minutes) => (
                       <option key={minutes} value={minutes}>
@@ -232,38 +240,35 @@ function EditProfileModal({ user, name, onClose, onSaved }: EditProfileModalProp
                       </option>
                     ))}
                   </select>
-                </FormField>
+                  <ChevronDown
+                    className="pointer-events-none absolute top-1/2 right-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-600"
+                    aria-hidden="true"
+                  />
+                </CardField>
               </fieldset>
             )}
             {isBusiness && (
               <div className="sm:col-span-2">
-                <FormField label={t("admin.userDetails.description")} icon={FileText}>
+                <CardField id={`${fieldId}-description`} label={t("admin.userDetails.description")}>
                   <textarea
+                    id={`${fieldId}-description`}
                     value={values.description}
                     onChange={(e) => setValues((current) => ({ ...current, description: e.target.value }))}
                     rows={3}
-                    className={`${inputStyle} resize-none`}
+                    className={cardInputClass({ extra: "h-auto resize-none py-3" })}
                   />
-                </FormField>
+                </CardField>
               </div>
             )}
           </div>
           <RequiredHint />
         </ModalBody>
 
-        <ModalFooter className="justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="cursor-pointer rounded-xl border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
-          >
+        <ModalFooter className={DIALOG_FOOTER}>
+          <button type="button" onClick={onClose} className={DIALOG_CANCEL}>
             {t("admin.common.cancel")}
           </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="cursor-pointer rounded-xl bg-brand-800 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
-          >
+          <button type="submit" disabled={saving} className={DIALOG_PRIMARY}>
             {t("admin.userDetails.saveProfile")}
           </button>
         </ModalFooter>

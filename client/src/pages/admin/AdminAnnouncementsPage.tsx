@@ -1,20 +1,22 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
-import { Languages, Megaphone, Store, Users, UtensilsCrossed } from "lucide-react";
+import { CalendarClock, Languages, Megaphone, Send, Store, Users, UtensilsCrossed } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
 import { useFetch } from "../../hooks/useFetch.js";
 import { useAdminPage, useKeepPageInRange } from "../../hooks/useAdminPage.js";
-import ProductPageHeader from "../../components/product/ProductPageHeader.js";
-import FormSection from "../../components/form/FormSection.js";
+import PageHeader from "../../components/common/PageHeader.js";
 import DateInput from "../../components/form/DateInput.js";
-import FormField from "../../components/form/FormField.js";
+import { CardField, FormCard, cardFieldProps, cardInputClass } from "../../components/form/FormCard.js";
+import { CARD, FOCUS_RING } from "../../components/form/cardFormStyles.js";
+import { ADMIN_TABLE } from "../../components/admin/adminTable.js";
+import { ROW_BUTTON_DANGER, STATUS_PILL } from "../../components/common/buttonStyles.js";
 import RequiredHint from "../../components/form/RequiredHint.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
-import EmptyState from "../../components/product/EmptyState.js";
+import EmptyCard from "../../components/common/EmptyCard.js";
 import LoadErrorState from "../../components/product/LoadErrorState.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import ConfirmModal from "../../components/common/ConfirmModal.js";
@@ -35,11 +37,9 @@ const MAX_BODY = 1000;
 
 const EMPTY_FORM = { title_bs: "", body_bs: "", title_en: "", body_en: "", expires: "" };
 
-const fieldStyle =
-  "w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-brand-800 focus:outline-none focus:ring-4 focus:ring-brand-100";
-
 function AdminAnnouncementsPage() {
   const { t } = useTranslation();
+  const idPrefix = useId();
   const [audience, setAudience] = useState<AnnouncementAudience>("ALL");
   const [form, setForm] = useState(EMPTY_FORM);
   const [confirming, setConfirming] = useState(false);
@@ -118,41 +118,35 @@ function AdminAnnouncementsPage() {
   };
 
   const textField = (field: "title_bs" | "title_en", label: string, required: boolean) => (
-    <FormField label={label} required={required} error={errorFor(field)}>
+    <CardField id={`${idPrefix}-${field}`} label={label} required={required} error={errorFor(field)}>
       <input
+        {...cardFieldProps(`${idPrefix}-${field}`, { required, error: errorFor(field) })}
         type="text"
         value={form[field]}
         maxLength={MAX_TITLE}
         onChange={(e) => setField(field)(e.target.value)}
         onBlur={blur(field)}
-        className={fieldStyle}
+        className={cardInputClass({ error: errorFor(field) })}
       />
-    </FormField>
+    </CardField>
   );
   const bodyField = (field: "body_bs" | "body_en", label: string, required: boolean) => (
-    <FormField label={label} required={required} error={errorFor(field)}>
+    <CardField id={`${idPrefix}-${field}`} label={label} required={required} error={errorFor(field)}>
       <textarea
+        {...cardFieldProps(`${idPrefix}-${field}`, { required, error: errorFor(field) })}
         value={form[field]}
         maxLength={MAX_BODY}
         rows={4}
         onChange={(e) => setField(field)(e.target.value)}
         onBlur={blur(field)}
-        className={`${fieldStyle} resize-none`}
+        className={cardInputClass({ error: errorFor(field), extra: "h-auto resize-none py-3" })}
       />
-    </FormField>
+    </CardField>
   );
 
-  const endButton = (announcement: AdminAnnouncement, card: boolean) =>
+  const endButton = (announcement: AdminAnnouncement) =>
     announcement.is_active && (
-      <button
-        type="button"
-        onClick={() => setEnding(announcement)}
-        className={
-          card
-            ? "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-danger-200 text-sm font-semibold text-danger-700 transition-colors hover:bg-danger-50"
-            : "cursor-pointer rounded-lg px-2.5 py-1.5 text-sm font-medium text-danger-700 transition-colors hover:bg-danger-50"
-        }
-      >
+      <button type="button" onClick={() => setEnding(announcement)} className={ROW_BUTTON_DANGER}>
         {t("admin.announcements.end")}
       </button>
     );
@@ -166,8 +160,8 @@ function AdminAnnouncementsPage() {
       cellClassName: "max-w-xs",
       cell: (announcement) => (
         <>
-          <p className="font-medium text-neutral-900">{announcement.title_bs}</p>
-          <p className="line-clamp-2 text-xs text-neutral-500">{announcement.body_bs}</p>
+          <p className="font-bold text-neutral-900">{announcement.title_bs}</p>
+          <p className="line-clamp-2 text-xs text-neutral-600">{announcement.body_bs}</p>
         </>
       ),
     },
@@ -181,7 +175,7 @@ function AdminAnnouncementsPage() {
       id: "sent",
       header: t("admin.announcements.columnSent"),
       className: "hidden md:table-cell",
-      cellClassName: "whitespace-nowrap text-neutral-500",
+      cellClassName: "whitespace-nowrap text-neutral-600 tabular-nums",
       cell: (announcement) => (
         <>
           {formatDateTime(announcement.created_at)}
@@ -194,7 +188,7 @@ function AdminAnnouncementsPage() {
       id: "reach",
       header: t("admin.announcements.columnReach"),
       className: "hidden md:table-cell",
-      cellClassName: "text-neutral-600",
+      cellClassName: "text-neutral-700 tabular-nums",
       cell: (announcement) => `${announcement.recipients} / ${announcement.dismissed}`,
     },
     {
@@ -204,16 +198,16 @@ function AdminAnnouncementsPage() {
       cell: (announcement) => (
         <>
           {announcement.is_active ? (
-            <span className="whitespace-nowrap rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
+            <span className={`${STATUS_PILL} bg-success-100 text-success-800`}>
               {t("admin.announcements.statusActive")}
             </span>
           ) : (
-            <span className="whitespace-nowrap rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600">
+            <span className={`${STATUS_PILL} bg-neutral-100 text-neutral-600`}>
               {t("admin.announcements.statusEnded")}
             </span>
           )}
           {announcement.is_active && announcement.expires_at && (
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-neutral-600">
               {t("admin.announcements.until", { date: formatDateTime(announcement.expires_at) })}
             </p>
           )}
@@ -225,18 +219,22 @@ function AdminAnnouncementsPage() {
       header: "",
       card: "actions",
       cellClassName: "text-right",
-      cell: (announcement) => endButton(announcement, false),
-      cardCell: (announcement) => endButton(announcement, true),
+      cell: (announcement) => endButton(announcement),
     },
   ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <ProductPageHeader title={t("admin.announcements.title")} subtitle={t("admin.announcements.subtitle")} icon={Megaphone} />
+      <PageHeader icon={Megaphone} title={t("admin.announcements.title")} subtitle={t("admin.announcements.subtitle")} className="" />
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <FormSection title={t("admin.announcements.audienceSection")} icon={Users} required>
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]"
+      >
+        <div className="flex min-w-0 flex-col gap-5">
+          <FormCard icon={Users} title={t("admin.announcements.audienceSection")} required>
             <div role="radiogroup" aria-label={t("admin.announcements.audienceSection")} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {AUDIENCES.map(({ code, icon: Icon }) => {
                 const selected = audience === code;
@@ -247,54 +245,58 @@ function AdminAnnouncementsPage() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setAudience(code)}
-                    className={`flex cursor-pointer flex-col items-start gap-2 rounded-xl border-2 p-4 text-left transition-colors ${
-                      selected ? "border-brand-800 bg-brand-50" : "border-neutral-200 bg-white hover:border-brand-200"
+                    className={`flex cursor-pointer flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-colors ${FOCUS_RING} ${
+                      selected ? "border-brand-800 bg-brand-50" : "border-neutral-200 bg-white hover:border-brand-200 hover:bg-[#F0FDF4]"
                     }`}
                   >
-                    <Icon className={`h-6 w-6 ${selected ? "text-brand-800" : "text-neutral-500"}`} strokeWidth={1.8} />
-                    <span className="font-semibold text-neutral-900">{audiences[code]}</span>
-                    <span className="text-xs text-neutral-500">{descriptions[code]}</span>
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${selected ? "bg-brand-800 text-white" : "bg-brand-50 text-brand-800"}`}
+                    >
+                      <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+                    </span>
+                    <span className="font-extrabold text-neutral-900">{audiences[code]}</span>
+                    <span className="text-[13px] text-neutral-600">{descriptions[code]}</span>
                   </button>
                 );
               })}
             </div>
-          </FormSection>
+          </FormCard>
 
-          <FormSection title={t("admin.announcements.bosnianSection")} icon={Megaphone}>
+          <FormCard icon={Megaphone} title={t("admin.announcements.bosnianSection")}>
             <div className="space-y-4">
               {textField("title_bs", t("admin.announcements.titleLabel"), true)}
               {bodyField("body_bs", t("admin.announcements.bodyLabel"), true)}
             </div>
-          </FormSection>
+          </FormCard>
 
-          <FormSection
-            title={t("admin.announcements.englishSection")}
-            icon={Languages}
-            description={t("admin.announcements.englishHint")}
-          >
+          <FormCard icon={Languages} title={t("admin.announcements.englishSection")} description={t("admin.announcements.englishHint")}>
             <div className="space-y-4">
               {textField("title_en", `${t("admin.announcements.titleLabel")} (EN)`, englishRequired.title_en)}
               {bodyField("body_en", `${t("admin.announcements.bodyLabel")} (EN)`, englishRequired.body_en)}
             </div>
-          </FormSection>
+          </FormCard>
         </div>
 
-        <div className="space-y-4 lg:sticky lg:top-22 lg:self-start">
-          <div className="rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-22 lg:self-start">
+          <section className={`${CARD} p-5`}>
             <DateInput
+              variant="card"
               label={t("admin.announcements.expiresLabel")}
               value={form.expires}
               onChange={setField("expires")}
               min={toDateInput(new Date())}
             />
-            <p className="mt-2 text-xs text-neutral-500">{t("admin.announcements.expiresHint")}</p>
-          </div>
+            <p className="mt-1.5 flex items-start gap-1.5 text-[13px] text-neutral-600">
+              <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {t("admin.announcements.expiresHint")}
+            </p>
+          </section>
 
           <div>
-            <p className="mb-2 text-sm font-medium text-neutral-700">{t("admin.announcements.preview")}</p>
-            <div className="flex items-start gap-3 rounded-2xl border border-info-100 bg-info-50 p-4">
+            <p className="mb-2 text-sm font-bold text-neutral-900">{t("admin.announcements.preview")}</p>
+            <div className="flex items-start gap-3 rounded-[20px] border border-info-100 bg-info-50 p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-info-700 shadow-sm">
-                <Megaphone className="h-5 w-5" strokeWidth={1.8} />
+                <Megaphone className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wider text-info-700">{t("announcements.label")}</p>
@@ -313,29 +315,31 @@ function AdminAnnouncementsPage() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full cursor-pointer rounded-xl bg-brand-800 px-8 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:opacity-60"
+            className={`flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-800 text-base font-extrabold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60 ${FOCUS_RING}`}
           >
+            <Send className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
             {t("admin.announcements.send")}
           </button>
-          <RequiredHint className="text-center" />
-        </div>
+          <RequiredHint className="-mt-1 text-center" />
+        </aside>
       </form>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500">{t("admin.announcements.listSection")}</h2>
+        <h2 className="text-xl font-extrabold text-neutral-900">{t("admin.announcements.listSection")}</h2>
         {loading ? (
           <LoadingSpinner />
         ) : loadError ? (
           <LoadErrorState />
         ) : announcements.length === 0 ? (
-          <EmptyState icon={Megaphone} title={t("admin.announcements.emptyTitle")} subtitle={t("admin.announcements.emptySubtitle")} />
+          <EmptyCard icon={Megaphone} title={t("admin.announcements.emptyTitle")} text={t("admin.announcements.emptySubtitle")} />
         ) : (
           <>
             <DataTable
+              {...ADMIN_TABLE}
               label={t("admin.announcements.title")}
               rows={announcements}
               rowKey={(announcement) => announcement.id}
-              rowClassName="align-top"
+              rowClassName={`${ADMIN_TABLE.rowClassName} align-top`}
               columns={columns}
             />
             <Pagination total={total ?? 0} limit={ADMIN_PAGE_SIZE} offset={offset} onChange={(next) => setPage(next / ADMIN_PAGE_SIZE + 1)} />

@@ -77,7 +77,7 @@ describe("Editing a profile as admin", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: t("admin.userDetails.editProfile") }));
     const dialog = screen.getByRole("dialog");
-    await userEvent.click(within(dialog).getByLabelText(t("orderSettings.delivery", { provider: "Droply" })));
+    await userEvent.click(within(dialog).getByRole("switch", { name: t("orderSettings.delivery", { provider: "Droply" }) }));
     await userEvent.selectOptions(within(dialog).getByLabelText(t("orderSettings.preparation")), "90");
     await userEvent.click(within(dialog).getByRole("button", { name: t("admin.userDetails.saveProfile") }));
     expect(apiMock.put).toHaveBeenLastCalledWith(

@@ -2,11 +2,12 @@ import { useId, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Building2, FileText } from "lucide-react";
+import { AlertCircle, Building2, PencilLine } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import Modal, { ModalBody, ModalFooter, ModalHeader, modalFormStyle } from "../product/Modal.js";
-import FormField, { inputStyle } from "../form/FormField.js";
+import Modal, { ModalBody, ModalFooter, modalFormStyle } from "../product/Modal.js";
+import { CardField, cardFieldProps, cardInputClass } from "../form/FormCard.js";
 import RequiredHint from "../form/RequiredHint.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_PRIMARY, DIALOG_TEXT, DialogHeading } from "../common/dialog.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
 import type { Company } from "../../types/index.js";
@@ -21,6 +22,7 @@ interface EditCompanyModalProps {
 function EditCompanyModal({ company, onClose, onSaved }: EditCompanyModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const fieldId = useId();
   const [name, setName] = useState(company.name);
   const [description, setDescription] = useState(company.description ?? "");
   const [error, setError] = useState("");
@@ -47,54 +49,46 @@ function EditCompanyModal({ company, onClose, onSaved }: EditCompanyModalProps) 
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader>
-        <h2 id={titleId} className="text-lg font-semibold text-neutral-900">{t("admin.companyDetails.editTitle")}</h2>
-        <p className="mt-1 text-sm text-neutral-600">{t("admin.companyDetails.editText", { name: company.name })}</p>
-      </ModalHeader>
+      <DialogHeading id={titleId} title={t("admin.companyDetails.editTitle")} icon={PencilLine} tone="success" />
       <form ref={formRef} noValidate onSubmit={handleSubmit} className={modalFormStyle}>
-        <ModalBody className="space-y-4">
+        <ModalBody className={`${DIALOG_BODY} space-y-4`}>
+          <p className={DIALOG_TEXT}>{t("admin.companyDetails.editText", { name: company.name })}</p>
           {error && (
-            <p className="flex items-center gap-2 rounded-xl border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+            <p role="alert" className="flex items-center gap-2 rounded-2xl border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               {error}
             </p>
           )}
 
-          <FormField label={t("admin.companyDetails.name")} icon={Building2} required error={errorFor("name")}>
+          <CardField id={`${fieldId}-name`} label={t("admin.companyDetails.name")} icon={Building2} required error={errorFor("name")}>
             <input
+              {...cardFieldProps(`${fieldId}-name`, { required: true, error: errorFor("name") })}
               type="text"
               value={name}
               maxLength={120}
               onChange={(e) => setName(e.target.value)}
               onBlur={blur("name")}
-              className={inputStyle}
+              className={cardInputClass({ error: errorFor("name"), icon: true })}
             />
-          </FormField>
-          <FormField label={t("admin.companyDetails.description")} icon={FileText}>
+          </CardField>
+          <CardField id={`${fieldId}-description`} label={t("admin.companyDetails.description")}>
             <textarea
+              id={`${fieldId}-description`}
               value={description}
               maxLength={1000}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              className={`${inputStyle} resize-none`}
+              className={cardInputClass({ extra: "h-auto resize-none py-3" })}
             />
-          </FormField>
+          </CardField>
           <RequiredHint />
         </ModalBody>
 
-        <ModalFooter className="justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="cursor-pointer rounded-xl border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
-          >
+        <ModalFooter className={DIALOG_FOOTER}>
+          <button type="button" onClick={onClose} className={DIALOG_CANCEL}>
             {t("admin.common.cancel")}
           </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="cursor-pointer rounded-xl bg-brand-800 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
-          >
+          <button type="submit" disabled={saving} className={DIALOG_PRIMARY}>
             {t("admin.companyDetails.save")}
           </button>
         </ModalFooter>

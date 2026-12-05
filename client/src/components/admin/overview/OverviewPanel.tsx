@@ -18,8 +18,8 @@ interface OverviewPanelProps {
 function OverviewPanel({ title, icon: Icon, subtitle, link, className = "", children }: OverviewPanelProps) {
   return (
     <section className={`${CARD} flex flex-col px-5 py-5 sm:px-[22px] ${className}`}>
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-50 text-brand-800">
             <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           </span>

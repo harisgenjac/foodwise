@@ -192,14 +192,13 @@ function AdminCompanyDetailsPage() {
             label={t("admin.userDetails.created")}
             value={company.created_at ? formatDateTime(company.created_at) : "—"}
           />
-          <div className="sm:col-span-2">
-            <DetailItem
-              icon={FileText}
-              label={t("admin.companyDetails.description")}
-              value={company.description || "—"}
-              valueClassName="whitespace-pre-line font-normal text-neutral-900"
-            />
-          </div>
+          <DetailItem
+            icon={FileText}
+            label={t("admin.companyDetails.description")}
+            value={company.description || "—"}
+            valueClassName="whitespace-pre-line font-normal text-neutral-900"
+            className="sm:col-span-2"
+          />
         </dl>
       </section>
 

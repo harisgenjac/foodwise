@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SortableHeader from "../admin/SortableHeader.js";
 import SortField from "../filters/SortField.js";
+import { FOCUS_RING } from "../form/cardFormStyles.js";
 import type { SortDir } from "../../hooks/useAdminPage.js";
 
 // Where a column goes in the phone card: the title (top left), the status (a pill top right), a
@@ -109,9 +110,13 @@ function DataTable<T>({
 
   return (
     <div className={className}>
-      {/* From md up: the table. */}
+      {/* From md up: the table, scrolling sideways inside its card; the scroll area is focusable so
+          the keyboard can scroll it too. */}
       <div
-        className={`relative hidden overflow-x-auto md:block ${tableWrapperClassName}`}
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+        className={`relative hidden overflow-x-auto md:block ${FOCUS_RING} ${tableWrapperClassName}`}
       >
         <table aria-label={label} className="w-full text-left text-sm">
           <thead className={theadClassName}>

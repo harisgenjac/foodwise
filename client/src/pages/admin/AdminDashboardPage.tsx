@@ -25,6 +25,8 @@ import DistributionBar from "../../components/admin/overview/DistributionBar.js"
 import AttentionList from "../../components/admin/overview/AttentionList.js";
 import { formatCreditMonth, usagePercent } from "../../utils/credits.js";
 import { formatSavedFood } from "../../utils/savedFood.js";
+import { formatNumber } from "../../utils/numbers.js";
+import { formatPrice } from "../../utils/format.js";
 import type { AdminStats } from "../../types/index.js";
 
 // Bar colors by meaning (the design system's chart rules): brand for the main series, accent for
@@ -65,10 +67,9 @@ function AdminDashboardPage() {
 
   if (loading) return <LoadingSpinner />;
 
-  const number = (value: number, digits = 0) =>
-    value.toLocaleString(i18n.language, { maximumFractionDigits: digits });
-  const money = (value: number) =>
-    `${value.toLocaleString(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} KM`;
+  // Shared formatters: a decimal comma in Bosnian even where the browser's Intl lacks "bs".
+  const number = (value: number, digits = 0) => formatNumber(value, i18n.language, digits, 0);
+  const money = (value: number) => formatPrice(value, i18n.language);
   const orderStatuses = t("orderStatus", { returnObjects: true }) as Record<string, string>;
   const productStatuses = t("productStatus", { returnObjects: true }) as Record<string, string>;
   const donationStatuses = t("donations.statuses", { returnObjects: true }) as Record<string, string>;

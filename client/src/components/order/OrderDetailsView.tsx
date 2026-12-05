@@ -45,6 +45,7 @@ import OrderImage from "./OrderImage.js";
 import { hoursText } from "../../utils/schedule.js";
 import { isPreparedMarker, preparedMarkerText } from "../../utils/storeOrderPage.js";
 import AnswerDeadline from "./AnswerDeadline.js";
+import { FOCUS_RING } from "../form/cardFormStyles.js";
 
 
 // The restaurant has its own page (components/orderPage/RestaurantOrderView).
@@ -273,7 +274,8 @@ function OrderDetailsView({ order, viewer, actions }: OrderDetailsViewProps) {
 
         <SendChangesList changes={order.send_changes} />
 
-        <div className="overflow-x-auto">
+        {/* The scroll area is focusable so the keyboard can scroll a wide table on a phone. */}
+        <div role="region" aria-label={t("orders.items")} tabIndex={0} className={`overflow-x-auto rounded-lg ${FOCUS_RING}`}>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-left text-xs uppercase tracking-wide text-neutral-500">
