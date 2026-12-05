@@ -7,7 +7,7 @@ import AdminCreateUserPage from "./AdminCreateUserPage.js";
 import AdminProductsPage from "./AdminProductsPage.js";
 import AdminOrdersPage from "./AdminOrdersPage.js";
 import AdminOrderDetailsPage from "./AdminOrderDetailsPage.js";
-import { apiMock, axiosError, makeOrder, makeOrderDetails, makeUser, renderWithProviders, t } from "../../test/utils.js";
+import { apiMock, axiosError, makeOrder, makeOrderDetails, makeUser, renderWithProviders, t, closeFilters, openFilters } from "../../test/utils.js";
 import type { AdminOrder, AdminProduct, User } from "../../types/index.js";
 
 // jsdom renders both the table (md up) and the phone cards (DataTable); list checks use the table.
@@ -62,21 +62,24 @@ describe("AdminUsersPage", () => {
     renderPage(respond);
     await findInTable("Market Centar");
 
-    await userEvent.selectOptions(screen.getByLabelText(t("admin.users.columnRole")), "STORE");
+    await userEvent.click((await openFilters()).getByRole("button", { name: t("admin.roles.STORE") }));
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ role: "STORE", offset: 0 })));
+    await closeFilters();
+    expect(screen.getByTestId("active-filter")).toHaveTextContent(t("admin.roles.STORE"));
 
     await userEvent.click(screen.getByRole("button", { name: t("admin.common.next") }));
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 20 })));
 
     // A city from the list, sent as its id; choosing one goes back to the first page.
-    const city = screen.getByLabelText(t("cities.label"));
+    const city = (await openFilters()).getByLabelText(t("cities.label"));
     expect(city).toHaveDisplayValue(t("cities.all"));
     await screen.findByRole("option", { name: "Zenica" });
     await userEvent.selectOptions(city, "Zenica");
     await waitFor(() =>
       expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ city_id: "3", offset: 0 })),
     );
-    await userEvent.click(screen.getByRole("button", { name: t("filters.clear") }));
+    await closeFilters();
+    await userEvent.click(screen.getByRole("button", { name: t("listFilters.clear") }));
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ city_id: "" })));
   });
 
@@ -383,7 +386,7 @@ describe("AdminProductsPage on phones (cards)", () => {
       t("admin.products.columnExpiry"),
     ]);
     const remove = within(available!).getByRole("button", { name: t("admin.common.remove") });
-    expect(remove).toHaveClass("min-h-11");
+    expect(remove).toHaveClass("h-11");
     expect(remove.parentElement).toHaveClass("*:flex-1");
     expect(within(removed!).queryByRole("button")).not.toBeInTheDocument();
     await userEvent.click(remove);

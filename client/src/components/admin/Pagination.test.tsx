@@ -28,14 +28,14 @@ describe("Pagination", () => {
   });
 
   // jsdom applies no CSS, so the phone layout is checked by its classes.
-  it("keeps only the first, current and last page on phones, all 44 px high", () => {
+  it("keeps only the first, current and last page on phones, every button 44 px high", () => {
     render(<Pagination total={200} limit={10} offset={90} onChange={() => {}} />);
     const page = (n: number) => screen.getByRole("button", { name: t("admin.common.page", { page: n }) });
 
     for (const n of [1, 10, 20]) expect(page(n)).not.toHaveClass("hidden");
     for (const n of [9, 11]) expect(page(n)).toHaveClass("hidden", "sm:inline-block");
     for (const button of within(screen.getByRole("navigation")).getAllByRole("button")) {
-      expect(button).toHaveClass("min-h-11", "sm:min-h-0");
+      expect(button).toHaveClass("h-11", "min-w-11");
     }
   });
 

@@ -2,10 +2,13 @@ import { useId, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { Check, X } from "lucide-react";
+import { Check, CheckCircle2, X, XCircle } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../product/Modal.js";
-import { inputStyle } from "../form/FormField.js";
+import Modal, { ModalBody, ModalFooter } from "../product/Modal.js";
+import TipButton from "../common/TipButton.js";
+import { ICON_BUTTON, ICON_BUTTON_DANGER, ROW_BUTTON_DANGER, ROW_BUTTON_SOFT } from "../common/buttonStyles.js";
+import { CARD_INPUT, CARD_LABEL } from "../form/cardFormStyles.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_DANGER, DIALOG_FOOTER, DIALOG_PRIMARY, DIALOG_TEXT, DialogHeading } from "../common/dialog.js";
 import { creditRequestSender, creditRequestUser, describeCreditRequest, formatCreditMonth } from "../../utils/credits.js";
 import type { AdminCreditRequest } from "../../types/index.js";
 
@@ -13,8 +16,9 @@ const MAX_NOTE_LENGTH = 500;
 
 export type CreditRequestAction = "approve" | "reject";
 
-// The approve and reject buttons of a pending request; each opens the decision modal. In a phone
-// card (`card`) they are two full-width 44 px buttons (DataTable's actions).
+// The approve and reject buttons of a pending request; each opens the decision modal. In a table row
+// two round 44 px icon buttons with their name as a tooltip; in a phone card (`card`) two full-width
+// pills (DataTable's actions).
 export function CreditRequestDecisionButtons({
   onDecide,
   card = false,
@@ -23,27 +27,28 @@ export function CreditRequestDecisionButtons({
   card?: boolean;
 }) {
   const { t } = useTranslation();
-  const base = card
-    ? "inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-colors"
-    : "inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors";
+  if (card) {
+    return (
+      <div className="flex gap-2 *:flex-1">
+        <button type="button" onClick={() => onDecide("approve")} className={ROW_BUTTON_SOFT}>
+          <Check className="h-4 w-4" aria-hidden="true" />
+          {t("admin.creditRequests.approve")}
+        </button>
+        <button type="button" onClick={() => onDecide("reject")} className={ROW_BUTTON_DANGER}>
+          <X className="h-4 w-4" aria-hidden="true" />
+          {t("admin.creditRequests.reject")}
+        </button>
+      </div>
+    );
+  }
   return (
-    <div className={card ? "flex gap-2" : "flex justify-end gap-1"}>
-      <button
-        type="button"
-        onClick={() => onDecide("approve")}
-        className={`${base} text-brand-800 hover:bg-brand-50 ${card ? "border-brand-200" : ""}`}
-      >
-        <Check className="h-4 w-4" />
-        {t("admin.creditRequests.approve")}
-      </button>
-      <button
-        type="button"
-        onClick={() => onDecide("reject")}
-        className={`${base} text-danger-700 hover:bg-danger-50 ${card ? "border-danger-200" : ""}`}
-      >
-        <X className="h-4 w-4" />
-        {t("admin.creditRequests.reject")}
-      </button>
+    <div className="flex justify-end gap-2">
+      <TipButton label={t("admin.creditRequests.approve")} onClick={() => onDecide("approve")} className={ICON_BUTTON}>
+        <Check className="h-[18px] w-[18px]" aria-hidden="true" />
+      </TipButton>
+      <TipButton label={t("admin.creditRequests.reject")} onClick={() => onDecide("reject")} className={ICON_BUTTON_DANGER}>
+        <X className="h-[18px] w-[18px]" aria-hidden="true" />
+      </TipButton>
     </div>
   );
 }
@@ -60,6 +65,8 @@ interface CreditRequestDecisionModalProps {
 function CreditRequestDecisionModal({ request, action, onClose, onDone }: CreditRequestDecisionModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const noteId = useId();
+  const hintId = useId();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const requestTypes = t("credits.requestTypes", { returnObjects: true }) as Record<string, string>;
@@ -84,13 +91,14 @@ function CreditRequestDecisionModal({ request, action, onClose, onDone }: Credit
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader>
-        <h3 id={titleId} className="text-lg font-bold text-neutral-900">
-          {t(approve ? "admin.creditRequests.approveTitle" : "admin.creditRequests.rejectTitle")}
-        </h3>
-      </ModalHeader>
-      <ModalBody className="pt-2">
-        <p className="text-sm text-neutral-600">
+      <DialogHeading
+        id={titleId}
+        title={t(approve ? "admin.creditRequests.approveTitle" : "admin.creditRequests.rejectTitle")}
+        icon={approve ? CheckCircle2 : XCircle}
+        tone={approve ? "success" : "danger"}
+      />
+      <ModalBody className={DIALOG_BODY}>
+        <p className={DIALOG_TEXT}>
           {t(approve ? "admin.creditRequests.approveText" : "admin.creditRequests.rejectText", {
             user: creditRequestUser(request),
             what: `${requestTypes[request.request_type]} (${describeCreditRequest(request, t)})`,
@@ -98,36 +106,30 @@ function CreditRequestDecisionModal({ request, action, onClose, onDone }: Credit
           })}
         </p>
         {creditRequestSender(request, t) && (
-          <p className="mt-1 text-xs font-medium text-brand-800">{creditRequestSender(request, t)}</p>
+          <p className="mt-1 text-sm font-semibold text-brand-800">{creditRequestSender(request, t)}</p>
         )}
-        <label className="mt-4 block text-sm font-medium text-neutral-700">
+        <label htmlFor={noteId} className={`${CARD_LABEL} mt-5`}>
           {t("admin.creditRequests.note")}
-          <textarea
-            rows={3}
-            maxLength={MAX_NOTE_LENGTH}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className={`${inputStyle} mt-1.5 resize-none`}
-          />
         </label>
-        <p className="mt-1 text-xs text-neutral-500">{t("admin.creditRequests.noteHint")}</p>
+        <textarea
+          id={noteId}
+          rows={3}
+          maxLength={MAX_NOTE_LENGTH}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-describedby={hintId}
+          className={`${CARD_INPUT} h-auto resize-none py-3`}
+        />
+        <p id={hintId} className="mt-1.5 text-xs text-neutral-600">
+          {t("admin.creditRequests.noteHint")}
+        </p>
       </ModalBody>
-      <ModalFooter>
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
-        >
+      <ModalFooter className={DIALOG_FOOTER}>
+        <button type="button" onClick={onClose} autoFocus={!approve} className={DIALOG_CANCEL}>
           {t("admin.common.cancel")}
         </button>
-        <button
-          type="button"
-          onClick={decide}
-          disabled={busy}
-          className={`flex-1 cursor-pointer rounded-xl py-2.5 font-semibold text-white transition-colors disabled:cursor-wait disabled:opacity-60 ${
-            approve ? "bg-brand-800 hover:bg-brand-900" : "bg-danger-600 hover:bg-danger-700"
-          }`}
-        >
+        <button type="button" onClick={decide} disabled={busy} className={approve ? DIALOG_PRIMARY : DIALOG_DANGER}>
+          {approve ? <Check className="h-[18px] w-[18px]" aria-hidden="true" /> : <X className="h-[18px] w-[18px]" aria-hidden="true" />}
           {t(approve ? "admin.creditRequests.approve" : "admin.creditRequests.reject")}
         </button>
       </ModalFooter>

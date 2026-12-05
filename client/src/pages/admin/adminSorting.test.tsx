@@ -6,7 +6,7 @@ import AdminCreditsPage from "./AdminCreditsPage.js";
 import AdminUsersPage from "./AdminUsersPage.js";
 import AdminOrdersPage from "./AdminOrdersPage.js";
 import AdminDonationsPage from "./AdminDonationsPage.js";
-import { apiMock, makeDonation, makeOrder, makeUser, renderWithProviders, t } from "../../test/utils.js";
+import { apiMock, makeDonation, makeOrder, makeUser, renderWithProviders, t, closeFilters, openFilters } from "../../test/utils.js";
 import type { AdminCreditUser, AdminDonation, AdminProduct, AdminOrder, Plan } from "../../types/index.js";
 
 // jsdom renders both the table (md up) and the phone cards (DataTable); list checks use the table.
@@ -230,23 +230,20 @@ describe("admin credits sorting and plan filter", () => {
   it("filters by plan through the URL, with every active plan and No subscription", async () => {
     renderCredits("/admin/credits?page=2&sort=used&dir=desc");
     await screen.findByRole("table");
-    const select = screen.getByLabelText(t("admin.credits.columnPlan"));
-    await waitFor(() => expect(within(select).getAllByRole("option")).toHaveLength(4));
-    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
-      t("admin.credits.allPlans"),
-      "Basic",
-      "Standard",
-      t("admin.credits.noPlan"),
-    ]);
+    const drawer = await openFilters();
+    const plans = () => within(drawer.getByRole("group", { name: t("admin.credits.columnPlan") })).getAllByRole("button");
+    await waitFor(() => expect(plans()).toHaveLength(4));
+    expect(plans().map((option) => option.textContent)).toEqual([t("admin.credits.allPlans"), "Basic", "Standard", t("admin.credits.noPlan")]);
 
-    await userEvent.selectOptions(select, "2");
+    await userEvent.click(drawer.getByRole("button", { name: "Standard" }));
     // Back to page 1; the sort stays.
     expect(screen.getByTestId("search")).toHaveTextContent("?sort=used&dir=desc&plan=2");
     await waitFor(() =>
       expect(lastParams("/admin/credits/overview")).toMatchObject({ plan: "2", sort: "used", dir: "desc", offset: 0 }),
     );
 
-    await userEvent.click(screen.getByRole("button", { name: t("filters.clear") }));
+    await closeFilters();
+    await userEvent.click(screen.getByRole("button", { name: t("listFilters.clear") }));
     expect(screen.getByTestId("search")).toHaveTextContent("?sort=used&dir=desc");
     await waitFor(() => expect(lastParams("/admin/credits/overview")).toMatchObject({ plan: "" }));
   });
@@ -255,6 +252,7 @@ describe("admin credits sorting and plan filter", () => {
     renderCredits("/admin/credits?plan=none");
     await screen.findByRole("table");
     expect(lastParams("/admin/credits/overview")).toMatchObject({ plan: "none" });
-    await waitFor(() => expect(screen.getByLabelText(t("admin.credits.columnPlan"))).toHaveValue("none"));
+    await waitFor(() => expect(screen.getByTestId("active-filter")).toHaveTextContent(t("admin.credits.noPlan")));
+    expect((await openFilters()).getByRole("button", { name: t("admin.credits.noPlan") })).toHaveAttribute("aria-pressed", "true");
   });
 });

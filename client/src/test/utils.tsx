@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AxiosError, AxiosHeaders } from "axios";
 import api from "../api/axios.js";
@@ -333,3 +334,13 @@ export const makeCreditSummary = (overrides: Partial<CreditSummary> = {}): Credi
   companyName: null,
   ...overrides,
 });
+
+// Opens the list FilterDrawer ("Filteri") and returns queries inside it.
+export async function openFilters() {
+  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("listFilters.button")}`) }));
+  return within(screen.getByRole("dialog", { name: t("listFilters.title") }));
+}
+
+// Closes the open FilterDrawer with "Zatvori".
+export const closeFilters = () =>
+  userEvent.click(within(screen.getByRole("dialog", { name: t("listFilters.title") })).getByRole("button", { name: t("listFilters.close") }));

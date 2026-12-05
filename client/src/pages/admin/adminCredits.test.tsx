@@ -95,8 +95,8 @@ describe("AdminCreditRequestsPage on phones (cards)", () => {
     expect(within(card).getByText(t("admin.creditRequests.columnMonth"))).toBeInTheDocument();
     const approve = within(card).getByRole("button", { name: t("admin.creditRequests.approve") });
     const reject = within(card).getByRole("button", { name: t("admin.creditRequests.reject") });
-    expect(approve).toHaveClass("min-h-11", "flex-1");
-    expect(reject).toHaveClass("min-h-11", "flex-1");
+    expect(approve).toHaveClass("h-11", "rounded-full");
+    expect(reject).toHaveClass("h-11", "rounded-full");
 
     await userEvent.click(reject);
     expect(screen.getByRole("dialog", { name: t("admin.creditRequests.rejectTitle") })).toBeInTheDocument();
@@ -273,7 +273,7 @@ describe("AdminCreditsPage on phones (cards)", () => {
     });
     const pending = within(card).getByRole("link", { name: t("admin.credits.pendingCount", { count: 2 }) });
     expect(pending).toHaveAttribute("href", "/admin/credit-requests?user_id=3");
-    expect(pending).toHaveClass("min-h-11");
+    expect(pending).toHaveClass("h-11");
   });
 
   it("sorts the cards from the Sort by select with the same URL params as the headers", async () => {

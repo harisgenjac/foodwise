@@ -1,17 +1,22 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { MapPin, Search, ShieldCheck, ToggleLeft, UserPlus, Users } from "lucide-react";
+import { ChevronDown, MapPin, SearchX, UserPlus, Users } from "lucide-react";
 import { useFetch } from "../../hooks/useFetch.js";
 import { useAdminPage, useAdminSort, useKeepPageInRange } from "../../hooks/useAdminPage.js";
-import ProductPageHeader from "../../components/product/ProductPageHeader.js";
-import FilterBar, { FilterField } from "../../components/product/FilterBar.js";
-import { inputStyle } from "../../components/form/FormField.js";
+import { useCities } from "../../hooks/useCities.js";
+import PageHeader from "../../components/common/PageHeader.js";
+import FilterBar, { type ActiveFilter } from "../../components/filters/FilterBar.js";
+import FilterDrawer, { FilterField, FilterPills } from "../../components/filters/FilterDrawer.js";
+import { FILTER_SELECT_CLASS } from "../../components/filters/SortField.js";
 import CitySelect from "../../components/form/CitySelect.js";
-import EmptyState from "../../components/product/EmptyState.js";
+import EmptyCard from "../../components/common/EmptyCard.js";
+import { ADMIN_TABLE } from "../../components/admin/adminTable.js";
+import { BUTTON_PRIMARY, STATUS_PILL } from "../../components/common/buttonStyles.js";
 import LoadErrorState from "../../components/product/LoadErrorState.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import Pagination from "../../components/admin/Pagination.js";
-import DataTable, { type DataColumn } from "../../components/common/DataTable.js";
+import DataTable, { DataTableSortField, type DataColumn } from "../../components/common/DataTable.js";
 import {
   ADMIN_PAGE_SIZE,
   ROLES,
@@ -25,6 +30,7 @@ import type { User } from "../../types/index.js";
 
 // Sortable columns (the server whitelist of GET /admin/users).
 const SORT_KEYS = ["created_at"];
+const DRAWER_ID = "admin-users-filters";
 
 function AdminUsersPage() {
   const { t } = useTranslation();
@@ -34,6 +40,9 @@ function AdminUsersPage() {
   const [cityId, setCityId] = useState("");
   const { page, offset, setPage } = useAdminPage();
   const { sort, dir, toggleSort, setSort } = useAdminSort(SORT_KEYS);
+  const sortState = { sort, dir, onSort: toggleSort, setSort };
+  const { cities } = useCities();
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const { data: users, total, loading, error } = useFetch<User>("/admin/users", "users", {
     q,
@@ -62,6 +71,32 @@ function AdminUsersPage() {
     setPage(1);
   };
 
+  const activeFilters: ActiveFilter[] = [];
+  if (role) {
+    activeFilters.push({
+      key: "role",
+      label: roles[role] ?? role,
+      removeLabel: t("listFilters.remove", { filter: t("admin.users.columnRole") }),
+      onRemove: () => filter(setRole)(""),
+    });
+  }
+  if (blocked) {
+    activeFilters.push({
+      key: "status",
+      label: blocked === "true" ? t("admin.common.blocked") : t("admin.common.active"),
+      removeLabel: t("listFilters.remove", { filter: t("admin.users.columnStatus") }),
+      onRemove: () => filter(setBlocked)(""),
+    });
+  }
+  if (cityId) {
+    activeFilters.push({
+      key: "city",
+      label: cities.find((city) => String(city.id) === cityId)?.name ?? "",
+      removeLabel: t("listFilters.remove", { filter: t("cities.label") }),
+      onRemove: () => filter(setCityId)(""),
+    });
+  }
+
   // Phone cards: the account (name, email, company) and its status, the role, city and creation date.
   const columns: DataColumn<User>[] = [
     {
@@ -70,9 +105,9 @@ function AdminUsersPage() {
       card: "title",
       cell: (user) => (
         <>
-          <p className="font-medium text-neutral-900">{accountName(user)}</p>
-          <p className="text-xs text-neutral-500">{user.email}</p>
-          {user.company_name && <p className="text-xs text-brand-800">{user.company_name}</p>}
+          <p className="font-bold text-neutral-900">{accountName(user)}</p>
+          <p className="text-xs text-neutral-600">{user.email}</p>
+          {user.company_name && <p className="text-xs font-semibold text-brand-800">{user.company_name}</p>}
         </>
       ),
     },
@@ -80,7 +115,7 @@ function AdminUsersPage() {
       id: "role",
       header: t("admin.users.columnRole"),
       cell: (user) => (
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ROLE_STYLES[user.role]}`}>{roles[user.role]}</span>
+        <span className={`${STATUS_PILL} ${ROLE_STYLES[user.role]}`}>{roles[user.role]}</span>
       ),
     },
     {
@@ -97,20 +132,20 @@ function AdminUsersPage() {
       cell: (user) => (
         <>
           {user.deactivated_at && !isEffectivelyBlocked(user) ? (
-            <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600">
+            <span className={`${STATUS_PILL} bg-neutral-100 text-neutral-600`}>
               {t("company.branchStatus.deactivated")}
             </span>
           ) : isEffectivelyBlocked(user) ? (
-            <span className="rounded-full bg-danger-50 px-2.5 py-1 text-xs font-semibold text-danger-700">{t("admin.common.blocked")}</span>
+            <span className={`${STATUS_PILL} bg-danger-50 text-danger-700`}>{t("admin.common.blocked")}</span>
           ) : getAccountSetup(user).missingFields.length > 0 ? (
-            <span className="rounded-full bg-warning-50 px-2.5 py-1 text-xs font-semibold text-warning-700">
+            <span className={`${STATUS_PILL} bg-warning-100 text-warning-800`}>
               {t("admin.common.incompleteProfile")}
             </span>
           ) : (
-            <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">{t("admin.common.active")}</span>
+            <span className={`${STATUS_PILL} bg-success-100 text-success-800`}>{t("admin.common.active")}</span>
           )}
           {user.must_change_password && (
-            <span className="mt-1 block w-fit rounded-full bg-info-50 px-2.5 py-1 text-xs font-semibold text-info-700">
+            <span className={`${STATUS_PILL} mt-1 flex w-fit bg-info-50 text-info-700`}>
               {t("admin.common.pendingPassword")}
             </span>
           )}
@@ -122,76 +157,41 @@ function AdminUsersPage() {
       header: t("admin.users.columnCreated"),
       sortKey: "created_at",
       className: "hidden md:table-cell",
-      cellClassName: "text-neutral-500",
+      cellClassName: "text-neutral-600 tabular-nums",
       cell: (user) => (user.created_at ? formatDateTime(user.created_at) : ""),
     },
   ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <ProductPageHeader
-        title={t("admin.users.title")}
-        subtitle={t("admin.users.subtitle")}
-        icon={Users}
-        count={total === null ? undefined : t("admin.users.count", { count: total })}
-        action={{ to: "/admin/users/new", label: t("admin.dashboard.newUser"), icon: UserPlus }}
-      />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PageHeader
+          icon={Users}
+          title={t("admin.users.title")}
+          subtitle={t("admin.users.subtitle")}
+          count={total === null ? undefined : t("admin.users.count", { count: total })}
+          className="min-w-0 flex-[1_1_420px]"
+        />
+        <Link to="/admin/users/new" className={BUTTON_PRIMARY}>
+          <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" />
+          {t("admin.dashboard.newUser")}
+        </Link>
+      </div>
 
-      <FilterBar
-        hasActiveFilters={hasActiveFilters}
-        activeCount={[role, blocked, cityId].filter(Boolean).length}
-        resultCount={total ?? undefined}
-        onClear={clearFilters}
-        search={
-          <FilterField icon={Search}>
-            <input
-              type="text"
-              value={q}
-              onChange={(e) => filter(setQ)(e.target.value)}
-              placeholder={t("admin.users.search")}
-              aria-label={t("admin.users.search")}
-              className={inputStyle}
-            />
-          </FilterField>
-        }
-      >
-        <FilterField icon={ShieldCheck}>
-          <select
-            value={role}
-            onChange={(e) => filter(setRole)(e.target.value)}
-            aria-label={t("admin.users.columnRole")}
-            className={inputStyle}
-          >
-            <option value="">{t("admin.users.allRoles")}</option>
-            {ROLES.map((code) => (
-              <option key={code} value={code}>
-                {roles[code]}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-        <FilterField icon={ToggleLeft}>
-          <select
-            value={blocked}
-            onChange={(e) => filter(setBlocked)(e.target.value)}
-            aria-label={t("admin.users.columnStatus")}
-            className={inputStyle}
-          >
-            <option value="">{t("admin.users.allStatuses")}</option>
-            <option value="false">{t("admin.common.active")}</option>
-            <option value="true">{t("admin.common.blocked")}</option>
-          </select>
-        </FilterField>
-        <FilterField icon={MapPin}>
-          <CitySelect
-            value={cityId}
-            onChange={filter(setCityId)}
-            emptyLabel={t("cities.all")}
-            aria-label={t("cities.label")}
-            className={inputStyle}
-          />
-        </FilterField>
-      </FilterBar>
+      <div className="space-y-4">
+        <FilterBar
+          search={q}
+          onSearchChange={filter(setQ)}
+          searchPlaceholder={t("admin.users.search")}
+          activeFilters={activeFilters}
+          onOpenFilters={() => setDrawerOpen(true)}
+          filtersOpen={drawerOpen}
+          drawerId={DRAWER_ID}
+          onClear={clearFilters}
+          canClear={hasActiveFilters}
+        />
+        <DataTableSortField id="admin-users-sort" columns={columns} sort={sortState} />
+      </div>
 
       {loading ? (
         <LoadingSpinner />
@@ -199,28 +199,67 @@ function AdminUsersPage() {
         <LoadErrorState />
       ) : users.length === 0 ? (
         hasActiveFilters ? (
-          <EmptyState icon={Users} title={t("admin.users.noResultsTitle")} subtitle={t("admin.users.noResultsSubtitle")} />
+          <EmptyCard
+            icon={SearchX}
+            title={t("admin.users.noResultsTitle")}
+            text={t("admin.users.noResultsSubtitle")}
+            action={{ label: t("filters.clear"), onClick: clearFilters }}
+          />
         ) : (
-          <EmptyState
+          <EmptyCard
             icon={Users}
             title={t("admin.users.emptyTitle")}
-            subtitle={t("admin.users.emptySubtitle")}
-            action={{ to: "/admin/users/new", label: t("admin.dashboard.newUser") }}
+            text={t("admin.users.emptySubtitle")}
+            link={{ to: "/admin/users/new", label: t("admin.dashboard.newUser") }}
           />
         )
       ) : (
         <>
           <DataTable
+            {...ADMIN_TABLE}
             label={t("admin.users.title")}
             rows={users}
             rowKey={(user) => user.id}
             rowHref={(user) => `/admin/users/${user.id}`}
-            rowClassName="hover:bg-brand-50/40"
-            sort={{ sort, dir, onSort: toggleSort, setSort }}
+            sort={sortState}
             columns={columns}
           />
           <Pagination total={total ?? 0} limit={ADMIN_PAGE_SIZE} offset={offset} onChange={(next) => setPage(next / ADMIN_PAGE_SIZE + 1)} />
         </>
+      )}
+
+      {drawerOpen && (
+        <FilterDrawer id={DRAWER_ID} onClose={() => setDrawerOpen(false)} onClear={clearFilters} canClear={hasActiveFilters}>
+          <FilterPills
+            label={t("admin.users.columnRole")}
+            options={[{ value: "", label: t("admin.users.allRoles") }, ...ROLES.map((code) => ({ value: code, label: roles[code] }))]}
+            value={role}
+            onChange={filter(setRole)}
+          />
+          <FilterPills
+            label={t("admin.users.columnStatus")}
+            options={[
+              { value: "", label: t("admin.users.allStatuses") },
+              { value: "false", label: t("admin.common.active") },
+              { value: "true", label: t("admin.common.blocked") },
+            ]}
+            value={blocked}
+            onChange={filter(setBlocked)}
+          />
+          <FilterField label={t("cities.label")} htmlFor="admin-users-city">
+            <span className="relative block">
+              <MapPin className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" aria-hidden="true" />
+              <CitySelect
+                id="admin-users-city"
+                value={cityId}
+                onChange={filter(setCityId)}
+                emptyLabel={t("cities.all")}
+                className={FILTER_SELECT_CLASS}
+              />
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-600" aria-hidden="true" />
+            </span>
+          </FilterField>
+        </FilterDrawer>
       )}
     </div>
   );

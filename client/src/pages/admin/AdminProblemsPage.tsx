@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ListFilter, MessageSquareWarning, PencilLine } from "lucide-react";
+import { MessageSquareWarning, PencilLine, SearchX } from "lucide-react";
 import { useFetch } from "../../hooks/useFetch.js";
 import { useAdminPage, useKeepPageInRange } from "../../hooks/useAdminPage.js";
-import ProductPageHeader from "../../components/product/ProductPageHeader.js";
-import FilterBar, { FilterField } from "../../components/product/FilterBar.js";
-import { inputStyle } from "../../components/form/FormField.js";
-import EmptyState from "../../components/product/EmptyState.js";
+import PageHeader from "../../components/common/PageHeader.js";
+import FilterBar, { type ActiveFilter } from "../../components/filters/FilterBar.js";
+import FilterDrawer, { FilterPills } from "../../components/filters/FilterDrawer.js";
+import EmptyCard from "../../components/common/EmptyCard.js";
+import { ADMIN_TABLE } from "../../components/admin/adminTable.js";
+import { ROW_BUTTON_SOFT, STATUS_PILL } from "../../components/common/buttonStyles.js";
 import LoadErrorState from "../../components/product/LoadErrorState.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import Pagination from "../../components/admin/Pagination.js";
@@ -22,6 +24,8 @@ import type { AdminOrderProblem } from "../../types/index.js";
 // admin's order page), both businesses, the reason, the text, the status and when it was reported.
 // "Obradi" opens a modal to set the status and reply (PATCH /admin/problems/:id). For now the admin
 // handles them; later the delivery service's customer support will.
+const DRAWER_ID = "admin-problems-filters";
+
 function AdminProblemsPage() {
   const { t } = useTranslation();
   const [status, setStatus] = useState("");
@@ -33,18 +37,33 @@ function AdminProblemsPage() {
     offset,
   });
   useKeepPageInRange(page, total, setPage);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const changeStatus = (value: string) => {
+    setStatus(value);
+    setPage(1);
+  };
+  const activeFilters: ActiveFilter[] = status
+    ? [
+        {
+          key: "status",
+          label: t(`orders.problems.statuses.${status}`),
+          removeLabel: t("listFilters.remove", { filter: t("admin.problems.columnStatus") }),
+          onRemove: () => changeStatus(""),
+        },
+      ]
+    : [];
 
   const statusPill = (problem: AdminOrderProblem) => (
-    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${PROBLEM_STATUS_STYLES[problem.status]}`}>
+    <span className={`${STATUS_PILL} ${PROBLEM_STATUS_STYLES[problem.status]}`}>
       {t(`orders.problems.statuses.${problem.status}`)}
     </span>
   );
   const answer = (problem: AdminOrderProblem) =>
     (problem.admin_reply || problem.resolved_at) && (
       <>
-        {problem.admin_reply && <p className="mt-1 text-xs italic text-neutral-500">{problem.admin_reply}</p>}
+        {problem.admin_reply && <p className="mt-1 text-xs italic text-neutral-600">{problem.admin_reply}</p>}
         {problem.resolved_at && (
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-xs text-neutral-600">
             {t("admin.problems.resolvedBy", {
               email: problem.resolved_by_email ?? "–",
               time: formatDateTime(problem.resolved_at),
@@ -53,17 +72,9 @@ function AdminProblemsPage() {
         )}
       </>
     );
-  const handleButton = (problem: AdminOrderProblem, card = false) => (
-    <button
-      type="button"
-      onClick={() => setHandling(problem)}
-      className={
-        card
-          ? "inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-brand-200 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50"
-          : "inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50"
-      }
-    >
-      <PencilLine className="h-4 w-4" />
+  const handleButton = (problem: AdminOrderProblem) => (
+    <button type="button" onClick={() => setHandling(problem)} className={ROW_BUTTON_SOFT}>
+      <PencilLine className="h-4 w-4" aria-hidden="true" />
       {t("admin.problems.handle")}
     </button>
   );
@@ -75,10 +86,10 @@ function AdminProblemsPage() {
       card: "title",
       cell: (problem) => (
         <>
-          <Link to={`/admin/orders/${problem.order_id}`} className="font-mono font-semibold text-neutral-900 hover:text-brand-900">
+          <Link to={`/admin/orders/${problem.order_id}`} className="font-mono font-bold text-brand-800 hover:text-brand-900 hover:underline">
             {formatOrderCode(problem.order_code)}
           </Link>
-          <p className="text-xs text-neutral-500">{t(`admin.problems.method.${problem.fulfilment_method}`)}</p>
+          <p className="text-xs text-neutral-600">{t(`admin.problems.method.${problem.fulfilment_method}`)}</p>
         </>
       ),
     },
@@ -86,7 +97,7 @@ function AdminProblemsPage() {
       id: "restaurant",
       header: t("admin.problems.columnRestaurant"),
       cell: (problem) => (
-        <Link to={`/admin/users/${problem.restaurant_id}`} className="font-medium text-neutral-800 hover:text-brand-900">
+        <Link to={`/admin/users/${problem.restaurant_id}`} className="font-semibold text-brand-800 hover:text-brand-900 hover:underline">
           {problem.restaurant_name ?? problem.restaurant_email}
         </Link>
       ),
@@ -96,7 +107,7 @@ function AdminProblemsPage() {
       header: t("admin.problems.columnStore"),
       className: "hidden md:table-cell",
       cell: (problem) => (
-        <Link to={`/admin/users/${problem.store_id}`} className="text-neutral-700 hover:text-brand-900">
+        <Link to={`/admin/users/${problem.store_id}`} className="font-semibold text-brand-800 hover:text-brand-900 hover:underline">
           {problem.store_name ?? problem.store_email}
         </Link>
       ),
@@ -114,7 +125,7 @@ function AdminProblemsPage() {
         problem.text ? (
           <p className="max-w-xs whitespace-pre-line text-sm text-neutral-700">{problem.text}</p>
         ) : (
-          <span className="text-sm text-neutral-400">{t("admin.problems.noText")}</span>
+          <span className="text-sm text-neutral-500">{t("admin.problems.noText")}</span>
         ),
     },
     {
@@ -139,7 +150,7 @@ function AdminProblemsPage() {
     {
       id: "time",
       header: t("admin.problems.columnTime"),
-      cellClassName: "whitespace-nowrap text-neutral-600",
+      cellClassName: "whitespace-nowrap text-neutral-600 tabular-nums",
       cell: (problem) => formatDateTime(problem.created_at),
     },
     {
@@ -148,70 +159,65 @@ function AdminProblemsPage() {
       card: "actions",
       cellClassName: "whitespace-nowrap text-right",
       cell: (problem) => handleButton(problem),
-      cardCell: (problem) => <div className="flex">{handleButton(problem, true)}</div>,
     },
   ];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
-      <ProductPageHeader
+      <PageHeader
+        icon={MessageSquareWarning}
         title={t("admin.problems.title")}
         subtitle={t("admin.problems.subtitle")}
-        icon={MessageSquareWarning}
         count={total === null ? undefined : t("admin.problems.count", { count: total })}
+        className=""
       />
 
       <FilterBar
-        hasActiveFilters={Boolean(status)}
-        activeCount={status ? 1 : 0}
-        resultCount={total ?? undefined}
-        onClear={() => {
-          setStatus("");
-          setPage(1);
-        }}
-        columns={3}
-      >
-        <FilterField icon={ListFilter}>
-          <select
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setPage(1);
-            }}
-            aria-label={t("admin.problems.columnStatus")}
-            className={inputStyle}
-          >
-            <option value="">{t("admin.problems.allStatuses")}</option>
-            {PROBLEM_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {t(`orders.problems.statuses.${value}`)}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-      </FilterBar>
+        activeFilters={activeFilters}
+        onOpenFilters={() => setDrawerOpen(true)}
+        filtersOpen={drawerOpen}
+        drawerId={DRAWER_ID}
+        onClear={() => changeStatus("")}
+        canClear={Boolean(status)}
+      />
 
       {loading ? (
         <LoadingSpinner />
       ) : error ? (
         <LoadErrorState />
       ) : problems.length === 0 ? (
-        <EmptyState
-          icon={MessageSquareWarning}
+        <EmptyCard
+          icon={status ? SearchX : MessageSquareWarning}
           title={t(status ? "admin.problems.noResultsTitle" : "admin.problems.emptyTitle")}
-          subtitle={t(status ? "admin.problems.noResultsSubtitle" : "admin.problems.emptySubtitle")}
+          text={t(status ? "admin.problems.noResultsSubtitle" : "admin.problems.emptySubtitle")}
+          action={status ? { label: t("filters.clear"), onClick: () => changeStatus("") } : undefined}
         />
       ) : (
         <>
           <DataTable
+            {...ADMIN_TABLE}
             label={t("admin.problems.title")}
             rows={problems}
             rowKey={(problem) => problem.id}
-            rowClassName="align-top"
+            rowClassName={`${ADMIN_TABLE.rowClassName} align-top`}
             columns={columns}
           />
           <Pagination total={total ?? 0} limit={ADMIN_PAGE_SIZE} offset={offset} onChange={(next) => setPage(next / ADMIN_PAGE_SIZE + 1)} />
         </>
+      )}
+
+      {drawerOpen && (
+        <FilterDrawer id={DRAWER_ID} onClose={() => setDrawerOpen(false)} onClear={() => changeStatus("")} canClear={Boolean(status)}>
+          <FilterPills
+            label={t("admin.problems.columnStatus")}
+            options={[
+              { value: "", label: t("admin.problems.allStatuses") },
+              ...PROBLEM_STATUSES.map((value) => ({ value, label: t(`orders.problems.statuses.${value}`) })),
+            ]}
+            value={status}
+            onChange={changeStatus}
+          />
+        </FilterDrawer>
       )}
 
       {handling && <ProblemReplyModal problem={handling} onClose={() => setHandling(null)} onDone={refetch} />}

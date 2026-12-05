@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import AdminProblemsPage from "./AdminProblemsPage.js";
 import AdminOrderDetailsPage from "./AdminOrderDetailsPage.js";
-import { apiMock, makeOrderDetails, makeUser, renderWithProviders, t } from "../../test/utils.js";
+import { apiMock, makeOrderDetails, makeUser, renderWithProviders, t, closeFilters, openFilters } from "../../test/utils.js";
 import type { AdminOrderProblem } from "../../types/index.js";
 
 const admin = makeUser({ role: "ADMIN" });
@@ -60,7 +60,7 @@ describe("AdminProblemsPage", () => {
     const onGet = vi.fn();
     renderList([PROBLEM], onGet);
     await screen.findByRole("table");
-    await userEvent.selectOptions(screen.getByLabelText(t("admin.problems.columnStatus")), "RESOLVED");
+    await userEvent.click((await openFilters()).getByRole("button", { name: t("orders.problems.statuses.RESOLVED") }));
     await waitFor(() => expect(onGet).toHaveBeenLastCalledWith(expect.objectContaining({ status: "RESOLVED", offset: 0 })));
   });
 

@@ -6,7 +6,7 @@ import AdminCreateCompanyPage from "./AdminCreateCompanyPage.js";
 import AdminCompanyDetailsPage from "./AdminCompanyDetailsPage.js";
 import AdminUsersPage from "./AdminUsersPage.js";
 import AdminActionsPage from "./AdminActionsPage.js";
-import { apiMock, axiosError, makeUser, renderWithProviders, t } from "../../test/utils.js";
+import { apiMock, axiosError, makeUser, renderWithProviders, t, closeFilters, openFilters } from "../../test/utils.js";
 import type { AdminCompanyDetails, AdminCompanyListItem } from "../../types/index.js";
 
 // jsdom renders both the table (md up) and the phone cards (DataTable); list checks use the table.
@@ -87,8 +87,9 @@ describe("AdminCompaniesPage", () => {
 
     await userEvent.type(screen.getByLabelText(t("admin.companies.search")), "bingo");
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ q: "bingo", offset: 0 })));
-    await userEvent.selectOptions(screen.getByLabelText(t("admin.companies.columnStatus")), "true");
+    await userEvent.click((await openFilters()).getByRole("button", { name: t("admin.common.blocked") }));
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ blocked: "true" })));
+    await closeFilters();
 
     await userEvent.click(within(screen.getByRole("table")).getByText("Bingo d.o.o."));
     expect(screen.getByTestId("location")).toHaveTextContent("/admin/companies/3");
@@ -265,7 +266,7 @@ describe("Company HQ accounts in the other admin pages", () => {
     expect(within(row).getByText("Bingo d.o.o.")).toBeInTheDocument();
     expect(within(row).getByText(t("admin.common.active"))).toBeInTheDocument();
     // The role filter offers the company role.
-    expect(screen.getByRole("option", { name: t("admin.roles.COMPANY") })).toBeInTheDocument();
+    expect((await openFilters()).getByRole("button", { name: t("admin.roles.COMPANY") })).toBeInTheDocument();
   });
 
   it("links company actions in the audit log to the company", async () => {
