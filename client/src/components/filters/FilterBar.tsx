@@ -12,9 +12,11 @@ export interface ActiveFilter {
 }
 
 interface FilterBarProps {
-  search: string;
-  onSearchChange: (value: string) => void;
-  searchPlaceholder: string;
+  // The search field. Left out on a list without a search (some admin lists): the bar then has only
+  // "Filteri", "Očisti" and the chips.
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
   // The filters behind the "Filteri" button (shown as chips and counted on the button).
   activeFilters: ActiveFilter[];
   // Opens the FilterDrawer; `filtersOpen` and `drawerId` wire aria-expanded / aria-controls.
@@ -50,17 +52,19 @@ function FilterBar({
   return (
     <div className="rounded-[20px] border border-[#EEEDEB] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_16px_rgba(28,25,23,0.04)]">
       <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-        <label className={`relative block min-w-0 flex-[1_1_100%] ${fields ? "sm:flex-[1_1_280px]" : "sm:flex-[0_1_440px]"}`}>
-          <span className="sr-only">{searchPlaceholder}</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" aria-hidden="true" />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder={searchPlaceholder}
-            className="h-12 w-full rounded-xl border border-neutral-200 bg-white pr-3.5 pl-11 text-base text-neutral-900 outline-none placeholder:text-neutral-500 focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100 sm:text-[15px]"
-          />
-        </label>
+        {search !== undefined && (
+          <label className={`relative block min-w-0 flex-[1_1_100%] ${fields ? "sm:flex-[1_1_280px]" : "sm:flex-[0_1_440px]"}`}>
+            <span className="sr-only">{searchPlaceholder}</span>
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => onSearchChange?.(event.target.value)}
+              placeholder={searchPlaceholder}
+              className="h-12 w-full rounded-xl border border-neutral-200 bg-white pr-3.5 pl-11 text-base text-neutral-900 outline-none placeholder:text-neutral-500 focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100 sm:text-[15px]"
+            />
+          </label>
+        )}
         {fields}
         <div className="flex flex-1 justify-end gap-2.5 sm:ml-auto sm:flex-none">
           <button

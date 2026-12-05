@@ -8,12 +8,13 @@ interface SortFieldProps<V extends string> {
   id: string;
   value: V;
   onChange: (value: V) => void;
-  // Each option's i18n key.
+  // Each option's i18n key, or its text when `translated` (DataTableSortField builds them from columns).
   options: readonly { value: V; label: string }[];
+  translated?: boolean;
 }
 
 // The sort under the FilterBar (design/search/search.html): "Sortiraj po" and a select, aligned right.
-function SortField<V extends string>({ id, value, onChange, options }: SortFieldProps<V>) {
+function SortField<V extends string>({ id, value, onChange, options, translated = false }: SortFieldProps<V>) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-end gap-2.5">
@@ -25,7 +26,7 @@ function SortField<V extends string>({ id, value, onChange, options }: SortField
         <select id={id} value={value} onChange={(event) => onChange(event.target.value as V)} className={`${FILTER_SELECT_CLASS} font-semibold`}>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
-              {t(option.label)}
+              {translated ? option.label : t(option.label)}
             </option>
           ))}
         </select>

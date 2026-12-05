@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { Building2, Info, KeyRound, Lock, Mail } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import FormSection from "../../components/form/FormSection.js";
-import FormField, { inputStyle } from "../../components/form/FormField.js";
+import PageHeader from "../../components/common/PageHeader.js";
+import { CardField, FormCard, cardFieldProps, cardInputClass } from "../../components/form/FormCard.js";
+import { FOCUS_RING } from "../../components/form/cardFormStyles.js";
 import RequiredHint from "../../components/form/RequiredHint.js";
 import SignInMethodPicker, { type SignInMethod } from "../../components/form/SignInMethodPicker.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
@@ -23,6 +24,7 @@ function AdminCreateCompanyPage() {
   const [method, setMethod] = useState<SignInMethod>("INVITE");
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
+  const idPrefix = useId();
   const { formRef, errorFor, blur, validate } = useFormValidation({
     name: isBlank(name) ? REQUIRED : undefined,
     email: isBlank(email) ? REQUIRED : undefined,
@@ -47,90 +49,84 @@ function AdminCreateCompanyPage() {
     }
   };
 
+  // One required text field of a card.
+  const field = (
+    key: "name" | "email" | "password",
+    label: string,
+    icon: typeof Mail,
+    value: string,
+    onChange: (value: string) => void,
+    extra: { type?: string; autoComplete?: string; maxLength?: number } = {},
+  ) => (
+    <CardField id={`${idPrefix}-${key}`} label={label} icon={icon} required error={errorFor(key)}>
+      <input
+        {...cardFieldProps(`${idPrefix}-${key}`, { required: true, error: errorFor(key) })}
+        type={extra.type ?? "text"}
+        autoComplete={extra.autoComplete}
+        maxLength={extra.maxLength}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={blur(key)}
+        className={cardInputClass({ error: errorFor(key), icon: true })}
+      />
+    </CardField>
+  );
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
-          <Building2 className="h-5 w-5" strokeWidth={2} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-neutral-900">{t("admin.createCompany.title")}</h1>
-          <p className="mt-0.5 text-sm text-neutral-500">{t("admin.createCompany.subtitle")}</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-5xl pb-16">
+      <PageHeader icon={Building2} title={t("admin.createCompany.title")} subtitle={t("admin.createCompany.subtitle")} />
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <FormSection title={t("admin.createCompany.companySection")} icon={Building2}>
-            <FormField label={t("admin.createCompany.name")} icon={Building2} required error={errorFor("name")}>
-              <input
-                type="text"
-                value={name}
-                maxLength={120}
-                onChange={(e) => setName(e.target.value)}
-                onBlur={blur("name")}
-                className={inputStyle}
-              />
-            </FormField>
-          </FormSection>
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]"
+      >
+        <div className="flex min-w-0 flex-col gap-5">
+          <FormCard icon={Building2} title={t("admin.createCompany.companySection")}>
+            {field("name", t("admin.createCompany.name"), Building2, name, setName, { maxLength: 120 })}
+          </FormCard>
 
-          <FormSection title={t("admin.createCompany.loginSection")} icon={KeyRound}>
-            <FormField label={t("admin.createCompany.email")} icon={Mail} required error={errorFor("email")}>
-              <input
-                type="email"
-                autoComplete="off"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onBlur={blur("email")}
-                className={inputStyle}
-              />
-            </FormField>
+          <FormCard icon={KeyRound} title={t("admin.createCompany.loginSection")}>
+            {field("email", t("admin.createCompany.email"), Mail, email, setEmail, { type: "email", autoComplete: "off" })}
 
             <SignInMethodPicker value={method} onChange={setMethod} />
 
             {method === "PASSWORD" && (
-              <div className="mt-4">
-                <FormField label={t("admin.createCompany.password")} icon={Lock} required error={errorFor("password")}>
-                  <input
-                    type="text"
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onBlur={blur("password")}
-                    className={inputStyle}
-                  />
-                </FormField>
-                <p className="mt-2 text-xs text-neutral-500">{t("admin.createUser.passwordHint")}</p>
+              <div>
+                {field("password", t("admin.createCompany.password"), Lock, password, setPassword, { autoComplete: "new-password" })}
+                <p className="mt-1.5 text-[13px] text-neutral-600">{t("admin.createUser.passwordHint")}</p>
               </div>
             )}
-          </FormSection>
+          </FormCard>
         </div>
 
-        <div className="space-y-4 lg:sticky lg:top-22 lg:self-start">
-          <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-5 text-sm text-brand-900">
-            <p className="flex items-center gap-2 font-semibold">
-              <Info className="h-4 w-4" />
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-22 lg:self-start">
+          <section className="flex flex-col gap-2 rounded-[20px] border border-brand-100 bg-brand-50 px-5 py-[18px] text-brand-900">
+            <h2 className="flex items-center gap-2 text-[15px] font-extrabold">
+              <Info className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               {t("admin.createCompany.infoTitle")}
-            </p>
-            <p className="mt-2">
+            </h2>
+            <p className="text-[13px] leading-relaxed">
               {t(method === "INVITE" ? "admin.createCompany.infoTextInvite" : "admin.createCompany.infoText")}
             </p>
-          </div>
+          </section>
           <button
             type="submit"
             disabled={saving}
-            className="w-full cursor-pointer rounded-xl bg-brand-800 px-8 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:opacity-60"
+            className={`flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-800 text-base font-extrabold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60 ${FOCUS_RING}`}
           >
+            <Building2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
             {t("admin.createCompany.submit")}
           </button>
-          <RequiredHint className="text-center" />
+          <RequiredHint className="-mt-1 text-center" />
           <Link
             to="/admin/companies"
-            className="block rounded-xl border border-neutral-200 bg-white px-8 py-2.5 text-center font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
+            className={`mx-auto inline-flex h-11 items-center rounded-full px-5 text-sm font-bold text-neutral-800 transition-colors hover:bg-neutral-100 ${FOCUS_RING}`}
           >
             {t("admin.common.cancel")}
           </Link>
-        </div>
+        </aside>
       </form>
     </div>
   );

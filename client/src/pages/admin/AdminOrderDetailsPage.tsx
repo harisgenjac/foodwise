@@ -5,7 +5,8 @@ import { Ban, SearchX } from "lucide-react";
 import api from "../../api/axios.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import Breadcrumbs from "../../components/Breadcrumbs.js";
-import EmptyState from "../../components/product/EmptyState.js";
+import EmptyCard from "../../components/common/EmptyCard.js";
+import { ROW_BUTTON_DANGER } from "../../components/common/buttonStyles.js";
 import OrderDetailsView from "../../components/order/OrderDetailsView.js";
 import AdminCancelOrderModal, { ADMIN_CANCELLABLE } from "../../components/admin/AdminCancelOrderModal.js";
 import AdminOrderFeedback from "../../components/admin/AdminOrderFeedback.js";
@@ -52,11 +53,11 @@ function AdminOrderDetailsPage() {
     return (
       <div className="mx-auto max-w-5xl space-y-6 pb-10">
         <Breadcrumbs items={[section]} />
-        <EmptyState
+        <EmptyCard
           icon={SearchX}
           title={t("orders.notFoundTitle")}
-          subtitle={t("orders.notFoundSubtitle")}
-          action={{ to: "/admin/orders", label: t("orders.backToList") }}
+          text={t("orders.notFoundSubtitle")}
+          link={{ to: "/admin/orders", label: t("orders.backToList") }}
         />
       </div>
     );
@@ -75,9 +76,9 @@ function AdminOrderDetailsPage() {
               <button
                 type="button"
                 onClick={() => setCancelling(true)}
-                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-200 py-2.5 font-semibold text-danger-700 transition-colors hover:bg-danger-50"
+                className={`${ROW_BUTTON_DANGER} flex-1`}
               >
-                <Ban className="h-4 w-4" />
+                <Ban className="h-4 w-4" aria-hidden="true" />
                 {t("admin.orders.cancel")}
               </button>
             </div>

@@ -17,13 +17,13 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
         <li key={to + text}>
           <Link
             to={to}
-            className="flex items-center gap-3 rounded-xl px-2 py-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50"
+            className="flex min-h-11 items-center gap-3 rounded-2xl px-2 py-2 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-warning-50 text-warning-700">
-              <Icon className="h-4 w-4" strokeWidth={1.8} />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-warning-100 text-warning-700">
+              <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
             </span>
             <span className="flex-1">{text}</span>
-            <ChevronRight className="h-4 w-4 text-neutral-500" />
+            <ChevronRight className="h-4 w-4 text-neutral-600" aria-hidden="true" />
           </Link>
         </li>
       ))}

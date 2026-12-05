@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Inbox, ListFilter, Tags, X } from "lucide-react";
+import { Inbox, SearchX, X } from "lucide-react";
 import { useFetch } from "../../hooks/useFetch.js";
 import { useAdminPage, useKeepPageInRange } from "../../hooks/useAdminPage.js";
-import ProductPageHeader from "../../components/product/ProductPageHeader.js";
-import FilterBar, { FilterField } from "../../components/product/FilterBar.js";
-import { inputStyle } from "../../components/form/FormField.js";
-import EmptyState from "../../components/product/EmptyState.js";
+import PageHeader from "../../components/common/PageHeader.js";
+import FilterBar, { type ActiveFilter } from "../../components/filters/FilterBar.js";
+import FilterDrawer, { FilterPills } from "../../components/filters/FilterDrawer.js";
+import EmptyCard from "../../components/common/EmptyCard.js";
+import { ADMIN_TABLE } from "../../components/admin/adminTable.js";
+import { STATUS_PILL } from "../../components/common/buttonStyles.js";
 import LoadErrorState from "../../components/product/LoadErrorState.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import Pagination from "../../components/admin/Pagination.js";
@@ -26,6 +28,8 @@ import {
 } from "../../utils/credits.js";
 import type { AdminCreditRequest } from "../../types/index.js";
 import { formatPrice } from "../../utils/format.js";
+
+const DRAWER_ID = "admin-credit-requests-filters";
 
 type Decision = { request: AdminCreditRequest; action: CreditRequestAction };
 
@@ -51,9 +55,36 @@ function AdminCreditRequestsPage() {
   const requestStatuses = t("credits.requestStatuses", { returnObjects: true }) as Record<string, string>;
   const monthNames = t("dashboard.months", { returnObjects: true }) as string[];
   const hasActiveFilters = Boolean(type || status);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const filter = (setter: (value: string) => void) => (value: string) => {
+    setter(value);
+    setPage(1);
+  };
+  const clearFilters = () => {
+    setType("");
+    setStatus("");
+    setPage(1);
+  };
+  const activeFilters: ActiveFilter[] = [];
+  if (type) {
+    activeFilters.push({
+      key: "type",
+      label: requestTypes[type] ?? type,
+      removeLabel: t("listFilters.remove", { filter: t("admin.creditRequests.columnRequest") }),
+      onRemove: () => filter(setType)(""),
+    });
+  }
+  if (status) {
+    activeFilters.push({
+      key: "status",
+      label: requestStatuses[status] ?? status,
+      removeLabel: t("listFilters.remove", { filter: t("admin.creditRequests.columnStatus") }),
+      onRemove: () => filter(setStatus)(""),
+    });
+  }
 
   const statusPill = (request: AdminCreditRequest) => (
-    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${CREDIT_REQUEST_STATUS_STYLES[request.status]}`}>
+    <span className={`${STATUS_PILL} ${CREDIT_REQUEST_STATUS_STYLES[request.status]}`}>
       {requestStatuses[request.status] || request.status}
     </span>
   );
@@ -61,11 +92,11 @@ function AdminCreditRequestsPage() {
     (request.reviewed_at || request.admin_note) && (
       <>
         {request.reviewed_at && (
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-xs text-neutral-600">
             {request.reviewed_by_email} · {formatDateTime(request.reviewed_at)}
           </p>
         )}
-        {request.admin_note && <p className="mt-1 text-xs italic text-neutral-500">{request.admin_note}</p>}
+        {request.admin_note && <p className="mt-1 text-xs italic text-neutral-600">{request.admin_note}</p>}
       </>
     );
   const columns: DataColumn<AdminCreditRequest>[] = [
@@ -75,13 +106,13 @@ function AdminCreditRequestsPage() {
       card: "title",
       cell: (request) => (
         <>
-          <Link to={`/admin/users/${request.user_id}`} className="font-medium text-neutral-900 hover:text-brand-900">
+          <Link to={`/admin/users/${request.user_id}`} className="font-bold text-brand-800 hover:text-brand-900 hover:underline">
             {creditRequestUser(request)}
           </Link>
           {creditRequestSender(request, t) && (
-            <p className="text-xs font-medium text-brand-800">{creditRequestSender(request, t)}</p>
+            <p className="text-xs font-semibold text-brand-800">{creditRequestSender(request, t)}</p>
           )}
-          <p className="text-xs text-neutral-500">{formatDateTime(request.created_at)}</p>
+          <p className="text-xs text-neutral-600 tabular-nums">{formatDateTime(request.created_at)}</p>
         </>
       ),
     },
@@ -90,12 +121,12 @@ function AdminCreditRequestsPage() {
       header: t("admin.creditRequests.columnRequest"),
       cell: (request) => (
         <>
-          <p className="font-medium text-neutral-800">{requestTypes[request.request_type]}</p>
-          <p className="text-xs text-neutral-500">
+          <p className="font-semibold text-neutral-800">{requestTypes[request.request_type]}</p>
+          <p className="text-xs text-neutral-600">
             {describeCreditRequest(request, t)} · {formatPrice(request.price)}
           </p>
           {(request.auto_renew || request.source === "AUTO_RENEW") && (
-            <span className="mt-1 inline-flex rounded-full bg-info-50 px-2 py-0.5 text-xs font-semibold text-info-700">
+            <span className={`${STATUS_PILL} mt-1 bg-info-50 text-info-700`}>
               {t(request.source === "AUTO_RENEW" ? "admin.creditRequests.renewal" : "admin.creditRequests.autoRenew")}
             </span>
           )}
@@ -145,99 +176,85 @@ function AdminCreditRequestsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <ProductPageHeader
+      <PageHeader
+        icon={Inbox}
         title={t("admin.creditRequests.title")}
         subtitle={t("admin.creditRequests.subtitle")}
-        icon={Inbox}
         count={total === null ? undefined : t("admin.creditRequests.count", { count: total })}
+        className=""
       />
 
       {userId && (
-        <p className="flex items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-2 text-sm text-brand-800">
+        <p className="flex items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-800">
           {t("admin.creditRequests.filteredByUser")}
           <button
             type="button"
             onClick={() => {
               setSearchParams({});
             }}
-            className="inline-flex cursor-pointer items-center gap-1 font-medium hover:underline"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-3 font-bold hover:bg-brand-100 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
             {t("admin.creditRequests.showAll")}
           </button>
         </p>
       )}
 
       <FilterBar
-        hasActiveFilters={hasActiveFilters}
-        activeCount={[type, status].filter(Boolean).length}
-        resultCount={total ?? undefined}
-        onClear={() => {
-          setType("");
-          setStatus("");
-          setPage(1);
-        }}
-        columns={3}
-      >
-        <FilterField icon={Tags}>
-          <select
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value);
-              setPage(1);
-            }}
-            aria-label={t("admin.creditRequests.columnRequest")}
-            className={inputStyle}
-          >
-            <option value="">{t("admin.creditRequests.allTypes")}</option>
-            {Object.entries(requestTypes).map(([code, label]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-        <FilterField icon={ListFilter}>
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-            aria-label={t("admin.creditRequests.columnStatus")}
-            className={inputStyle}
-          >
-            <option value="">{t("admin.creditRequests.allStatuses")}</option>
-            {Object.entries(requestStatuses).map(([code, label]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-      </FilterBar>
+        activeFilters={activeFilters}
+        onOpenFilters={() => setDrawerOpen(true)}
+        filtersOpen={drawerOpen}
+        drawerId={DRAWER_ID}
+        onClear={clearFilters}
+        canClear={hasActiveFilters}
+      />
 
       {loading ? (
         <LoadingSpinner />
       ) : error ? (
         <LoadErrorState />
       ) : requests.length === 0 ? (
-        <EmptyState
-          icon={Inbox}
+        <EmptyCard
+          icon={hasActiveFilters || userId ? SearchX : Inbox}
           title={t(hasActiveFilters || userId ? "admin.creditRequests.noResultsTitle" : "admin.creditRequests.emptyTitle")}
-          subtitle={t(hasActiveFilters || userId ? "admin.creditRequests.noResultsSubtitle" : "admin.creditRequests.emptySubtitle")}
+          text={t(hasActiveFilters || userId ? "admin.creditRequests.noResultsSubtitle" : "admin.creditRequests.emptySubtitle")}
+          action={hasActiveFilters ? { label: t("filters.clear"), onClick: clearFilters } : undefined}
         />
       ) : (
         <>
           <DataTable
+            {...ADMIN_TABLE}
             label={t("admin.creditRequests.title")}
             rows={requests}
             rowKey={(request) => request.id}
-            rowClassName="align-top"
+            rowClassName={`${ADMIN_TABLE.rowClassName} align-top`}
             columns={columns}
           />
           <Pagination total={total ?? 0} limit={ADMIN_PAGE_SIZE} offset={offset} onChange={(next) => setPage(next / ADMIN_PAGE_SIZE + 1)} />
         </>
+      )}
+
+      {drawerOpen && (
+        <FilterDrawer id={DRAWER_ID} onClose={() => setDrawerOpen(false)} onClear={clearFilters} canClear={hasActiveFilters}>
+          <FilterPills
+            label={t("admin.creditRequests.columnRequest")}
+            options={[
+              { value: "", label: t("admin.creditRequests.allTypes") },
+              ...Object.entries(requestTypes).map(([value, label]) => ({ value, label })),
+            ]}
+            value={type}
+            onChange={filter(setType)}
+          />
+          <FilterPills
+            label={t("admin.creditRequests.columnStatus")}
+            options={[
+              { value: "", label: t("admin.creditRequests.allStatuses") },
+              ...Object.entries(requestStatuses).map(([value, label]) => ({ value, label })),
+            ]}
+            value={status}
+            onChange={filter(setStatus)}
+          />
+        </FilterDrawer>
       )}
 
       {decision && (

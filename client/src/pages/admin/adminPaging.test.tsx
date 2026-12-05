@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router-dom";
 import AdminUsersPage from "./AdminUsersPage.js";
 import AdminProductsPage from "./AdminProductsPage.js";
-import { apiMock, makeUser, renderWithProviders, t } from "../../test/utils.js";
+import { apiMock, makeUser, renderWithProviders, t, closeFilters, openFilters } from "../../test/utils.js";
 import type { AdminProduct } from "../../types/index.js";
 
 // jsdom renders both the table (md up) and the phone cards (DataTable); list checks use the table.
@@ -62,7 +62,7 @@ describe("Admin paging", () => {
     );
     await findInTable("Market 0");
 
-    await userEvent.selectOptions(screen.getByLabelText(t("admin.users.columnRole")), "STORE");
+    await userEvent.click((await openFilters()).getByRole("button", { name: t("admin.roles.STORE") }));
     expect(screen.getByTestId("search")).toBeEmptyDOMElement();
     await waitFor(() => expect(lastParams("/admin/users")).toMatchObject({ role: "STORE", offset: 0 }));
   });

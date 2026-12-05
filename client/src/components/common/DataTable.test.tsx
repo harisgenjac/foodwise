@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import DataTable, { type DataColumn, type DataTableSort } from "./DataTable.js";
+import DataTable, { DataTableSortField, type DataColumn, type DataTableSort } from "./DataTable.js";
 import { LocationDisplay, t } from "../../test/utils.js";
 
 interface Row {
@@ -119,11 +119,17 @@ describe("DataTable", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/users/1");
   });
 
-  it("sorts from the table headers and, below md, from a Sort by select with the same keys", async () => {
+  it("sorts from the table headers and has no Sort by select of its own", async () => {
     const sort: DataTableSort = { sort: "used", dir: "desc", onSort: vi.fn(), setSort: vi.fn() };
     renderTable({ sort });
     await userEvent.click(within(screen.getByRole("columnheader", { name: /Potrošnja/ })).getByRole("button"));
     expect(sort.onSort).toHaveBeenCalledWith("usage");
+    expect(screen.queryByRole("combobox", { name: t("filters.sortBy") })).not.toBeInTheDocument();
+  });
+
+  it("DataTableSortField sorts by the sortable columns with the same keys", async () => {
+    const sort: DataTableSort = { sort: "used", dir: "desc", onSort: vi.fn(), setSort: vi.fn() };
+    render(<DataTableSortField id="sort" columns={COLUMNS} sort={sort} />);
 
     const select = screen.getByRole("combobox", { name: t("filters.sortBy") });
     expect(select).toHaveValue("used:desc");
@@ -179,8 +185,4 @@ describe("DataTable", () => {
     expect(within(second!).queryByText("Odobreno")).not.toBeInTheDocument();
   });
 
-  it("has no Sort by select without sorting", () => {
-    renderTable();
-    expect(screen.queryByRole("combobox", { name: t("filters.sortBy") })).not.toBeInTheDocument();
-  });
 });

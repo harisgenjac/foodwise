@@ -2,10 +2,9 @@ import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowUpDown } from "lucide-react";
 import SortableHeader from "../admin/SortableHeader.js";
-import { FilterField } from "../product/FilterBar.js";
-import { inputStyle } from "../form/FormField.js";
+import SortField from "../filters/SortField.js";
+import { FOCUS_RING } from "../form/cardFormStyles.js";
 import type { SortDir } from "../../hooks/useAdminPage.js";
 
 // Where a column goes in the phone card: the title (top left), the status (a pill top right), a
@@ -73,14 +72,17 @@ interface DataTableProps<T> {
   bodyCellClassName?: string;
   // data-testid of each table row and card (the row's own id, for tests).
   rowTestId?: (row: T) => string;
+  // The look of each phone card (border, radius, shadow); `p-4` and the layout are added.
+  cardClassName?: string;
 }
 
 const isEmpty = (content: ReactNode) => content === null || content === undefined || content === false || content === "";
 
 // A list defined once by its columns: a table from md up, and below md one card per row
 // (the title, a status pill top right, label/value rows and full-width action buttons), so no column
-// hides off-screen on a phone. A sortable table also gets a "Sort by" select above the cards, using
-// the same URL params as the header buttons. Pagination stays the page's own, under this.
+// hides off-screen on a phone. A sortable table sorts from its header buttons; the page puts a
+// DataTableSortField ("Sortiraj po") under its FilterBar for every screen size. Pagination stays the
+// page's own, under this.
 function DataTable<T>({
   rows,
   columns,
@@ -99,19 +101,22 @@ function DataTable<T>({
   rowTestId,
   tableWrapperClassName = embedded ? "" : "rounded-2xl border border-neutral-100 bg-white shadow-sm",
   tbodyClassName = "divide-y divide-neutral-100",
+  cardClassName = `rounded-2xl border border-neutral-100 bg-white ${embedded ? "" : "shadow-sm"}`,
 }: DataTableProps<T>) {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const tableColumns = columns.filter((column) => !column.cardOnly);
-  const sortable = columns.filter((column) => column.sortKey);
   const role = (column: DataColumn<T>): CardRole => column.card ?? "field";
   const cardContent = (column: DataColumn<T>, row: T) => (column.cardCell ?? column.cell)(row);
 
   return (
     <div className={className}>
-      {/* From md up: the table. */}
+      {/* From md up: the table, scrolling sideways inside its card; the scroll area is focusable so
+          the keyboard can scroll it too. */}
       <div
-        className={`relative hidden overflow-x-auto md:block ${tableWrapperClassName}`}
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+        className={`relative hidden overflow-x-auto md:block ${FOCUS_RING} ${tableWrapperClassName}`}
       >
         <table aria-label={label} className="w-full text-left text-sm">
           <thead className={theadClassName}>
@@ -163,34 +168,8 @@ function DataTable<T>({
         </table>
       </div>
 
-      {/* Below md: a "Sort by" select and one card per row. */}
-      <div className="space-y-3 md:hidden">
-        {sort && sortable.length > 0 && (
-          <label className="flex items-center gap-2 text-sm text-neutral-500">
-            <span className="shrink-0">{t("filters.sortBy")}</span>
-            <FilterField icon={ArrowUpDown}>
-              <select
-                value={sort.sort ? `${sort.sort}:${sort.dir || "asc"}` : ""}
-                onChange={(e) => {
-                  const [key = "", dir] = e.target.value.split(":");
-                  sort.setSort(key, dir === "desc" ? "desc" : "asc");
-                }}
-                className={`${inputStyle} select-chevron`}
-              >
-                <option value="">{t("table.sortDefault")}</option>
-                {sortable.flatMap((column) => [
-                  <option key={`${column.id}:asc`} value={`${column.sortKey}:asc`}>
-                    {t("table.sortAscending", { column: column.header })}
-                  </option>,
-                  <option key={`${column.id}:desc`} value={`${column.sortKey}:desc`}>
-                    {t("table.sortDescending", { column: column.header })}
-                  </option>,
-                ])}
-              </select>
-            </FilterField>
-          </label>
-        )}
-
+      {/* Below md: one card per row. */}
+      <div className="md:hidden">
         <ul aria-label={label} className="space-y-3">
           {rows.map((row) => {
             const title = columns.find((column) => role(column) === "title");
@@ -209,7 +188,7 @@ function DataTable<T>({
               <li
                 key={rowKey(row)}
                 data-testid="data-card"
-                className={`relative rounded-2xl border border-neutral-100 bg-white p-4 ${embedded ? "" : "shadow-sm"} ${href ? "transition-colors hover:bg-neutral-50" : ""}`}
+                className={`relative p-4 ${cardClassName} ${href ? "transition-colors hover:bg-neutral-50" : ""}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 text-sm">
@@ -255,6 +234,40 @@ function DataTable<T>({
         </ul>
       </div>
     </div>
+  );
+}
+
+interface DataTableSortFieldProps<T> {
+  id: string;
+  // The table's columns: each one with a sortKey gives "<column>: lowest first" and "highest first".
+  columns: DataColumn<T>[];
+  sort: DataTableSort;
+}
+
+// "Sortiraj po" under a sortable table's FilterBar (SortField): "Default order" and the sortable
+// columns in both directions, with the same URL params as the header buttons (useAdminSort).
+export function DataTableSortField<T>({ id, columns, sort }: DataTableSortFieldProps<T>) {
+  const { t } = useTranslation();
+  const options = [
+    { value: "", label: t("table.sortDefault") },
+    ...columns
+      .filter((column) => column.sortKey)
+      .flatMap((column) => [
+        { value: `${column.sortKey}:asc`, label: t("table.sortAscending", { column: column.header }) },
+        { value: `${column.sortKey}:desc`, label: t("table.sortDescending", { column: column.header }) },
+      ]),
+  ];
+  return (
+    <SortField
+      id={id}
+      translated
+      value={sort.sort ? `${sort.sort}:${sort.dir || "asc"}` : ""}
+      onChange={(value) => {
+        const [key = "", dir] = value.split(":");
+        sort.setSort(key, dir === "desc" ? "desc" : "asc");
+      }}
+      options={options}
+    />
   );
 }
 

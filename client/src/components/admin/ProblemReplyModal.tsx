@@ -1,9 +1,11 @@
 import { useId, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
+import { ChevronDown, ListChecks, MessageSquareWarning } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../product/Modal.js";
-import { inputStyle } from "../form/FormField.js";
+import Modal, { ModalBody, ModalFooter } from "../product/Modal.js";
+import { CardField, cardInputClass } from "../form/FormCard.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_PRIMARY, DialogHeading } from "../common/dialog.js";
 import { formatDateTime } from "../../utils/admin.js";
 import { formatOrderCode } from "../../utils/orders.js";
 import { PROBLEM_STATUSES, PROBLEM_TEXT_MAX } from "../../utils/problems.js";
@@ -21,6 +23,7 @@ interface ProblemReplyModalProps {
 function ProblemReplyModal({ problem, onClose, onDone }: ProblemReplyModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const fieldId = useId();
   const [status, setStatus] = useState<ProblemStatus>(problem.status);
   const [reply, setReply] = useState(problem.admin_reply ?? "");
   const [busy, setBusy] = useState(false);
@@ -45,28 +48,29 @@ function ProblemReplyModal({ problem, onClose, onDone }: ProblemReplyModalProps)
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader>
-        <h3 id={titleId} className="text-lg font-bold text-neutral-900">
-          {t("admin.problems.modalTitle", { code: formatOrderCode(problem.order_code) })}
-        </h3>
-      </ModalHeader>
-      <ModalBody className="space-y-4 pt-2">
-        <div className="rounded-xl bg-neutral-50 p-3 text-sm">
-          <p className="font-semibold text-neutral-900">{t(`orders.problems.reasons.${problem.reason}`)}</p>
+      <DialogHeading
+        id={titleId}
+        title={t("admin.problems.modalTitle", { code: formatOrderCode(problem.order_code) })}
+        icon={MessageSquareWarning}
+        tone="warning"
+      />
+      <ModalBody className={`${DIALOG_BODY} space-y-4`}>
+        <div className="rounded-2xl bg-[#FAFAF7] p-3.5 text-sm">
+          <p className="font-bold text-neutral-900">{t(`orders.problems.reasons.${problem.reason}`)}</p>
           <p className="mt-1 whitespace-pre-line text-neutral-700">{problem.text ?? t("admin.problems.noText")}</p>
-          <p className="mt-2 text-xs text-neutral-500">
+          <p className="mt-2 text-xs text-neutral-600">
             {t("admin.problems.reportedBy", {
               restaurant: problem.restaurant_name ?? problem.restaurant_email,
               time: formatDateTime(problem.created_at),
             })}
           </p>
         </div>
-        <label className="block text-sm font-medium text-neutral-700">
-          {t("admin.problems.status")}
+        <CardField id={`${fieldId}-status`} label={t("admin.problems.status")} icon={ListChecks}>
           <select
+            id={`${fieldId}-status`}
             value={status}
             onChange={(event) => setStatus(event.target.value as ProblemStatus)}
-            className={`${inputStyle} mt-1.5`}
+            className={cardInputClass({ icon: true, extra: "cursor-pointer appearance-none pr-10" })}
           >
             {PROBLEM_STATUSES.map((value) => (
               <option key={value} value={value}>
@@ -74,35 +78,30 @@ function ProblemReplyModal({ problem, onClose, onDone }: ProblemReplyModalProps)
               </option>
             ))}
           </select>
-        </label>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-600" aria-hidden="true" />
+        </CardField>
         <div>
-          <label className="block text-sm font-medium text-neutral-700">
-            {t("admin.problems.reply")}
+          <CardField id={`${fieldId}-reply`} label={t("admin.problems.reply")}>
             <textarea
+              id={`${fieldId}-reply`}
               rows={4}
               maxLength={PROBLEM_TEXT_MAX}
               value={reply}
               onChange={(event) => setReply(event.target.value)}
-              className={`${inputStyle} mt-1.5 resize-none`}
+              aria-describedby={`${fieldId}-hint`}
+              className={cardInputClass({ extra: "h-auto resize-none py-3" })}
             />
-          </label>
-          <p className="mt-1 text-xs text-neutral-500">{t("admin.problems.replyHint")}</p>
+          </CardField>
+          <p id={`${fieldId}-hint`} className="mt-1.5 text-[13px] text-neutral-600">
+            {t("admin.problems.replyHint")}
+          </p>
         </div>
       </ModalBody>
-      <ModalFooter>
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
-        >
+      <ModalFooter className={DIALOG_FOOTER}>
+        <button type="button" onClick={onClose} className={DIALOG_CANCEL}>
           {t("admin.common.cancel")}
         </button>
-        <button
-          type="button"
-          onClick={save}
-          disabled={busy}
-          className="flex-1 cursor-pointer rounded-xl bg-brand-800 py-2.5 font-semibold text-white transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60"
-        >
+        <button type="button" onClick={save} disabled={busy} className={DIALOG_PRIMARY}>
           {t("admin.problems.save")}
         </button>
       </ModalFooter>

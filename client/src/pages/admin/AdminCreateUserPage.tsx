@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
@@ -6,9 +6,10 @@ import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import { Building2, Info, KeyRound, Lock, Mail, ShieldCheck, Store, UserPlus, UtensilsCrossed } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import FormSection from "../../components/form/FormSection.js";
+import PageHeader from "../../components/common/PageHeader.js";
 import SignInMethodPicker, { type SignInMethod } from "../../components/form/SignInMethodPicker.js";
-import FormField, { inputStyle } from "../../components/form/FormField.js";
+import { CardField, FormCard, cardFieldProps, cardInputClass } from "../../components/form/FormCard.js";
+import { FOCUS_RING } from "../../components/form/cardFormStyles.js";
 import RequiredHint from "../../components/form/RequiredHint.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
@@ -32,6 +33,7 @@ function AdminCreateUserPage() {
   const [method, setMethod] = useState<SignInMethod>("INVITE");
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
+  const idPrefix = useId();
   const { formRef, errorFor, blur, validate } = useFormValidation({
     email: isBlank(email) ? REQUIRED : undefined,
     password: method === "INVITE" || password ? undefined : REQUIRED,
@@ -59,21 +61,23 @@ function AdminCreateUserPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800">
-          <UserPlus className="h-5 w-5" strokeWidth={2} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-neutral-900">{t("admin.createUser.title")}</h1>
-          <p className="mt-0.5 text-sm text-neutral-500">{t("admin.createUser.subtitle")}</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-5xl pb-16">
+      <PageHeader icon={UserPlus} title={t("admin.createUser.title")} subtitle={t("admin.createUser.subtitle")} />
 
-      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <FormSection title={t("admin.createUser.roleSection")} icon={ShieldCheck} required>
-            <div role="radiogroup" aria-label={t("admin.createUser.roleSection")} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]"
+      >
+        <div className="flex min-w-0 flex-col gap-5">
+          <FormCard icon={ShieldCheck} title={t("admin.createUser.roleSection")} required>
+            <div
+              role="radiogroup"
+              aria-label={t("admin.createUser.roleSection")}
+              aria-required="true"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            >
               {CREATABLE_ROLES.map((code) => {
                 const Icon = ROLE_ICONS[code];
                 const selected = role === code;
@@ -84,74 +88,83 @@ function AdminCreateUserPage() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setRole(code)}
-                    className={`flex cursor-pointer flex-col items-start gap-2 rounded-xl border-2 p-4 text-left transition-colors ${
-                      selected ? "border-brand-800 bg-brand-50" : "border-neutral-200 bg-white hover:border-brand-200"
+                    className={`flex cursor-pointer flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-colors ${FOCUS_RING} ${
+                      selected ? "border-brand-800 bg-brand-50" : "border-neutral-200 bg-white hover:border-brand-200 hover:bg-[#F0FDF4]"
                     }`}
                   >
-                    <Icon className={`h-6 w-6 ${selected ? "text-brand-800" : "text-neutral-500"}`} strokeWidth={1.8} />
-                    <span className="font-semibold text-neutral-900">{roles[code]}</span>
-                    <span className="text-xs text-neutral-500">{descriptions[code]}</span>
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${selected ? "bg-brand-800 text-white" : "bg-brand-50 text-brand-800"}`}
+                    >
+                      <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+                    </span>
+                    <span className="font-extrabold text-neutral-900">{roles[code]}</span>
+                    <span className="text-[13px] text-neutral-600">{descriptions[code]}</span>
                   </button>
                 );
               })}
             </div>
-          </FormSection>
+          </FormCard>
 
-          <FormSection title={t("admin.createUser.credentialsSection")} icon={KeyRound}>
-            <FormField label={t("admin.createUser.email")} icon={Mail} required error={errorFor("email")}>
+          <FormCard icon={KeyRound} title={t("admin.createUser.credentialsSection")}>
+            <CardField id={`${idPrefix}-email`} label={t("admin.createUser.email")} icon={Mail} required error={errorFor("email")}>
               <input
+                {...cardFieldProps(`${idPrefix}-email`, { required: true, error: errorFor("email") })}
                 type="email"
                 autoComplete="off"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={blur("email")}
-                className={inputStyle}
+                className={cardInputClass({ error: errorFor("email"), icon: true })}
               />
-            </FormField>
+            </CardField>
 
             <SignInMethodPicker value={method} onChange={setMethod} />
 
             {method === "PASSWORD" && (
-              <div className="mt-4">
-                <FormField label={t("admin.createUser.password")} icon={Lock} required error={errorFor("password")}>
+              <div>
+                <CardField id={`${idPrefix}-password`} label={t("admin.createUser.password")} icon={Lock} required error={errorFor("password")}>
                   <input
+                    {...cardFieldProps(`${idPrefix}-password`, { required: true, error: errorFor("password") })}
                     type="text"
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     onBlur={blur("password")}
-                    className={inputStyle}
+                    className={cardInputClass({ error: errorFor("password"), icon: true })}
                   />
-                </FormField>
-                <p className="mt-2 text-xs text-neutral-500">{t("admin.createUser.passwordHint")}</p>
+                </CardField>
+                <p className="mt-1.5 text-[13px] text-neutral-600">{t("admin.createUser.passwordHint")}</p>
               </div>
             )}
-          </FormSection>
+          </FormCard>
         </div>
 
-        <div className="space-y-4 lg:sticky lg:top-22 lg:self-start">
-          <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-5 text-sm text-brand-900">
-            <p className="flex items-center gap-2 font-semibold">
-              <Info className="h-4 w-4" />
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-22 lg:self-start">
+          <section className="flex flex-col gap-2 rounded-[20px] border border-brand-100 bg-brand-50 px-5 py-[18px] text-brand-900">
+            <h2 className="flex items-center gap-2 text-[15px] font-extrabold">
+              <Info className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               {t("admin.createUser.infoTitle")}
+            </h2>
+            <p className="text-[13px] leading-relaxed">
+              {t(method === "INVITE" ? "admin.createUser.infoTextInvite" : "admin.createUser.infoText")}
             </p>
-            <p className="mt-2">{t(method === "INVITE" ? "admin.createUser.infoTextInvite" : "admin.createUser.infoText")}</p>
-          </div>
+          </section>
           <button
             type="submit"
             disabled={saving}
-            className="w-full cursor-pointer rounded-xl bg-brand-800 px-8 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:opacity-60"
+            className={`flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-800 text-base font-extrabold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60 ${FOCUS_RING}`}
           >
+            <UserPlus className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
             {t("admin.createUser.submit")}
           </button>
-          <RequiredHint className="text-center" />
+          <RequiredHint className="-mt-1 text-center" />
           <Link
             to="/admin/users"
-            className="block rounded-xl border border-neutral-200 bg-white px-8 py-2.5 text-center font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
+            className={`mx-auto inline-flex h-11 items-center rounded-full px-5 text-sm font-bold text-neutral-800 transition-colors hover:bg-neutral-100 ${FOCUS_RING}`}
           >
             {t("admin.common.cancel")}
           </Link>
-        </div>
+        </aside>
       </form>
     </div>
   );

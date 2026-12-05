@@ -1,13 +1,14 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Modal, { ModalBody, ModalFooter, ModalHeader, modalFormStyle } from "../product/Modal.js";
-import FormField, { inputStyle } from "../form/FormField.js";
+import { Coins, SlidersHorizontal } from "lucide-react";
+import Modal, { ModalBody, ModalFooter, modalFormStyle } from "../product/Modal.js";
+import { CardField, cardFieldProps, cardInputClass } from "../form/FormCard.js";
 import RequiredHint from "../form/RequiredHint.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_PRIMARY, DIALOG_TEXT, DialogHeading } from "../common/dialog.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
 
 const MAX_REASON_LENGTH = 500;
-const plainInputStyle = inputStyle.replace("pl-10", "pl-3");
 
 interface AdjustCreditsModalProps {
   busy: boolean;
@@ -19,6 +20,7 @@ interface AdjustCreditsModalProps {
 function AdjustCreditsModal({ busy, onConfirm, onClose }: AdjustCreditsModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const fieldId = useId();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const { formRef, errorFor, blur, validate } = useFormValidation({
@@ -34,48 +36,40 @@ function AdjustCreditsModal({ busy, onConfirm, onClose }: AdjustCreditsModalProp
 
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
-      <ModalHeader>
-        <h3 id={titleId} className="text-lg font-bold text-neutral-900">{t("admin.userCredits.adjustTitle")}</h3>
-        <p className="mt-2 text-sm text-neutral-600">{t("admin.userCredits.adjustText")}</p>
-      </ModalHeader>
+      <DialogHeading id={titleId} title={t("admin.userCredits.adjustTitle")} icon={SlidersHorizontal} tone="success" />
       <form ref={formRef} noValidate onSubmit={handleSubmit} className={modalFormStyle}>
-        <ModalBody className="space-y-3">
-          <FormField label={t("admin.userCredits.amount")} required error={errorFor("amount")}>
+        <ModalBody className={`${DIALOG_BODY} space-y-4`}>
+          <p className={DIALOG_TEXT}>{t("admin.userCredits.adjustText")}</p>
+          <CardField id={`${fieldId}-amount`} label={t("admin.userCredits.amount")} icon={Coins} required error={errorFor("amount")}>
             <input
+              {...cardFieldProps(`${fieldId}-amount`, { required: true, error: errorFor("amount") })}
               type="number"
               step="1"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               onBlur={blur("amount")}
               placeholder="+5 / -2"
-              className={plainInputStyle}
+              className={cardInputClass({ error: errorFor("amount"), icon: true })}
             />
-          </FormField>
-          <FormField label={t("admin.common.reasonLabel")} required error={errorFor("reason")}>
+          </CardField>
+          <CardField id={`${fieldId}-reason`} label={t("admin.common.reasonLabel")} required error={errorFor("reason")}>
             <textarea
+              {...cardFieldProps(`${fieldId}-reason`, { required: true, error: errorFor("reason") })}
               rows={3}
               maxLength={MAX_REASON_LENGTH}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               onBlur={blur("reason")}
-              className={`${plainInputStyle} resize-none`}
+              className={cardInputClass({ error: errorFor("reason"), extra: "h-auto resize-none py-3" })}
             />
-          </FormField>
+          </CardField>
           <RequiredHint />
         </ModalBody>
-        <ModalFooter>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
-          >
+        <ModalFooter className={DIALOG_FOOTER}>
+          <button type="button" onClick={onClose} className={DIALOG_CANCEL}>
             {t("admin.common.cancel")}
           </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="flex-1 cursor-pointer rounded-xl bg-brand-800 py-2.5 font-semibold text-white transition-colors hover:bg-brand-900 disabled:cursor-wait disabled:opacity-60"
-          >
+          <button type="submit" disabled={busy} className={DIALOG_PRIMARY}>
             {t("admin.userCredits.save")}
           </button>
         </ModalFooter>

@@ -50,7 +50,7 @@ describe("AdminDashboardPage", () => {
     expect(screen.getByText(t("admin.dashboard.kpiSubscriptionsDetail", { percent: 80 }))).toBeInTheDocument();
     expect(screen.getByText("37")).toBeInTheDocument();
     expect(screen.getByText(t("admin.dashboard.kpiBusinessesDetail", { stores: 3, restaurants: 2 }))).toBeInTheDocument();
-    expect(screen.getByText("41.5 kg")).toBeInTheDocument();
+    expect(screen.getByText("41,5 kg")).toBeInTheDocument();
     expect(foodSavedChips()).toEqual(["12 l", `30 ${t("dashboard.piecesShort")}`]);
   });
 
@@ -66,7 +66,7 @@ describe("AdminDashboardPage", () => {
   it("leaves zero units out of the food saved chips", async () => {
     renderPage({ ...STATS, saved: { ...STATS.saved, l: 0 } });
 
-    expect(await screen.findByText("41.5 kg")).toBeInTheDocument();
+    expect(await screen.findByText("41,5 kg")).toBeInTheDocument();
     expect(foodSavedChips()).toEqual([`30 ${t("dashboard.piecesShort")}`]);
   });
 
@@ -80,7 +80,7 @@ describe("AdminDashboardPage", () => {
   it("shows no food saved chips when only kg is non-zero", async () => {
     renderPage({ ...STATS, saved: { ...STATS.saved, l: 0, pieces: 0 } });
 
-    expect(await screen.findByText("41.5 kg")).toBeInTheDocument();
+    expect(await screen.findByText("41,5 kg")).toBeInTheDocument();
     expect(screen.queryByTestId("unit-chips")).not.toBeInTheDocument();
   });
 

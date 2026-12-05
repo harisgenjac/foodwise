@@ -2,11 +2,12 @@ import { useId, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Search, Store } from "lucide-react";
+import { AlertCircle, Link2, Search, Store } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../product/Modal.js";
-import { inputStyle } from "../form/FormField.js";
-import { FilterField } from "../product/FilterBar.js";
+import { cardInputClass } from "../form/FormCard.js";
+import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_TEXT, DialogHeading } from "../common/dialog.js";
+import { ROW_BUTTON_PRIMARY } from "../common/buttonStyles.js";
 import { useFetch } from "../../hooks/useFetch.js";
 import type { User } from "../../types/index.js";
 
@@ -46,46 +47,45 @@ function AttachStoreModal({ companyId, companyName, onClose, onAttached }: Attac
   return (
     <Modal onClose={onClose} labelledBy={titleId}>
       {/* The search stays above the scrolling list. */}
-      <ModalHeader className="space-y-4">
-        <div>
-          <h2 id={titleId} className="text-lg font-semibold text-neutral-900">{t("admin.companyDetails.attachTitle")}</h2>
-          <p className="mt-1 text-sm text-neutral-600">{t("admin.companyDetails.attachText", { name: companyName })}</p>
-        </div>
+      <DialogHeading id={titleId} title={t("admin.companyDetails.attachTitle")} icon={Link2} tone="success" />
+      <ModalHeader className="space-y-4 pt-2 sm:px-7">
+        <p className={DIALOG_TEXT}>{t("admin.companyDetails.attachText", { name: companyName })}</p>
         {error && (
-          <p className="flex items-center gap-2 rounded-xl border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
+          <p role="alert" className="flex items-center gap-2 rounded-2xl border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             {error}
           </p>
         )}
-        <FilterField icon={Search}>
+        <span className="relative block">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden="true" />
           <input
-            type="text"
+            type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("admin.companyDetails.attachSearch")}
             aria-label={t("admin.companyDetails.attachSearch")}
-            className={inputStyle}
+            className={cardInputClass({ icon: true })}
           />
-        </FilterField>
+        </span>
       </ModalHeader>
-      <ModalBody className="pt-2">
+      <ModalBody className={DIALOG_BODY}>
         {loading ? null : candidates.length === 0 ? (
-          <p className="pt-2 text-sm text-neutral-500">{t("admin.companyDetails.attachNone")}</p>
+          <p className="pt-2 text-sm text-neutral-600">{t("admin.companyDetails.attachNone")}</p>
         ) : (
           <ul className="divide-y divide-neutral-100">
             {candidates.map((store) => (
               <li key={store.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-neutral-900">{store.business_name || store.email}</p>
-                  <p className="truncate text-xs text-neutral-500">{[store.email, store.city].filter(Boolean).join(" · ")}</p>
+                  <p className="truncate font-bold text-neutral-900">{store.business_name || store.email}</p>
+                  <p className="truncate text-xs text-neutral-600">{[store.email, store.city].filter(Boolean).join(" · ")}</p>
                 </div>
                 <button
                   type="button"
                   disabled={busyId !== null}
                   onClick={() => attach(store)}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-800 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
+                  className={ROW_BUTTON_PRIMARY}
                 >
-                  <Store className="h-4 w-4" />
+                  <Store className="h-4 w-4" aria-hidden="true" />
                   {t("admin.companyDetails.attach")}
                 </button>
               </li>
@@ -93,12 +93,8 @@ function AttachStoreModal({ companyId, companyName, onClose, onAttached }: Attac
           </ul>
         )}
       </ModalBody>
-      <ModalFooter className="justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          className="cursor-pointer rounded-xl border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
-        >
+      <ModalFooter className={DIALOG_FOOTER}>
+        <button type="button" onClick={onClose} className={DIALOG_CANCEL}>
           {t("admin.common.cancel")}
         </button>
       </ModalFooter>

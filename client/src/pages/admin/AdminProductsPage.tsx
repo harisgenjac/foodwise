@@ -3,27 +3,31 @@ import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { ListFilter, Package, Search, Trash2, X } from "lucide-react";
+import { Package, SearchX, Trash2, X } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
 import { useFetch } from "../../hooks/useFetch.js";
 import { useAdminPage, useAdminSort, useKeepPageInRange } from "../../hooks/useAdminPage.js";
-import ProductPageHeader from "../../components/product/ProductPageHeader.js";
-import FilterBar, { FilterField } from "../../components/product/FilterBar.js";
-import { inputStyle } from "../../components/form/FormField.js";
-import EmptyState from "../../components/product/EmptyState.js";
+import PageHeader from "../../components/common/PageHeader.js";
+import FilterBar, { type ActiveFilter } from "../../components/filters/FilterBar.js";
+import FilterDrawer, { FilterPills } from "../../components/filters/FilterDrawer.js";
+import EmptyCard from "../../components/common/EmptyCard.js";
 import LoadErrorState from "../../components/product/LoadErrorState.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import Pagination from "../../components/admin/Pagination.js";
-import DataTable, { type DataColumn } from "../../components/common/DataTable.js";
+import DataTable, { DataTableSortField, type DataColumn } from "../../components/common/DataTable.js";
+import { ADMIN_TABLE } from "../../components/admin/adminTable.js";
+import { ROW_BUTTON_DANGER, STATUS_PILL } from "../../components/common/buttonStyles.js";
 import ConfirmModal from "../../components/common/ConfirmModal.js";
 import { PRODUCT_STATUS_STYLES } from "../../utils/productStatus.js";
 import { formatDisplayDate } from "../../utils/expiry.js";
 import { ADMIN_PAGE_SIZE } from "../../utils/admin.js";
 import { formatMoney } from "../../utils/orders.js";
+import { formatPriceNumber } from "../../utils/format.js";
 import type { AdminProduct } from "../../types/index.js";
 
 // Sortable columns (the server whitelist of GET /admin/products).
 const SORT_KEYS = ["discounted_price", "expiry_date"];
+const DRAWER_ID = "admin-products-filters";
 
 function AdminProductsPage() {
   const { t } = useTranslation();
@@ -36,6 +40,7 @@ function AdminProductsPage() {
   const { sort, dir, toggleSort, setSort } = useAdminSort(SORT_KEYS);
   const [selected, setSelected] = useState<AdminProduct | null>(null);
   const [busy, setBusy] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const { data: products, total, loading, error, refetch } = useFetch<AdminProduct>("/admin/products", "products", {
     q,
@@ -51,6 +56,26 @@ function AdminProductsPage() {
   const statuses = t("productStatus", { returnObjects: true }) as Record<string, string>;
   const units = t("units", { returnObjects: true }) as Record<string, string>;
   const hasActiveFilters = Boolean(q || status);
+  const sortState = { sort, dir, onSort: toggleSort, setSort };
+
+  const clearFilters = () => {
+    setQ("");
+    setStatus("");
+    setPage(1);
+  };
+  const activeFilters: ActiveFilter[] = status
+    ? [
+        {
+          key: "status",
+          label: statuses[status] || status,
+          removeLabel: t("listFilters.remove", { filter: t("admin.products.columnStatus") }),
+          onRemove: () => {
+            setStatus("");
+            setPage(1);
+          },
+        },
+      ]
+    : [];
 
   const removeProduct = async (reason: string) => {
     if (!selected || busy) return;
@@ -68,18 +93,10 @@ function AdminProductsPage() {
     }
   };
 
-  const removeButton = (product: AdminProduct, card: boolean) =>
+  const removeButton = (product: AdminProduct) =>
     product.status !== "Removed" && (
-      <button
-        type="button"
-        onClick={() => setSelected(product)}
-        className={
-          card
-            ? "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-200 text-sm font-semibold text-danger-700 transition-colors hover:bg-danger-50"
-            : "inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-danger-700 transition-colors hover:bg-danger-50"
-        }
-      >
-        <Trash2 className="h-4 w-4" />
+      <button type="button" onClick={() => setSelected(product)} className={ROW_BUTTON_DANGER}>
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
         {t("admin.common.remove")}
       </button>
     );
@@ -92,7 +109,7 @@ function AdminProductsPage() {
       card: "title",
       cell: (product) => (
         <>
-          <p className="font-medium text-neutral-900">{product.name}</p>
+          <p className="font-bold text-neutral-900">{product.name}</p>
           <p className="text-xs text-neutral-500">
             {t("admin.products.quantity", {
               available: Math.max(parseFloat(product.available_quantity), 0),
@@ -108,7 +125,7 @@ function AdminProductsPage() {
       header: t("admin.products.columnStore"),
       cell: (product) => (
         <>
-          <Link to={`/admin/users/${product.store_id}`} className="font-medium text-neutral-900 hover:text-brand-900">
+          <Link to={`/admin/users/${product.store_id}`} className="font-semibold text-brand-800 hover:text-brand-900 hover:underline">
             {product.business_name || product.store_email}
           </Link>
           {product.store_is_blocked && <p className="text-xs font-semibold text-danger-700">{t("admin.products.storeBlocked")}</p>}
@@ -123,7 +140,7 @@ function AdminProductsPage() {
       cell: (product) => (
         <>
           <span className="font-semibold text-accent-700">{formatMoney(product.discounted_price)}</span>
-          <span className="ml-1 text-xs text-neutral-500 line-through">{parseFloat(product.original_price).toFixed(2)}</span>
+          <span className="ml-1 text-xs text-neutral-600 line-through">{formatPriceNumber(product.original_price)}</span>
         </>
       ),
     },
@@ -140,7 +157,7 @@ function AdminProductsPage() {
       header: t("admin.products.columnStatus"),
       card: "status",
       cell: (product) => (
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${PRODUCT_STATUS_STYLES[product.status]}`}>
+        <span className={`${STATUS_PILL} ${PRODUCT_STATUS_STYLES[product.status]}`}>
           {statuses[product.status] || product.status}
         </span>
       ),
@@ -150,81 +167,53 @@ function AdminProductsPage() {
       header: "",
       card: "actions",
       cellClassName: "text-right",
-      cell: (product) => removeButton(product, false),
-      cardCell: (product) => removeButton(product, true),
+      cell: (product) => removeButton(product),
     },
   ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <ProductPageHeader
+      <PageHeader
+        icon={Package}
         title={t("admin.products.title")}
         subtitle={t("admin.products.subtitle")}
-        icon={Package}
         count={total === null ? undefined : t("admin.products.count", { count: total })}
+        className=""
       />
 
       {storeId && (
-        <p className="flex items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-2 text-sm text-brand-800">
+        <p className="flex items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-800">
           {t("admin.products.filteredByUser")}
           <button
             type="button"
             onClick={() => {
               setSearchParams({});
             }}
-            className="inline-flex cursor-pointer items-center gap-1 font-medium hover:underline"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-3 font-bold hover:bg-brand-100 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
             {t("admin.products.showAll")}
           </button>
         </p>
       )}
 
-      <FilterBar
-        hasActiveFilters={hasActiveFilters}
-        activeCount={[status].filter(Boolean).length}
-        resultCount={total ?? undefined}
-        onClear={() => {
-          setQ("");
-          setStatus("");
-          setPage(1);
-        }}
-        columns={3}
-        search={
-          <FilterField icon={Search}>
-            <input
-              type="text"
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setPage(1);
-              }}
-              placeholder={t("admin.products.search")}
-              aria-label={t("admin.products.search")}
-              className={inputStyle}
-            />
-          </FilterField>
-        }
-      >
-        <FilterField icon={ListFilter}>
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-            aria-label={t("admin.products.columnStatus")}
-            className={inputStyle}
-          >
-            <option value="">{t("admin.products.allStatuses")}</option>
-            {Object.entries(statuses).map(([code, label]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </FilterField>
-      </FilterBar>
+      <div className="space-y-4">
+        <FilterBar
+          search={q}
+          onSearchChange={(value) => {
+            setQ(value);
+            setPage(1);
+          }}
+          searchPlaceholder={t("admin.products.search")}
+          activeFilters={activeFilters}
+          onOpenFilters={() => setDrawerOpen(true)}
+          filtersOpen={drawerOpen}
+          drawerId={DRAWER_ID}
+          onClear={clearFilters}
+          canClear={hasActiveFilters}
+        />
+        <DataTableSortField id="admin-products-sort" columns={columns} sort={sortState} />
+      </div>
 
       {loading ? (
         <LoadingSpinner />
@@ -232,21 +221,44 @@ function AdminProductsPage() {
         <LoadErrorState />
       ) : products.length === 0 ? (
         hasActiveFilters || storeId ? (
-          <EmptyState icon={Package} title={t("admin.products.noResultsTitle")} subtitle={t("admin.products.noResultsSubtitle")} />
+          <EmptyCard
+            icon={SearchX}
+            title={t("admin.products.noResultsTitle")}
+            text={t("admin.products.noResultsSubtitle")}
+            action={hasActiveFilters ? { label: t("filters.clear"), onClick: clearFilters } : undefined}
+          />
         ) : (
-          <EmptyState icon={Package} title={t("admin.products.emptyTitle")} subtitle={t("admin.products.emptySubtitle")} />
+          <EmptyCard icon={Package} title={t("admin.products.emptyTitle")} text={t("admin.products.emptySubtitle")} />
         )
       ) : (
         <>
           <DataTable
+            {...ADMIN_TABLE}
             label={t("admin.products.title")}
             rows={products}
             rowKey={(product) => product.id}
-            sort={{ sort, dir, onSort: toggleSort, setSort }}
+            sort={sortState}
             columns={columns}
           />
           <Pagination total={total ?? 0} limit={ADMIN_PAGE_SIZE} offset={offset} onChange={(next) => setPage(next / ADMIN_PAGE_SIZE + 1)} />
         </>
+      )}
+
+      {drawerOpen && (
+        <FilterDrawer id={DRAWER_ID} onClose={() => setDrawerOpen(false)} onClear={clearFilters} canClear={hasActiveFilters}>
+          <FilterPills
+            label={t("admin.products.columnStatus")}
+            options={[
+              { value: "", label: t("admin.products.allStatuses") },
+              ...Object.entries(statuses).map(([value, label]) => ({ value, label })),
+            ]}
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+        </FilterDrawer>
       )}
 
       {selected && (
