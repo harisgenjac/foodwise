@@ -818,8 +818,6 @@
   "reports": {
     "title": "Izvještaji",
     "subtitle": "Zatražite izvještaj za period. Kad bude spreman, preuzmite ga kao CSV za Excel.",
-    "periodTitle": "Period",
-    "periodDescription": "Izvještaji obuhvataju preuzete narudžbe, najviše godinu dana odjednom.",
     "presets": {
       "thisMonth": "Ovaj mjesec",
       "lastMonth": "Prošli mjesec",
@@ -829,11 +827,8 @@
     },
     "from": "Od",
     "to": "Do",
-    "download": "Preuzmi",
-    "downloading": "Preuzimam...",
     "invalidPeriod": "Datum \"do\" ne smije biti prije datuma \"od\", a period može biti najviše godinu dana.",
     "downloadError": "Izvještaj nije moguće preuzeti.",
-    "note": "Uskoro još izvještaja. Trebate određeni izvještaj? Javite nam.",
     "items": {
       "sales": {
         "store": {
@@ -859,12 +854,6 @@
           "columns": "mjesec, broj preuzimanja, broj prodavnica, spašena hrana (kg, l, kom), vrijednost, ušteda"
         }
       }
-    },
-    "table": {
-      "report": "Izvještaj",
-      "columns": "Kolone",
-      "format": "Format",
-      "action": "Preuzimanje"
     },
     "moreReports": "Trebate neki drugi izvještaj?",
     "contactUs": "Javite nam",
@@ -1997,7 +1986,7 @@
     },
     "reports": {
       "title": "Izvještaji",
-      "subtitle": "Prodaja, spašena hrana i poređenje poslovnica za izabrani period, kao CSV za Excel.",
+      "subtitle": "Zatražite izvještaj za period i poslovnicu. Kad bude spreman, preuzmite ga kao CSV za Excel.",
       "branch": "Poslovnica",
       "allBranches": "Sve poslovnice",
       "items": {
@@ -2017,11 +2006,7 @@
           "columns": "Poslovnica, status, broj preuzimanja, broj restorana, spašena hrana (kg, l, kom), vrijednost, ušteda"
         }
       },
-      "fileNames": {
-        "sales": "prodaja-firma",
-        "impact": "uticaj-firma",
-        "branches": "poslovnice"
-      }
+      "requestTitle": "{{report}} · {{branch}}"
     }
   },
   "soldInShop": {

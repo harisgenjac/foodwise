@@ -802,8 +802,6 @@
   "reports": {
     "title": "Reports",
     "subtitle": "Request a report for a period. When it is ready, download it as a CSV for Excel.",
-    "periodTitle": "Period",
-    "periodDescription": "Reports cover picked-up orders, at most one year at a time.",
     "presets": {
       "thisMonth": "This month",
       "lastMonth": "Last month",
@@ -813,11 +811,8 @@
     },
     "from": "From",
     "to": "To",
-    "download": "Download",
-    "downloading": "Downloading...",
     "invalidPeriod": "The \"to\" date cannot be before the \"from\" date, and a period can be at most one year.",
     "downloadError": "The report could not be downloaded.",
-    "note": "More reports are coming. Need a specific report? Let us know.",
     "items": {
       "sales": {
         "store": {
@@ -843,12 +838,6 @@
           "columns": "month, pickups, stores, food saved (kg, l, pcs), value, savings"
         }
       }
-    },
-    "table": {
-      "report": "Report",
-      "columns": "Columns",
-      "format": "Format",
-      "action": "Download"
     },
     "moreReports": "Need a different report?",
     "contactUs": "Let us know",
@@ -1955,7 +1944,7 @@
     },
     "reports": {
       "title": "Reports",
-      "subtitle": "Sales, food saved and a branch comparison for the chosen period, as CSV for Excel.",
+      "subtitle": "Request a report for a period and a branch. When it is ready, download it as a CSV for Excel.",
       "branch": "Branch",
       "allBranches": "All branches",
       "items": {
@@ -1975,11 +1964,7 @@
           "columns": "Branch, status, pickups, restaurants, food saved (kg, l, pcs), value, savings"
         }
       },
-      "fileNames": {
-        "sales": "company-sales",
-        "impact": "company-impact",
-        "branches": "branches"
-      }
+      "requestTitle": "{{report}} · {{branch}}"
     }
   },
   "soldInShop": {

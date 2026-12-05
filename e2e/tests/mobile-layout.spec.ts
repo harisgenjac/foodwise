@@ -437,7 +437,7 @@ test.describe("admin", () => {
   });
 });
 
-// The company headquarters' pages: the branch tables and the reports are cards below md.
+// The company headquarters' pages: the branch tables are cards below md.
 test.describe("company headquarters", () => {
   test.use({ storageState: storageState("hq") });
   let branchId: number;
@@ -449,8 +449,8 @@ test.describe("company headquarters", () => {
     await hq.dispose();
   });
 
-  test("the overview, credits and reports show cards with all actions on a phone screen", async ({ page }) => {
-    for (const path of ["/dashboard", "/company/credits", "/company/reports"]) {
+  test("the overview and credits show cards with all actions on a phone screen", async ({ page }) => {
+    for (const path of ["/dashboard", "/company/credits"]) {
       await expectPhonePage(page, path, { cards: true });
     }
     // Choose plan and Add credits on the branch card.
@@ -469,7 +469,7 @@ test.describe("company headquarters", () => {
   });
 
   test("the headquarters' other pages fit a phone screen", async ({ page }) => {
-    for (const path of ["/company/branches", `/company/branches/${branchId}`, "/company/profile", "/my-profile", "/notifications"]) {
+    for (const path of ["/company/branches", `/company/branches/${branchId}`, "/company/reports", "/company/profile", "/my-profile", "/notifications"]) {
       await expectPhonePage(page, path);
     }
   });
