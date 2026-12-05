@@ -243,20 +243,38 @@ describe("CompanyBranchDetailsPage", () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Bingo Visoko" })).toBeInTheDocument();
     expect(screen.getByText(t("company.branchDetails.readOnly"))).toBeInTheDocument();
-    expect(screen.getByText("bingo.visoko@test.com")).toBeInTheDocument();
-    expect(screen.getByText("12.5 kg")).toBeInTheDocument();
+    expect(screen.getByText("12,5 kg")).toBeInTheDocument();
     expect(screen.getByText("7")).toBeInTheDocument();
+
+    // "Detalji" starts closed; opening it shows the login email.
+    const toggle = screen.getByRole("button", { name: new RegExp(t("company.branchDetails.detailsTitle")) });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", "branch-details-body");
+    expect(screen.getByText("bingo.visoko@test.com")).not.toBeVisible();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("bingo.visoko@test.com")).toBeVisible();
   });
 
-  it("lists products and orders without any actions, with a status filter per tab", async () => {
+  it("lists products and orders without any actions, with a search and a status filter per tab", async () => {
     const products = vi.fn(() => ({ products: [makeProduct({ id: 5, name: "Mlijeko" })], total: 1 }));
     renderPage(details(), { "/company/branches/21/products": products });
 
-    const card = (await screen.findByRole("heading", { name: "Mlijeko" })).closest("div.rounded-2xl")!;
-    expect(within(card as HTMLElement).queryByRole("link")).not.toBeInTheDocument();
-    expect(within(card as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText(t("company.branchDetails.statusFilter")), "Sold");
+    const card = (await screen.findByRole("heading", { name: "Mlijeko" })).closest("article")!;
+    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(card).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: new RegExp(t("company.branchDetails.productsTab")) })).toHaveTextContent("1");
+
+    await userEvent.type(screen.getByRole("searchbox", { name: t("company.branchDetails.searchProducts") }), "mli");
+    await waitFor(() => expect(products).toHaveBeenLastCalledWith(expect.objectContaining({ name: "mli" })));
+    await userEvent.click(screen.getByRole("button", { name: t("listFilters.button") }));
+    const drawer = within(screen.getByRole("dialog", { name: t("listFilters.title") }));
+    await userEvent.click(drawer.getByRole("button", { name: t("productStatus.Sold") }));
     await waitFor(() => expect(products).toHaveBeenLastCalledWith(expect.objectContaining({ status: "Sold" })));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getAllByTestId("active-filter").map((chip) => chip.textContent)).toEqual([
+      `${t("company.branchDetails.statusFilter")}: ${t("productStatus.Sold")}`,
+    ]);
 
     await userEvent.click(screen.getByRole("tab", { name: t("company.branchDetails.ordersTab") }));
     const order = await screen.findByTestId("order-card");
@@ -326,7 +344,7 @@ describe("CompanyBranchDetailsPage", () => {
     const error = vi.spyOn(toast, "error");
     renderPage();
     expect(await screen.findByText(t("company.branchDetails.deactivatePending"))).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: t("company.branchDetails.deactivate") }));
+    await userEvent.click(screen.getByTestId("deactivate-branch"));
     const dialog = screen.getByRole("dialog");
     expect(apiMock.post).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: t("company.branchDetails.deactivate") }));
@@ -338,6 +356,24 @@ describe("CompanyBranchDetailsPage", () => {
     );
     // The dialog stays open after a refusal.
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("opens the same deactivate confirmation from the hero's power button", async () => {
+    apiMock.post.mockResolvedValue({ data: { message: "Branch deactivated." } });
+    renderPage();
+    const power = await screen.findByTestId("hero-deactivate");
+    expect(power).toHaveAccessibleName(t("company.branchDetails.deactivateBranch"));
+    expect(within(power).queryByText(t("company.branchDetails.deactivateBranch"))).not.toBeInTheDocument();
+    await userEvent.click(power);
+    const dialog = screen.getByRole("dialog", { name: t("company.branchDetails.deactivateConfirmTitle") });
+    await userEvent.click(within(dialog).getByRole("button", { name: t("company.branchDetails.deactivate") }));
+    expect(apiMock.post).toHaveBeenCalledWith("/company/branches/21/deactivate");
+  });
+
+  it("has no power button on a deactivated branch", async () => {
+    renderPage(details({ status: "deactivated", deactivated_at: "2026-10-20T08:00:00.000Z", deactivated_by_email: "bingo@test.com" }));
+    await screen.findByRole("heading", { level: 1, name: "Bingo Visoko" });
+    expect(screen.queryByTestId("hero-deactivate")).not.toBeInTheDocument();
   });
 
   it("reactivates a deactivated branch", async () => {

@@ -283,8 +283,14 @@ describe("the branch page's credits card", () => {
         },
       },
     });
-    const card = (await screen.findByRole("heading", { name: t("company.credits.cardTitle") })).closest("section")!;
-    expect(within(card).getByText("Standard")).toBeInTheDocument();
+    const toggle = await screen.findByRole("button", { name: new RegExp(t("company.branchDetails.creditsTitle")) });
+    const card = toggle.closest("section")!;
+    // Closed at first, with this month's plan and balance in the subtitle.
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveTextContent(/Standard · 4/);
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(card).getAllByText("Standard").length).toBeGreaterThan(0);
     expect(within(card).getByRole("progressbar").firstElementChild).toHaveClass("bg-danger-500");
     expect(within(card).getByRole("button", { name: t("company.credits.choosePlan") })).toBeEnabled();
     expect(within(card).getByRole("button", { name: t("company.credits.addCredits") })).toBeEnabled();
