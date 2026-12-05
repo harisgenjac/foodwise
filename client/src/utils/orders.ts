@@ -91,8 +91,6 @@ export const formatMoney = formatPrice;
 export const formatAmount = formatQuantity;
 export const formatOrderDateTime = formatDateTime;
 
-// A time of day ("14:30"), always 24-hour.
-export const TIME_OF_DAY: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
 // A line the store rejected or that was cancelled: it no longer counts.
 export const isDropped = (item: Pick<OrderItem, "status">) => item.status === "Rejected" || item.status === "Cancelled";
 

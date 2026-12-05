@@ -420,12 +420,6 @@ export interface StorePause {
   orders_paused_until: string | null;
 }
 
-// A store's order settings (PATCH /users/me/order-settings, GET /users/me, the admin's user).
-export interface OrderSettings extends StorePause {
-  delivery_enabled: boolean;
-  preparation_minutes: number;
-}
-
 export interface User {
   id: number;
   // Null until the user fills in the profile (an admin creates accounts with only an email).
