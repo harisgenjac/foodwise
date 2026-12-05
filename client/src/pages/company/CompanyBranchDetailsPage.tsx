@@ -156,14 +156,15 @@ function BranchActivity({ branchId, tab }: { branchId: number; tab: Tab }) {
 // One item of "Detalji": the icon on a white circle, the label and the value, in a grey box.
 function InfoItem({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-[14px] bg-[#FAFAF7] px-4 py-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-neutral-700">
-        <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs font-medium text-neutral-600">{label}</dt>
-        <dd className="text-[15px] font-bold break-words">{value}</dd>
-      </div>
+    // Only <dt> and <dd> may sit in a <dl>'s <div>, so the icon is part of the <dt>.
+    <div className="relative flex min-h-16 flex-col justify-center rounded-[14px] bg-[#FAFAF7] py-3 pr-4 pl-[68px]">
+      <dt className="text-xs font-medium text-neutral-600">
+        <span className="absolute top-1/2 left-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-neutral-700">
+          <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        {label}
+      </dt>
+      <dd className="text-[15px] font-bold break-words">{value}</dd>
     </div>
   );
 }

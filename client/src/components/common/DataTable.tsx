@@ -111,7 +111,7 @@ function DataTable<T>({
     <div className={className}>
       {/* From md up: the table. */}
       <div
-        className={`hidden overflow-x-auto md:block ${tableWrapperClassName}`}
+        className={`relative hidden overflow-x-auto md:block ${tableWrapperClassName}`}
       >
         <table aria-label={label} className="w-full text-left text-sm">
           <thead className={theadClassName}>
