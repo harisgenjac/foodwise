@@ -1,5 +1,5 @@
-// Accounts for the seeds. The local seeds (seed.ts, seedDemo.ts) and the e2e seed
-// (e2e/support/seed.ts) all write their accounts through these, so the three cannot drift apart.
+// Accounts for the seeds. The demo seed (demoData.ts) and the e2e seed (e2e/support/seed.ts) both
+// write their accounts through these, so the two cannot drift apart.
 // Every function takes anything with `query` (a pg Client or PoolClient): the e2e package has
 // its own copy of pg, so pg's classes are not part of the signatures.
 import type { PoolClient } from "pg";
@@ -11,26 +11,28 @@ export interface Queryable {
   query<R = Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: R[] }>;
 }
 
-// Tables that keep their rows: node-pg-migrate's own and the reference data the baseline
-// migration fills (cities, plans, top-up packages).
+// Tables that keep their rows: node-pg-migrate's own and the reference data the base seed writes
+// (cities, plans, top-up packages; referenceData.ts).
 export const KEPT_TABLES = ["pgmigrations", "cities", "plans", "topup_packages"];
 
-// Empties every other table and restarts the ids. TRUNCATE fires no row triggers, so the
-// append-only credit ledger empties too.
-export const wipeData = async (db: Queryable) => {
+// Empties every other table. TRUNCATE fires no row triggers, so the append-only credit ledger
+// empties too. The ids restart unless `restartIdentity` is false: the demo reset keeps counting,
+// so a session token from before a reset can never name a new account.
+export const wipeData = async (db: Queryable, { restartIdentity = true }: { restartIdentity?: boolean } = {}) => {
   const tables = await db.query<{ tablename: string }>(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> ALL($1)",
     [KEPT_TABLES],
   );
   if (tables.rows.length === 0) return;
-  await db.query(`TRUNCATE ${tables.rows.map((row) => `"${row.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
+  const identity = restartIdentity ? "RESTART IDENTITY" : "CONTINUE IDENTITY";
+  await db.query(`TRUNCATE ${tables.rows.map((row) => `"${row.tablename}"`).join(", ")} ${identity} CASCADE`);
 };
 
 // The same hours every day of the week (utils/schedule.ts).
 export const everyDay = (open: string, close: string): Schedule =>
   Object.fromEntries(WEEKDAYS.map((day) => [day, { open, close }])) as Schedule;
 
-// Looks cities up by name; throws for a name the baseline does not have.
+// Looks cities up by name; throws for a name the reference data does not have.
 export const cityLookup = async (db: Queryable) => {
   const rows = await db.query<{ id: number; name: string }>("SELECT cities.id, cities.name FROM cities");
   const ids = new Map(rows.rows.map((row) => [row.name, row.id]));

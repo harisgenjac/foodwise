@@ -33,7 +33,7 @@ const otherStoreError = () =>
     statusText: "",
     headers: {},
     config: { headers: new AxiosHeaders() },
-    data: { error: "U korpi su proizvodi iz druge prodavnice.", code: "CART_OTHER_STORE", store_name: "Bingo Ilidža" },
+    data: { error: "U korpi su proizvodi iz druge prodavnice.", code: "CART_OTHER_STORE", store_name: "Zornik Ilidža" },
   });
 
 const quantityField = () => screen.getByLabelText(t("dashboard.quantity"), { exact: false });
@@ -78,7 +78,7 @@ describe("AddToCartModal", () => {
     await userEvent.click(screen.getByRole("button", { name: t("cart.add") }));
 
     const dialog = await screen.findByRole("dialog", { name: t("cart.otherStore.title") });
-    expect(within(dialog).getByText(t("cart.otherStore.message", { store: "Bingo Ilidža" }))).toBeInTheDocument();
+    expect(within(dialog).getByText(t("cart.otherStore.message", { store: "Zornik Ilidža" }))).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: t("cart.otherStore.confirm") }));
 
     await waitFor(() => expect(apiMock.put).toHaveBeenLastCalledWith("/cart/items/7", { quantity: 2, replace: true }));

@@ -49,7 +49,7 @@ Root scripts:
 ## Quick start
 
 1. PostgreSQL is running, and `server/.env` and `server/.env.test` exist (`DATABASE_URL`, `JWT_SECRET`).
-2. First time: `npm run install:all`, then `cd server && npm run migrate up`.
+2. First time: `npm run install:all`, then `cd server && npm run migrate up && npm run seed:base` (the reference data). For the demo accounts set `DEMO_PASSWORD` in `server/.env` and run `npm run seed:demo` (or `npm run db:reset` for a fresh database with both).
 3. From the root: `npm run dev`. Backend at http://localhost:3000 (API under `/api`), frontend at http://localhost:5173.
 
 Each side can still be run on its own with `npm run dev` inside `server/` or `client/` (the server's `dev` runs the compiled `dist/`, so `npm run build` must have run at least once).
@@ -62,7 +62,7 @@ More commands (tests, seed, lint, type-check) are in the two technical docs.
 - **Server messages are in English** (errors, success messages, log lines) and the tests assert on them. Keep new ones in English and consistent with existing wording (e.g. `"Product not found."`, `"An error occurred while fetching products."`). UI translation stays on the client: `error`/`message` texts are translated by their exact English text from `client/src/i18n/locales/server.bs.json` (an axios interceptor applies it; a client test fails when a server text has no entry, so a new or reworded message needs one), notification text is translated from the notification `type` (the stored `message` is an English fallback), and CSV reports follow the `lang` query param.
 - **Authorization checks ownership, not only role.**
 - **SQL:** parameterized queries only. With a JOIN, always use explicit `table.column` prefixes and never a bare `*`.
-- **Migrations:** TypeScript (`npm run migrate:create -- <name>`). Never edit one that has already been run, the baseline included. Every schema change is a new migration.
+- **Migrations:** TypeScript (`npm run migrate:create -- <name>`). Never edit one that has already been run, the initial schema included. Every schema change is a new migration.
 - **UI strings:** every user-visible string goes through `t()` with keys in both `client/src/i18n/locales/bs.json` and `en.json`.
 - **Imports:** local imports end in `.js` (server and client), even when the source file is `.ts`/`.tsx`.
 - **Postgres types:** `DECIMAL`/`NUMERIC` and `COUNT(*)` arrive as `string`; `INTEGER`/`SERIAL` ids arrive as `number`.

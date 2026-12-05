@@ -23,10 +23,10 @@ const PROBLEM: AdminOrderProblem = {
   updated_at: "2030-01-02T09:00:00.000Z",
   restaurant_id: 1,
   restaurant_name: "Restoran Ukus",
-  restaurant_email: "restaurant@demo.com",
+  restaurant_email: "restaurant@example.com",
   store_id: 2,
   store_name: "Market Centar",
-  store_email: "store@demo.com",
+  store_email: "store@example.com",
   resolved_by_email: null,
 };
 

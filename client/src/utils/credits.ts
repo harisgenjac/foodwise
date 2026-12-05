@@ -8,7 +8,7 @@ export const describeCreditRequest = (request: CreditRequest, t: TFunction) =>
     ? `${request.plan_name} · ${t("credits.profile.planCredits", { count: request.credits })}`
     : `+${t("credits.profile.creditsCount", { count: request.credits })}`;
 
-// Who a request is for, as the admin sees it: "Bingo d.o.o. → Bingo Tuzla" for a branch.
+// Who a request is for, as the admin sees it: "Zornik d.o.o. → Zornik Tuzla" for a branch.
 export const creditRequestUser = (request: AdminCreditRequest) => {
   const name = request.user_business_name || request.user_email;
   return request.company_name ? `${request.company_name} → ${name}` : name;

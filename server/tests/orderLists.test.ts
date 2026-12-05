@@ -374,13 +374,13 @@ describe("order lists", () => {
 
     it("name matches a product or the restaurant's name", async () => {
       const restaurantB = await registerAndLogin(RESTAURANT_B, "RESTAURANT");
-      await pool.query("UPDATE users SET business_name = 'Bistro Avlija' WHERE email = $1", [RESTAURANT_B]);
+      await pool.query("UPDATE users SET business_name = 'Bistro Javorak' WHERE email = $1", [RESTAURANT_B]);
       const product = await createProduct(store, { name: "Piletina" });
       await order(restaurant, product.id);
-      const fromAvlija = await order(restaurantB, product.id);
+      const fromJavorak = await order(restaurantB, product.id);
 
-      const byRestaurant = await store.get("/api/orders/store").query({ name: "avlij" });
-      expect(byRestaurant.body.orders.map((r: { id: number }) => r.id)).toEqual([fromAvlija]);
+      const byRestaurant = await store.get("/api/orders/store").query({ name: "javor" });
+      expect(byRestaurant.body.orders.map((r: { id: number }) => r.id)).toEqual([fromJavorak]);
       const byProduct = await store.get("/api/orders/store").query({ name: "pilet" });
       expect(byProduct.body.total).toBe(2);
     });

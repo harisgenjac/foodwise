@@ -11,6 +11,7 @@ import { startAutoRejectJob } from './jobs/autoRejectOrders.js';
 import { startMissedPickupJob } from './jobs/cancelMissedPickups.js';
 import { startCourierRatingJob } from './jobs/courierRatings.js';
 import { startReportCleanupJob } from './jobs/reportRequests.js';
+import { startDemoResetJob } from './jobs/demoReset.js';
 import { DeliveryConfigError, loadDeliveryConfig, type DeliveryConfig } from './delivery/config.js';
 
 const PORT = process.env.PORT || 3000;
@@ -53,6 +54,13 @@ startAutoRejectJob();
 startMissedPickupJob();
 startCourierRatingJob();
 startReportCleanupJob();
+// The public demo site only (DEMO_MODE=true): a missing DEMO_PASSWORD stops the server here.
+try {
+  startDemoResetJob();
+} catch (error) {
+  console.error(`Demo configuration error: ${(error as Error).message}`);
+  process.exit(1);
+}
 startLiveListener();
 
 app.listen(PORT, () => {

@@ -46,11 +46,12 @@ PORT=3000
 
 Every other variable is optional; `server/.env.example` lists them all with comments. Never commit `.env` files.
 
-Run the migrations and create the first admin:
+Run the migrations, write the reference data (cities, credit plans, top-up packages) and create the first admin:
 
 ```bash
 cd server
 npm run migrate up
+npm run seed:base
 npm run create-admin -- <email> <password> [first name] [last name]
 ```
 
@@ -63,7 +64,19 @@ npm run dev
 - Frontend: http://localhost:5173
 - API: http://localhost:3000/api
 
-The admin then creates stores, restaurants and companies in the app. To fill the app with sample businesses and two months of activity instead, run `npm run seed:demo` in `server/` (it deletes all existing data).
+The admin then creates stores, restaurants and companies in the app.
+
+### Demo data
+
+For a ready-made demo (a restaurant, an independent store, a store chain with three branches and an admin, with products, orders in every status, credits, reports and notifications, all dated relative to today), set `DEMO_PASSWORD` in `server/.env` (the password of every demo account, at least 8 characters) and run, in `server/`:
+
+```bash
+npm run seed:demo
+```
+
+It replaces an earlier demo and leaves other accounts alone. Log in as `demo.restoran@josvrijedi.ba`, `demo.trgovina@josvrijedi.ba`, `demo.firma@josvrijedi.ba` (branches `filijala.centar@`, `filijala.ilidza@`, `filijala.visoko@josvrijedi.ba`) or `demo.admin@josvrijedi.ba`. `npm run db:reset` gives a fresh local database: it recreates the schema, runs the migrations and the base seed, and the demo seed when `DEMO_PASSWORD` is set.
+
+On the public demo site set `DEMO_MODE=true` as well: the server then resets the demo every night at 03:00 (Europe/Sarajevo), wiping everything visitors changed, in one transaction. To run that reset by hand: `npm run demo:reset` (it refuses unless `DEMO_MODE=true`, because it empties the whole database). Never set `DEMO_MODE` on a real deployment.
 
 ## Project structure
 

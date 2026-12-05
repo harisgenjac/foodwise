@@ -14,10 +14,10 @@ const findInTable = async (text: string) => within(await screen.findByRole("tabl
 
 const admin = makeUser({ id: 1, role: "ADMIN", email: "admin@test.com" });
 
-const bingo: AdminCompanyListItem = {
+const zornik: AdminCompanyListItem = {
   id: 3,
-  name: "Bingo d.o.o.",
-  hq_email: "bingo@test.com",
+  name: "Zornik d.o.o.",
+  hq_email: "zornik@test.com",
   branch_count: 0,
   is_blocked: false,
   created_at: "2026-10-01T10:00:00.000Z",
@@ -26,7 +26,7 @@ const bingo: AdminCompanyListItem = {
 const details = (overrides: Partial<AdminCompanyDetails["company"]> = {}): AdminCompanyDetails => ({
   company: {
     id: 3,
-    name: "Bingo d.o.o.",
+    name: "Zornik d.o.o.",
     description: "Trgovački lanac",
     logo_url: null,
     branch_count: 0,
@@ -39,9 +39,9 @@ const details = (overrides: Partial<AdminCompanyDetails["company"]> = {}): Admin
   hqUsers: [
     {
       id: 9,
-      email: "bingo@test.com",
+      email: "zornik@test.com",
       first_name: "Selma",
-      last_name: "Bingo",
+      last_name: "Zornik",
       phone: "035 000 111",
       is_blocked: false,
       must_change_password: true,
@@ -64,13 +64,13 @@ describe("AdminCompaniesPage", () => {
     });
 
   it("lists companies with the HQ email, branches and status", async () => {
-    const blocked = { ...bingo, id: 4, name: "Konzum", hq_email: "konzum@test.com", is_blocked: true, branch_count: 2 };
-    renderPage(() => ({ companies: [bingo, blocked], total: 2 }));
+    const blocked = { ...zornik, id: 4, name: "Kupovnik", hq_email: "kupovnik@test.com", is_blocked: true, branch_count: 2 };
+    renderPage(() => ({ companies: [zornik, blocked], total: 2 }));
 
-    const row = (await findInTable("Bingo d.o.o.")).closest("tr")!;
-    expect(within(row).getByText("bingo@test.com")).toBeInTheDocument();
+    const row = (await findInTable("Zornik d.o.o.")).closest("tr")!;
+    expect(within(row).getByText("zornik@test.com")).toBeInTheDocument();
     expect(within(row).getByText(t("admin.common.active"))).toBeInTheDocument();
-    const blockedRow = within(screen.getByRole("table")).getByText("Konzum").closest("tr")!;
+    const blockedRow = within(screen.getByRole("table")).getByText("Kupovnik").closest("tr")!;
     expect(within(blockedRow).getByText(t("admin.common.blocked"))).toBeInTheDocument();
     expect(within(blockedRow).getByText("2")).toBeInTheDocument();
     expect(screen.getByText(t("admin.companies.count", { count: 2 }))).toBeInTheDocument();
@@ -81,17 +81,17 @@ describe("AdminCompaniesPage", () => {
   });
 
   it("sends the search and the blocked filter, then opens a company", async () => {
-    const respond = vi.fn(() => ({ companies: [bingo], total: 1 }));
+    const respond = vi.fn(() => ({ companies: [zornik], total: 1 }));
     renderPage(respond);
-    await findInTable("Bingo d.o.o.");
+    await findInTable("Zornik d.o.o.");
 
-    await userEvent.type(screen.getByLabelText(t("admin.companies.search")), "bingo");
-    await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ q: "bingo", offset: 0 })));
+    await userEvent.type(screen.getByLabelText(t("admin.companies.search")), "zornik");
+    await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ q: "zornik", offset: 0 })));
     await userEvent.click((await openFilters()).getByRole("button", { name: t("admin.common.blocked") }));
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ blocked: "true" })));
     await closeFilters();
 
-    await userEvent.click(within(screen.getByRole("table")).getByText("Bingo d.o.o."));
+    await userEvent.click(within(screen.getByRole("table")).getByText("Zornik d.o.o."));
     expect(screen.getByTestId("location")).toHaveTextContent("/admin/companies/3");
   });
 
@@ -123,13 +123,13 @@ describe("AdminCreateCompanyPage", () => {
     renderPage();
     expect(await screen.findByRole("radio", { name: new RegExp(t("admin.createUser.methods.INVITE.title")) })).toBeChecked();
     expect(screen.queryByLabelText(t("admin.createCompany.password"))).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText(t("admin.createCompany.name")), "Bingo d.o.o.");
-    await userEvent.type(screen.getByLabelText(t("admin.createCompany.email")), "bingo@test.com");
+    await userEvent.type(screen.getByLabelText(t("admin.createCompany.name")), "Zornik d.o.o.");
+    await userEvent.type(screen.getByLabelText(t("admin.createCompany.email")), "zornik@test.com");
     await userEvent.click(screen.getByRole("button", { name: t("admin.createCompany.submit") }));
 
     expect(apiMock.post).toHaveBeenCalledWith("/admin/companies", {
-      name: "Bingo d.o.o.",
-      email: "bingo@test.com",
+      name: "Zornik d.o.o.",
+      email: "zornik@test.com",
       method: "INVITE",
     });
     expect(success).toHaveBeenCalledWith(t("admin.createCompany.successInvite"));
@@ -139,8 +139,8 @@ describe("AdminCreateCompanyPage", () => {
   it("creates the HQ login with a temporary password when chosen", async () => {
     apiMock.post.mockResolvedValue({ data: { message: "Company created successfully.", company: { id: 3 } } });
     renderPage();
-    await userEvent.type(await screen.findByLabelText(t("admin.createCompany.name")), "Bingo d.o.o.");
-    await userEvent.type(screen.getByLabelText(t("admin.createCompany.email")), "bingo@test.com");
+    await userEvent.type(await screen.findByLabelText(t("admin.createCompany.name")), "Zornik d.o.o.");
+    await userEvent.type(screen.getByLabelText(t("admin.createCompany.email")), "zornik@test.com");
     await userEvent.click(screen.getByRole("radio", { name: new RegExp(t("admin.createUser.methods.PASSWORD.title")) }));
     await userEvent.click(screen.getByRole("button", { name: t("admin.createCompany.submit") }));
     expect(screen.getByLabelText(t("admin.createCompany.password"))).toHaveAccessibleDescription(t("common.fieldRequired"));
@@ -149,8 +149,8 @@ describe("AdminCreateCompanyPage", () => {
     await userEvent.type(screen.getByLabelText(t("admin.createCompany.password")), "lozinka123");
     await userEvent.click(screen.getByRole("button", { name: t("admin.createCompany.submit") }));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/companies", {
-      name: "Bingo d.o.o.",
-      email: "bingo@test.com",
+      name: "Zornik d.o.o.",
+      email: "zornik@test.com",
       method: "PASSWORD",
       password: "lozinka123",
     });
@@ -161,8 +161,8 @@ describe("AdminCreateCompanyPage", () => {
     apiMock.post.mockRejectedValue(axiosError(400, "Firma s ovim nazivom već postoji."));
     const error = vi.spyOn(toast, "error");
     renderPage();
-    await userEvent.type(await screen.findByLabelText(t("admin.createCompany.name")), "Bingo d.o.o.");
-    await userEvent.type(screen.getByLabelText(t("admin.createCompany.email")), "bingo@test.com");
+    await userEvent.type(await screen.findByLabelText(t("admin.createCompany.name")), "Zornik d.o.o.");
+    await userEvent.type(screen.getByLabelText(t("admin.createCompany.email")), "zornik@test.com");
     await userEvent.click(screen.getByRole("button", { name: t("admin.createCompany.submit") }));
     await waitFor(() => expect(error).toHaveBeenCalledWith("Firma s ovim nazivom već postoji."));
     expect(screen.getByRole("button", { name: t("admin.createCompany.submit") })).toBeEnabled();
@@ -180,9 +180,9 @@ describe("AdminCompanyDetailsPage", () => {
 
   it("shows the company, its HQ login, an empty branch list and the recent actions", async () => {
     renderPage();
-    expect(await screen.findByRole("heading", { level: 1, name: "Bingo d.o.o." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Zornik d.o.o." })).toBeInTheDocument();
     expect(screen.getByText("Trgovački lanac")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "bingo@test.com" })).toHaveAttribute("href", "/admin/users/9");
+    expect(screen.getByRole("link", { name: "zornik@test.com" })).toHaveAttribute("href", "/admin/users/9");
     expect(screen.getByText(t("admin.common.pendingPassword"))).toBeInTheDocument();
     // An invited headquarters that has not opened the link yet.
     expect(screen.getByText(t("admin.userDetails.neverLoggedIn"))).toBeInTheDocument();
@@ -201,9 +201,9 @@ describe("AdminCompanyDetailsPage", () => {
     expect(name).toHaveAccessibleDescription(t("common.fieldRequired"));
     expect(apiMock.put).not.toHaveBeenCalled();
 
-    await userEvent.type(name, "Bingo BH");
+    await userEvent.type(name, "Zornik BH");
     await userEvent.click(within(dialog).getByRole("button", { name: t("admin.companyDetails.save") }));
-    expect(apiMock.put).toHaveBeenCalledWith("/admin/companies/3", { name: "Bingo BH", description: "Trgovački lanac" });
+    expect(apiMock.put).toHaveBeenCalledWith("/admin/companies/3", { name: "Zornik BH", description: "Trgovački lanac" });
   });
 
   it("blocks the company only with a reason", async () => {
@@ -212,7 +212,7 @@ describe("AdminCompanyDetailsPage", () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: t("admin.companyDetails.block") }));
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(t("admin.companyDetails.blockText", { name: "Bingo d.o.o." }));
+    expect(dialog).toHaveTextContent(t("admin.companyDetails.blockText", { name: "Zornik d.o.o." }));
     await userEvent.click(within(dialog).getByRole("button", { name: t("admin.companyDetails.confirmBlock") }));
     expect(apiMock.post).not.toHaveBeenCalled();
 
@@ -249,9 +249,9 @@ describe("Company HQ accounts in the other admin pages", () => {
     const hq = makeUser({
       id: 9,
       role: "COMPANY",
-      email: "bingo@test.com",
+      email: "zornik@test.com",
       company_id: 3,
-      company_name: "Bingo d.o.o.",
+      company_name: "Zornik d.o.o.",
       phone: "035 000 111",
       created_at: "2026-10-01T10:00:00.000Z",
     });
@@ -261,9 +261,9 @@ describe("Company HQ accounts in the other admin pages", () => {
       user: admin,
       get: { "/admin/users": () => ({ users: [hq], total: 1 }) },
     });
-    const row = (await findInTable("bingo@test.com")).closest("tr")!;
+    const row = (await findInTable("zornik@test.com")).closest("tr")!;
     expect(within(row).getByText(t("admin.roles.COMPANY"))).toBeInTheDocument();
-    expect(within(row).getByText("Bingo d.o.o.")).toBeInTheDocument();
+    expect(within(row).getByText("Zornik d.o.o.")).toBeInTheDocument();
     expect(within(row).getByText(t("admin.common.active"))).toBeInTheDocument();
     // The role filter offers the company role.
     expect((await openFilters()).getByRole("button", { name: t("admin.roles.COMPANY") })).toBeInTheDocument();
@@ -284,7 +284,7 @@ describe("Company HQ accounts in the other admin pages", () => {
               created_at: "2026-10-01T10:00:00.000Z",
               admin_email: "admin@test.com",
               target_company_id: 3,
-              company_name: "Bingo d.o.o.",
+              company_name: "Zornik d.o.o.",
               target_product_id: null,
               product_name: null,
               target_donation_id: null,
@@ -295,7 +295,7 @@ describe("Company HQ accounts in the other admin pages", () => {
         }),
       },
     });
-    expect(within(await screen.findByRole("table")).getByRole("link", { name: "Bingo d.o.o." })).toHaveAttribute("href", "/admin/companies/3");
+    expect(within(await screen.findByRole("table")).getByRole("link", { name: "Zornik d.o.o." })).toHaveAttribute("href", "/admin/companies/3");
     expect(screen.getAllByText(t("admin.actionTypes.BLOCK_COMPANY")).length).toBeGreaterThan(0);
   });
 });
@@ -307,7 +307,7 @@ describe("AdminCompanyDetailsPage branches", () => {
       {
         id: 21,
         email: "visoko@test.com",
-        business_name: "Bingo Visoko",
+        business_name: "Zornik Visoko",
         city: "Visoko",
         is_blocked: false,
         deactivated_at: null,
@@ -326,7 +326,7 @@ describe("AdminCompanyDetailsPage branches", () => {
       user: admin,
       get: { "/admin/companies/3": withBranches() },
     });
-    const row = (await screen.findByText("Bingo Visoko")).closest("li")!;
+    const row = (await screen.findByText("Zornik Visoko")).closest("li")!;
     expect(within(row).getByText(t("company.branchStatus.active"))).toBeInTheDocument();
     await userEvent.click(within(row).getByRole("button", { name: t("company.branchDetails.deactivate") }));
     await userEvent.click(

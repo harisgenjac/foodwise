@@ -155,9 +155,9 @@ describe("RestaurantDashboardPage", () => {
     stores: [
       {
         id: 31,
-        business_name: "Bingo Sarajevo Centar",
+        business_name: "Zornik Sarajevo Centar",
         logo_url: null,
-        company_name: "Bingo d.o.o.",
+        company_name: "Zornik d.o.o.",
         city: "Sarajevo",
         distance_km: 0.84,
         offer_count: 11,
@@ -335,11 +335,11 @@ describe("RestaurantDashboardPage", () => {
     const rows = await within(section).findAllByTestId("home-store-row");
     expect(rows).toHaveLength(2);
 
-    const bingo = within(rows[0]!);
-    expect(bingo.getByRole("heading", { level: 3, name: "Bingo Sarajevo Centar" })).toBeInTheDocument();
-    expect(bingo.getByText("Sarajevo · 0,8 km")).toBeInTheDocument();
-    expect(bingo.getByText("dio Bingo d.o.o.")).toBeInTheDocument();
-    const all = bingo.getByRole("link", { name: "Sve ponude prodavnice Bingo Sarajevo Centar (11)" });
+    const zornik = within(rows[0]!);
+    expect(zornik.getByRole("heading", { level: 3, name: "Zornik Sarajevo Centar" })).toBeInTheDocument();
+    expect(zornik.getByText("Sarajevo · 0,8 km")).toBeInTheDocument();
+    expect(zornik.getByText("dio Zornik d.o.o.")).toBeInTheDocument();
+    const all = zornik.getByRole("link", { name: "Sve ponude prodavnice Zornik Sarajevo Centar (11)" });
     expect(all).toHaveAttribute("href", "/stores/31");
     expect(all).toHaveTextContent("Sve (11)");
 
@@ -381,11 +381,11 @@ describe("RestaurantDashboardPage", () => {
   });
 
   it("marks a paused or closed store's row with a chip, grayscale cards and a disabled + that opens nothing", async () => {
-    const [bingo, zelena] = OFFERS.stores;
+    const [zornik, zelena] = OFFERS.stores;
     renderRestaurant({
       offers: {
         stores: [
-          { ...bingo, orders_paused: true, orders_paused_until: null, open_now: true, closes_at: "22:00", opens_at: null, opens_on: null },
+          { ...zornik, orders_paused: true, orders_paused_until: null, open_now: true, closes_at: "22:00", opens_at: null, opens_on: null },
           { ...zelena, orders_paused: false, orders_paused_until: null, open_now: false, closes_at: null, opens_at: "08:00", opens_on: "tomorrow" },
         ],
       },

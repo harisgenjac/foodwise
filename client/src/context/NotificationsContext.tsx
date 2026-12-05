@@ -78,7 +78,7 @@ export interface Notification {
   credit_request_type?: "SUBSCRIPTION" | "TOPUP" | null;
   credit_amount?: number | null;
   credit_requester?: string | null;
-  // The requester's company (a branch), for "Bingo d.o.o. → Bingo Tuzla".
+  // The requester's company (a branch), for "Zornik d.o.o. → Zornik Tuzla".
   credit_company?: string | null;
   // A company headquarters' notifications about one of its branches: the branch and its name.
   branch_id?: number | null;

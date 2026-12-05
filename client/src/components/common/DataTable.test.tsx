@@ -13,7 +13,7 @@ interface Row {
 }
 
 const ROWS: Row[] = [
-  { id: 1, name: "Market Centar", status: "Na čekanju", used: 12, company: "Bingo" },
+  { id: 1, name: "Market Centar", status: "Na čekanju", used: 12, company: "Zornik" },
   { id: 2, name: "Pekara Ilidža", status: "Odobreno", used: 3, company: null },
 ];
 

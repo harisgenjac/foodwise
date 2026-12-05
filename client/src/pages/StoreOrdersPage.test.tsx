@@ -44,7 +44,7 @@ const CONFIRMED = makeOrder({
   code: "BBBB",
   status: "Confirmed",
   pickup_at: new Date(Date.now() - 3600000).toISOString(),
-  business_name: "Bistro Avlija",
+  business_name: "Bistro Javorak",
   prepared_at: new Date(Date.now() - 7200000).toISOString(),
   in_preparation: true,
 });

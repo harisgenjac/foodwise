@@ -53,7 +53,7 @@ const notificationsOf = async (email: string) =>
   ).rows;
 
 const branchPayload = (overrides: Record<string, unknown> = {}) => ({
-  business_name: "Bingo Breza",
+  business_name: "Zornik Breza",
   city_id: undefined as unknown,
   address: "Titova 1",
   phone: "032 111 222",
@@ -91,7 +91,7 @@ describe("Branches", () => {
       expect(response.body.message).toBe("Branch created successfully.");
       expect(response.body.branch).toMatchObject({
         email: NEW_BRANCH,
-        business_name: "Bingo Breza",
+        business_name: "Zornik Breza",
         city: "Breza",
         status: "active",
         must_change_password: true,

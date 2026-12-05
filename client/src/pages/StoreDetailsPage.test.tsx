@@ -130,8 +130,8 @@ describe("StoreDetailsPage", () => {
     });
 
     it("shows a branch's chain chip", async () => {
-      renderPage({ store: { ...STORE, company_name: "Bingo d.o.o." } });
-      expect(await screen.findByTestId("store-kind")).toHaveTextContent(t("store.chainLabel", { company: "Bingo d.o.o." }));
+      renderPage({ store: { ...STORE, company_name: "Zornik d.o.o." } });
+      expect(await screen.findByTestId("store-kind")).toHaveTextContent(t("store.chainLabel", { company: "Zornik d.o.o." }));
     });
   });
 
@@ -273,7 +273,7 @@ describe("StoreDetailsPage", () => {
     it("names the other store when the cart holds its products", async () => {
       cart = makeCart([makeCartLine()]);
       renderPage();
-      expect(await screen.findByTestId("store-cart-bar-store")).toHaveTextContent("Korpa · Prodavnica Merkator");
+      expect(await screen.findByTestId("store-cart-bar-store")).toHaveTextContent("Korpa · Prodavnica Brezik");
     });
 
     it("is hidden with an empty cart", async () => {

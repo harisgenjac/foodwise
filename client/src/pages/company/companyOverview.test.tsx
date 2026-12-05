@@ -6,7 +6,7 @@ import type { CompanyDashboard, CompanyDashboardBranch, CreditRequest } from "..
 
 // The headquarters' overview ("Pregled"): decisions, stat cards and the branch table.
 
-const hq = makeUser({ id: 9, role: "COMPANY", first_name: "Selma", company_id: 3, company_name: "Bingo d.o.o." });
+const hq = makeUser({ id: 9, role: "COMPANY", first_name: "Selma", company_id: 3, company_name: "Zornik d.o.o." });
 
 const PLANS = [{ id: 2, name: "Standard", credits_per_period: 50, price: "30.00" }];
 
@@ -28,12 +28,12 @@ const topup: CreditRequest = {
   plan_name: null,
   credits: 20,
   price: "15.00",
-  branch_name: "Bingo Tuzla",
+  branch_name: "Zornik Tuzla",
 };
 
 const branch = (overrides: Partial<CompanyDashboardBranch>): CompanyDashboardBranch => ({
   id: 21,
-  name: "Bingo Visoko",
+  name: "Zornik Visoko",
   city: "Visoko",
   status: "active",
   plan_name: "Standard",
@@ -54,15 +54,15 @@ const branch = (overrides: Partial<CompanyDashboardBranch>): CompanyDashboardBra
 });
 
 const DASHBOARD: CompanyDashboard = {
-  company: { id: 3, name: "Bingo d.o.o." },
+  company: { id: 3, name: "Zornik d.o.o." },
   periodStart: "2030-01-01",
   periodEnd: "2030-01-31",
   nextPeriodStart: "2030-02-01",
   renewalWindow: false,
   decisions: [
-    { type: "TOPUP_REVIEW", branch_id: 22, branch_name: "Bingo Tuzla", request: topup },
-    { type: "NO_PLAN", branch_id: 23, branch_name: "Bingo Kakanj" },
-    { type: "LOW_CREDITS", branch_id: 22, branch_name: "Bingo Tuzla", used: 19, total: 20 },
+    { type: "TOPUP_REVIEW", branch_id: 22, branch_name: "Zornik Tuzla", request: topup },
+    { type: "NO_PLAN", branch_id: 23, branch_name: "Zornik Kakanj" },
+    { type: "LOW_CREDITS", branch_id: 22, branch_name: "Zornik Tuzla", used: 19, total: 20 },
   ],
   totals: {
     branches: { active: 3, all: 4, deactivated: 1 },
@@ -72,9 +72,9 @@ const DASHBOARD: CompanyDashboard = {
   },
   branches: [
     branch({}),
-    branch({ id: 22, name: "Bingo Tuzla", city: "Tuzla", plan_name: "Basic", used: 19, total: 20, available: 1 }),
-    branch({ id: 23, name: "Bingo Kakanj", city: null, plan_name: null, has_subscription: false, used: 0, total: 0 }),
-    branch({ id: 24, name: "Bingo Zatvoreno", status: "deactivated", plan_name: null, has_subscription: false }),
+    branch({ id: 22, name: "Zornik Tuzla", city: "Tuzla", plan_name: "Basic", used: 19, total: 20, available: 1 }),
+    branch({ id: 23, name: "Zornik Kakanj", city: null, plan_name: null, has_subscription: false, used: 0, total: 0 }),
+    branch({ id: 24, name: "Zornik Zatvoreno", status: "deactivated", plan_name: null, has_subscription: false }),
   ],
 };
 
@@ -96,7 +96,7 @@ const dashboardCalls = () => apiMock.get.mock.calls.filter(([url]) => url === "/
 describe("CompanyOverviewPage", () => {
   it("shows the company with a new-branch action", async () => {
     renderPage();
-    expect(await screen.findByRole("heading", { level: 1, name: "Bingo d.o.o." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Zornik d.o.o." })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: new RegExp(t("company.branches.newBranch")) })).toHaveAttribute(
       "href",
       "/company/branches/new",
@@ -118,7 +118,7 @@ describe("CompanyOverviewPage", () => {
         t("company.overview.lowCredits", { used: 19, total: 20 }),
       ),
     ).toBeInTheDocument();
-    expect(within(section).getByRole("link", { name: "Bingo Kakanj" })).toHaveAttribute("href", "/company/branches/23");
+    expect(within(section).getByRole("link", { name: "Zornik Kakanj" })).toHaveAttribute("href", "/company/branches/23");
     expect(within(screen.getByTestId("decision-LOW_CREDITS-22")).getByRole("button", { name: t("company.credits.addCredits") })).toBeEnabled();
     expect(
       within(screen.getByTestId("decision-LOW_CREDITS-22")).queryByRole("button", { name: t("company.credits.choosePlan") }),
@@ -129,7 +129,7 @@ describe("CompanyOverviewPage", () => {
     renderPage({
       ...DASHBOARD,
       renewalWindow: true,
-      decisions: [{ type: "RENEWAL", branch_id: 21, branch_name: "Bingo Visoko" }],
+      decisions: [{ type: "RENEWAL", branch_id: 21, branch_name: "Zornik Visoko" }],
     });
     await decisionsSection();
     const months = t("dashboard.months", { returnObjects: true }) as string[];
@@ -167,7 +167,7 @@ describe("CompanyOverviewPage", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Standard/ }));
     expect(apiMock.get).toHaveBeenCalledWith("/company/credits/plans");
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      t("credits.modal.titleForBranch", { plan: "Standard", branch: "Bingo Kakanj" }),
+      t("credits.modal.titleForBranch", { plan: "Standard", branch: "Zornik Kakanj" }),
     );
   });
 
@@ -195,9 +195,9 @@ describe("CompanyOverviewPage", () => {
   it("lists the branches with status, credit usage and a link", async () => {
     renderPage();
     const tuzla = within(await screen.findByTestId("dashboard-branch-22"));
-    expect(tuzla.getByRole("link", { name: "Bingo Tuzla" })).toHaveAttribute("href", "/company/branches/22");
+    expect(tuzla.getByRole("link", { name: "Zornik Tuzla" })).toHaveAttribute("href", "/company/branches/22");
     expect(tuzla.getByText(t("company.branchStatus.active"))).toBeInTheDocument();
-    expect(tuzla.getByRole("progressbar", { name: t("company.credits.branchUsage", { branch: "Bingo Tuzla" }) })).toHaveAttribute(
+    expect(tuzla.getByRole("progressbar", { name: t("company.credits.branchUsage", { branch: "Zornik Tuzla" }) })).toHaveAttribute(
       "aria-valuenow",
       "95",
     );
@@ -210,7 +210,7 @@ describe("CompanyOverviewPage", () => {
     renderPage();
     const cards = await screen.findAllByTestId("data-card");
     const visoko = within(cards[0]!);
-    expect(visoko.getByRole("link", { name: "Bingo Visoko" })).toHaveAttribute("href", "/company/branches/21");
+    expect(visoko.getByRole("link", { name: "Zornik Visoko" })).toHaveAttribute("href", "/company/branches/21");
     expect(visoko.getByText("Visoko")).toBeInTheDocument();
     expect(visoko.getByText(t("company.branchStatus.active"))).toBeInTheDocument();
     expect(visoko.getAllByRole("term").map((term) => term.textContent)).toEqual([

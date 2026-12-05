@@ -71,7 +71,7 @@ describe("CartPage", () => {
       makeCartLine({ product_id: 2, name: "Mladi sir", unit: "kom", quantity: "2", original_price: "5.80", discounted_price: "3.10", unit_price_seen: "3.10", expiry_date: "2026-12-02" }),
     ]);
     renderPage();
-    expect(await screen.findByRole("link", { name: "Prodavnica Merkator" })).toHaveAttribute("href", "/stores/2");
+    expect(await screen.findByRole("link", { name: "Prodavnica Brezik" })).toHaveAttribute("href", "/stores/2");
     expect(screen.getByText("Ferhadija 5, Sarajevo · 2,1 km")).toBeInTheDocument();
     expect(lines()).toHaveLength(2);
     const [chicken, cheese] = lines();
@@ -290,7 +290,7 @@ describe("CartPage", () => {
       items: [{ product_id: 1, quantity: 4, unit_price: "5.00" }],
     });
     expect(await screen.findByRole("heading", { name: t("orders.send.sentTitle", { code: "#K7PM" }) })).toBeInTheDocument();
-    expect(screen.getByText(t("orders.send.sentText", { total: "20,00 KM", store: "Prodavnica Merkator" }))).toBeInTheDocument();
+    expect(screen.getByText(t("orders.send.sentText", { total: "20,00 KM", store: "Prodavnica Brezik" }))).toBeInTheDocument();
     expect(screen.getByText(t("cart.sent.pickup", { time: "16:30" }))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: t("cart.sent.viewOrder") })).toHaveAttribute("href", "/orders/55");
   });

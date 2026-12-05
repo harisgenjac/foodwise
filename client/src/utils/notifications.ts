@@ -166,7 +166,7 @@ export const getNotificationText = (notification: Notification, t: TFunction, la
   }
   const creditKeys = notification.type ? CREDIT_TEXT_KEYS[notification.type] : undefined;
   if (creditKeys) {
-    // A branch's request names its company: "Bingo d.o.o. → Bingo Tuzla".
+    // A branch's request names its company: "Zornik d.o.o. → Zornik Tuzla".
     const requester = notification.credit_company
       ? `${notification.credit_company} → ${notification.credit_requester ?? ""}`
       : (notification.credit_requester ?? "");
