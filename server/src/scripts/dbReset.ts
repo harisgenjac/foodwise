@@ -1,7 +1,7 @@
 // npm run db:reset: a fresh local database. Drops and recreates the public schema, runs the
-// migrations, empties the local uploads (logos, product images) and runs the seed
-// (`npm run db:reset -- --demo` runs the demo seed instead). Refuses to run in production or on a database whose name looks like a production one. Uses
-// DATABASE_URL and UPLOADS_DIR from .env.
+// migrations, empties the local uploads (logos, product images) and runs the base seed (the
+// reference data). Refuses to run in production or on a database whose name looks like a
+// production one. Uses DATABASE_URL and UPLOADS_DIR from .env.
 import "dotenv/config";
 import fs from "fs";
 import path from "path";
@@ -65,8 +65,7 @@ const main = async () => {
     }
   }
 
-  const demo = process.argv.includes("--demo");
-  run(demo ? "Demo seed" : "Seed", path.join(SERVER_DIR, "dist/scripts", demo ? "seedDemo.js" : "seed.js"));
+  run("Base seed", path.join(SERVER_DIR, "dist/scripts/seedBase.js"));
 };
 
 main().catch((error) => {

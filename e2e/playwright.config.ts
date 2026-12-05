@@ -54,14 +54,14 @@ export default defineConfig({
       dependencies: ["setup"],
     },
   ],
-  // Playwright starts these before globalSetup, so the backend migrates before it starts and
-  // globalSetup seeds afterwards. Both are built fresh every run on their own ports (dev uses
+  // Playwright starts these before globalSetup, so the backend migrates and writes the reference
+  // data (the base seed) before it starts and globalSetup seeds afterwards. Both are built fresh every run on their own ports (dev uses
   // 3000/5173). The server gets the .env.e2e variables through process.env, which win over its .env.
   webServer: [
     {
       name: "backend",
       cwd: "../server",
-      command: "npm run build && npx node-pg-migrate up && node dist/server.js",
+      command: "npm run build && npx node-pg-migrate up && node dist/scripts/seedBase.js && node dist/server.js",
       // Its uploads and reports stay apart from the dev server's files (see server/src/services/storage.ts).
       env: { UPLOADS_DIR: "uploads-e2e", REPORTS_DIR: "reports-e2e" },
       // An unauthenticated 401 counts as up.

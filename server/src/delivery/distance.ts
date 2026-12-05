@@ -1,5 +1,5 @@
 // Straight-line distance in km between two points (haversine), the same formula as the SQL
-// function city_distance_km (baseline migration).
+// function city_distance_km (initial schema migration).
 const EARTH_RADIUS_KM = 6371;
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;

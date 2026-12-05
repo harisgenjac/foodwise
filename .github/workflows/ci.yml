@@ -89,6 +89,8 @@ jobs:
           EOF
       - name: Migrate the test database
         run: npx dotenv run -q -f .env.test -- node-pg-migrate up
+      - name: Write the reference data (base seed)
+        run: npx dotenv run -q -f .env.test -- npm run seed:base
       - run: npm run typecheck
       - run: npm test -- --reporter=default --reporter=github-actions
       - run: npm run build

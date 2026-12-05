@@ -1,15 +1,14 @@
 import type { MigrationBuilder } from "node-pg-migrate";
 
-// The baseline: the whole schema as it stood after the cleanup of Nov 18, 2026, created directly.
-// It replaced the 54 migrations written while the app was built (squashed: the app was not live
-// and its data was test data only). Every enum is complete from the start, nothing is backfilled
-// and nothing runs outside the transaction.
+// The initial schema: the whole database as it stood before the app went online (Dec 2026), created
+// directly. It replaced the earlier migrations (squashed: the app was not live and its data was test
+// data only). Every enum is complete from the start, nothing is backfilled and nothing runs outside
+// the transaction. The reference data (cities, credit plans, top-up packages) is not here: the base
+// seed writes it (npm run seed:base, src/scripts/seedBase.ts), in every environment.
 //
 // Order: the enums, the tables (primary keys, unique and check constraints inline), the functions
-// (city_distance_km reads cities, so it comes after the tables), the foreign keys, the indexes,
-// the triggers, then the reference data production needs: the cities with their coordinates, the
-// credit plans and the top-up packages. New schema changes go in new migrations
-// (npm run migrate:create -- <name>).
+// (city_distance_km reads cities, so it comes after the tables), the foreign keys, the indexes and
+// the triggers. New schema changes go in new migrations (npm run migrate:create -- <name>).
 
 // Enums.
 const TYPES = String.raw`
@@ -36,7 +35,8 @@ const TYPES = String.raw`
       'SEND_INVITATION',
       'RESEND_INVITATION',
       'SEND_PASSWORD_RESET_LINK',
-      'CANCEL_ORDER'
+      'CANCEL_ORDER',
+      'UPDATE_ORDER_PROBLEM'
   );
 
   CREATE TYPE announcement_audience AS ENUM (
@@ -90,6 +90,11 @@ const TYPES = String.raw`
       'CANCELLED'
   );
 
+  CREATE TYPE delivery_mode AS ENUM (
+      'STANDARD',
+      'SCHEDULED'
+  );
+
   CREATE TYPE donation_status AS ENUM (
       'Available',
       'Expired',
@@ -129,6 +134,12 @@ const TYPES = String.raw`
       'Cancelled'
   );
 
+  CREATE TYPE order_problem_status AS ENUM (
+      'OPEN',
+      'IN_PROGRESS',
+      'RESOLVED'
+  );
+
   CREATE TYPE order_status AS ENUM (
       'Pending',
       'Confirmed',
@@ -143,6 +154,14 @@ const TYPES = String.raw`
       'Sold',
       'Expired',
       'Removed'
+  );
+
+  CREATE TYPE report_request_status AS ENUM (
+      'QUEUED',
+      'RUNNING',
+      'READY',
+      'FAILED',
+      'EXPIRED'
   );
 
   CREATE TYPE subscription_status AS ENUM (
@@ -325,6 +344,14 @@ const TABLES = String.raw`
       updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
       picked_up_at timestamp with time zone,
       delivered_at timestamp with time zone,
+      courier_assigned_at timestamp with time zone,
+      failed_at timestamp with time zone,
+      courier_id character varying(100),
+      courier_photo_url text,
+      courier_vehicle character varying(10),
+      failure_code character varying(30),
+      CONSTRAINT deliveries_courier_vehicle_check CHECK (courier_vehicle IN ('BICYCLE', 'SCOOTER', 'CAR')),
+      CONSTRAINT deliveries_failure_code_check CHECK (failure_code IN ('NO_COURIER', 'OUT_OF_ZONE', 'CANCELLED_BY_SERVICE', 'RECIPIENT_CLOSED', 'OTHER')),
       CONSTRAINT deliveries_created_has_provider_data CHECK (((status = 'FAILED'::delivery_status) OR ((provider_delivery_id IS NOT NULL) AND (price IS NOT NULL) AND (cash_to_collect IS NOT NULL)))),
       CONSTRAINT deliveries_order_id_key UNIQUE (order_id),
       CONSTRAINT deliveries_pkey PRIMARY KEY (id),
@@ -340,6 +367,9 @@ const TABLES = String.raw`
       occurred_at timestamp with time zone NOT NULL,
       applied boolean NOT NULL,
       received_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+      estimated_pickup_at timestamp with time zone,
+      estimated_delivery_at timestamp with time zone,
+      failure_code character varying(30),
       CONSTRAINT delivery_events_event_unique UNIQUE (provider, event_id),
       CONSTRAINT delivery_events_pkey PRIMARY KEY (id)
   );
@@ -364,6 +394,7 @@ const TABLES = String.raw`
       status donation_status DEFAULT 'Available'::donation_status NOT NULL,
       created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
       updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+      image_url text,
       CONSTRAINT donation_price_matches_type CHECK ((((donation_type = 'FREE'::donation_type) AND (donation_price IS NULL)) OR ((donation_type = 'SPONSORED'::donation_type) AND (donation_price > (0)::numeric)))),
       CONSTRAINT donation_offers_pkey PRIMARY KEY (id)
   );
@@ -469,6 +500,13 @@ const TABLES = String.raw`
       delivery_fee_estimate numeric(10,2),
       delivery_estimated_at timestamp with time zone,
       ready_at timestamp with time zone,
+      switched_to_pickup_at timestamp with time zone,
+      delivery_mode delivery_mode,
+      delivery_time timestamp with time zone,
+      prepared_at timestamp with time zone,
+      prepared_by integer,
+      CONSTRAINT orders_delivery_needs_mode CHECK (fulfilment_method <> 'DELIVERY' OR delivery_mode IS NOT NULL),
+      CONSTRAINT orders_scheduled_needs_time CHECK (delivery_mode IS DISTINCT FROM 'SCHEDULED' OR delivery_time IS NOT NULL),
       CONSTRAINT orders_delivery_needs_address CHECK (((fulfilment_method <> 'DELIVERY'::fulfilment_method) OR ((pickup_at IS NOT NULL) AND (delivery_address IS NOT NULL) AND (delivery_latitude IS NOT NULL) AND (delivery_longitude IS NOT NULL) AND (delivery_fee_estimate IS NOT NULL) AND (delivery_estimated_at IS NOT NULL)))),
       CONSTRAINT orders_pickup_needs_time CHECK (((fulfilment_method <> 'PICKUP'::fulfilment_method) OR (pickup_at IS NOT NULL))),
       CONSTRAINT orders_pkey PRIMARY KEY (id),
@@ -588,7 +626,6 @@ const TABLES = String.raw`
       email_notifications boolean DEFAULT true NOT NULL,
       session_version integer DEFAULT 0 NOT NULL,
       last_login_at timestamp with time zone,
-      cover_url text,
       opening_schedule jsonb,
       pickup_schedule jsonb,
       latitude double precision,
@@ -603,6 +640,72 @@ const TABLES = String.raw`
       CONSTRAINT users_preparation_minutes_valid CHECK ((preparation_minutes = ANY (ARRAY[15, 30, 45, 60, 90, 120]))),
       CONSTRAINT users_email_key UNIQUE (email),
       CONSTRAINT users_pkey PRIMARY KEY (id)
+  );
+
+  -- A restaurant's problem report on an order, handled by an admin.
+  CREATE TABLE order_problems (
+      id serial PRIMARY KEY,
+      order_id integer NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      reporter_id integer REFERENCES users(id) ON DELETE SET NULL,
+      fulfilment_method fulfilment_method NOT NULL,
+      reason character varying(20) NOT NULL,
+      text character varying(1000),
+      status order_problem_status DEFAULT 'OPEN' NOT NULL,
+      admin_reply character varying(1000),
+      replied_at timestamp with time zone,
+      resolved_by integer REFERENCES users(id) ON DELETE SET NULL,
+      resolved_at timestamp with time zone,
+      created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+      updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+      CONSTRAINT order_problems_reason_matches_method CHECK (
+        (fulfilment_method = 'DELIVERY' AND reason IN ('LATE', 'MISSING_ITEM', 'DAMAGED', 'COURIER', 'PAYMENT', 'OTHER'))
+        OR (fulfilment_method = 'PICKUP' AND reason IN ('PICKUP_TIME', 'MISSING_ITEM', 'DAMAGED', 'STORE', 'OTHER'))
+      )
+  );
+
+  -- A restaurant's rating of the courier of a delivered order, sent on to the delivery service.
+  CREATE TABLE courier_ratings (
+      id serial PRIMARY KEY,
+      order_id integer NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+      delivery_id integer NOT NULL REFERENCES deliveries(id) ON DELETE CASCADE,
+      restaurant_id integer REFERENCES users(id) ON DELETE SET NULL,
+      provider character varying(20) NOT NULL,
+      courier_id character varying(100),
+      courier_name character varying(100),
+      rating smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      comment character varying(500),
+      created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+      sent_at timestamp with time zone,
+      attempts integer DEFAULT 0 NOT NULL,
+      last_error text
+  );
+
+  -- A requested report (store, restaurant or company), written in the background. branch_id: the one
+  -- branch a company report covers (NULL = every branch, and always NULL for an own report).
+  CREATE TABLE report_requests (
+      id serial PRIMARY KEY,
+      user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      report_type character varying(20) NOT NULL,
+      period_from date NOT NULL,
+      period_to date NOT NULL,
+      language character varying(2) DEFAULT 'bs' NOT NULL,
+      status report_request_status DEFAULT 'QUEUED' NOT NULL,
+      progress smallint DEFAULT 0 NOT NULL,
+      estimated_seconds integer,
+      file_path character varying(200),
+      row_count integer,
+      error text,
+      requested_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+      started_at timestamp with time zone,
+      finished_at timestamp with time zone,
+      expires_at timestamp with time zone,
+      branch_id integer REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT report_requests_type_check CHECK (report_type IN ('sales', 'impact', 'branches')),
+      CONSTRAINT report_requests_period_check CHECK (period_to >= period_from),
+      CONSTRAINT report_requests_language_check CHECK (language IN ('bs', 'en')),
+      CONSTRAINT report_requests_progress_check CHECK (progress BETWEEN 0 AND 100),
+      CONSTRAINT report_requests_estimate_check CHECK (estimated_seconds >= 0),
+      CONSTRAINT report_requests_ready_has_file CHECK (status <> 'READY' OR (file_path IS NOT NULL AND expires_at IS NOT NULL))
   );
 `;
 
@@ -698,6 +801,19 @@ CREATE FUNCTION snapshot_credit_request() RETURNS trigger
       RETURN NEW;
     END;
     $$;
+
+CREATE FUNCTION notify_report_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+        BEGIN
+          PERFORM pg_notify('live_events', json_build_object(
+            'kind', 'report',
+            'report_id', NEW.id,
+            'user_ids', json_build_array(NEW.user_id)
+          )::text);
+          RETURN NULL;
+        END;
+        $$;
 `;
 
 // Foreign keys.
@@ -844,6 +960,9 @@ const FOREIGN_KEYS = String.raw`
       ADD CONSTRAINT orders_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES users(id) ON DELETE RESTRICT;
 
   ALTER TABLE ONLY orders
+      ADD CONSTRAINT orders_prepared_by_fkey FOREIGN KEY (prepared_by) REFERENCES users(id) ON DELETE SET NULL;
+
+  ALTER TABLE ONLY orders
       ADD CONSTRAINT orders_store_id_fkey FOREIGN KEY (store_id) REFERENCES users(id) ON DELETE RESTRICT;
 
   ALTER TABLE ONLY product_shop_sales
@@ -966,6 +1085,18 @@ const INDEXES = String.raw`
   CREATE INDEX users_company_id_index ON users USING btree (company_id);
 
   CREATE UNIQUE INDEX users_email_lower_unique ON users USING btree (lower((email)::text));
+
+  CREATE INDEX order_problems_order_id_index ON order_problems USING btree (order_id);
+
+  CREATE INDEX order_problems_status_created_at_index ON order_problems USING btree (status, created_at);
+
+  CREATE INDEX courier_ratings_unsent_index ON courier_ratings USING btree (created_at) WHERE sent_at IS NULL;
+
+  CREATE INDEX report_requests_user_requested ON report_requests USING btree (user_id, requested_at DESC, id DESC);
+
+  CREATE INDEX report_requests_ready_expiry ON report_requests USING btree (expires_at) WHERE status = 'READY';
+
+  CREATE INDEX report_requests_open ON report_requests USING btree (requested_at) WHERE status IN ('QUEUED', 'RUNNING');
 `;
 
 // Triggers.
@@ -997,55 +1128,24 @@ const TRIGGERS = String.raw`
   CREATE TRIGGER set_product_templates_updated_at BEFORE UPDATE ON product_templates FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
   CREATE TRIGGER set_products_updated_at BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-`;
 
-// Reference data: the cities (the fixed list profiles choose from, with coordinates for distances),
-// the credit plans and the top-up packages.
-const REFERENCE_DATA = String.raw`
-  INSERT INTO cities (name, latitude, longitude) VALUES
-    ('Sarajevo', 43.856300, 18.413100),
-    ('Ilidža', 43.829700, 18.310800),
-    ('Vogošća', 43.900600, 18.343900),
-    ('Hadžići', 43.822800, 18.201400),
-    ('Ilijaš', 43.950000, 18.271700),
-    ('Visoko', 43.988900, 18.178100),
-    ('Breza', 44.018600, 18.261100),
-    ('Kakanj', 44.130000, 18.120600),
-    ('Vareš', 44.164700, 18.328300),
-    ('Olovo', 44.127800, 18.581400),
-    ('Zenica', 44.201700, 17.907800),
-    ('Žepče', 44.426700, 18.038100),
-    ('Zavidovići', 44.445800, 18.149700),
-    ('Maglaj', 44.545000, 18.100300),
-    ('Tešanj', 44.611400, 17.985800),
-    ('Kladanj', 44.225000, 18.692500),
-    ('Banovići', 44.408600, 18.529400),
-    ('Živinice', 44.449400, 18.649400),
-    ('Tuzla', 44.538400, 18.676300),
-    ('Lukavac', 44.542500, 18.525000),
-    ('Kalesija', 44.441100, 18.870800),
-    ('Srebrenik', 44.706400, 18.488600),
-    ('Gračanica', 44.703100, 18.308300);
+  CREATE TRIGGER set_order_problems_updated_at BEFORE UPDATE ON order_problems FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
-  INSERT INTO plans (name, credits_per_period, price) VALUES
-    ('Basic', 20, 15.00),
-    ('Standard', 50, 30.00),
-    ('Pro', 150, 75.00);
+  CREATE TRIGGER order_problems_live_event AFTER INSERT OR UPDATE ON order_problems FOR EACH ROW EXECUTE FUNCTION notify_order_change();
 
-  INSERT INTO topup_packages (credits, price) VALUES
-    (10, 8.00),
-    (20, 15.00),
-    (50, 35.00);
+  CREATE TRIGGER courier_ratings_live_event AFTER INSERT OR UPDATE ON courier_ratings FOR EACH ROW EXECUTE FUNCTION notify_order_change();
+
+  CREATE TRIGGER report_requests_live_event AFTER UPDATE OF status ON report_requests FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status) EXECUTE FUNCTION notify_report_change();
 `;
 
 export const up = (pgm: MigrationBuilder) => {
-  for (const sql of [TYPES, TABLES, FUNCTIONS, FOREIGN_KEYS, INDEXES, TRIGGERS, REFERENCE_DATA]) pgm.sql(sql);
+  for (const sql of [TYPES, TABLES, FUNCTIONS, FOREIGN_KEYS, INDEXES, TRIGGERS]) pgm.sql(sql);
 };
 
 export const down = (pgm: MigrationBuilder) => {
   pgm.sql(String.raw`
-  DROP TABLE account_events, admin_actions, announcement_dismissals, announcements, auth_tokens, cart_items, cities, companies, credit_requests, credit_transactions, deliveries, delivery_events, donation_offers, email_queue, favorites, notifications, order_items, order_status_history, orders, plans, product_shop_sales, product_templates, products, subscriptions, topup_packages, users CASCADE;
-  DROP FUNCTION city_distance_km(integer, integer), notify_new_notification(), notify_order_change(), protect_credit_ledger(), set_updated_at(), snapshot_credit_request();
-  DROP TYPE admin_action_type, announcement_audience, credit_actor, credit_request_source, credit_request_status, credit_request_type, credit_transaction_type, delivery_status, donation_status, donation_type, fulfilment_method, order_change_reason, order_event_source, order_item_status, order_status, product_status, subscription_status, user_role;
+  DROP TABLE account_events, admin_actions, announcement_dismissals, announcements, auth_tokens, cart_items, cities, companies, courier_ratings, credit_requests, credit_transactions, deliveries, delivery_events, donation_offers, email_queue, favorites, notifications, order_items, order_problems, order_status_history, orders, plans, product_shop_sales, product_templates, products, report_requests, subscriptions, topup_packages, users CASCADE;
+  DROP FUNCTION city_distance_km(integer, integer), notify_new_notification(), notify_order_change(), notify_report_change(), protect_credit_ledger(), set_updated_at(), snapshot_credit_request();
+  DROP TYPE admin_action_type, announcement_audience, credit_actor, credit_request_source, credit_request_status, credit_request_type, credit_transaction_type, delivery_mode, delivery_status, donation_status, donation_type, fulfilment_method, order_change_reason, order_event_source, order_item_status, order_problem_status, order_status, product_status, report_request_status, subscription_status, user_role;
   `);
 };
