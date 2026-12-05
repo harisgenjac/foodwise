@@ -90,7 +90,6 @@ describe("Admin", () => {
         "/api/products",
         `/api/products/${product.id}`,
         "/api/orders/pickups?scope=today",
-        "/api/orders/pickups/counts",
         "/api/orders/mine",
         "/api/orders/store",
         "/api/reports/sales?from=2026-01-01&to=2026-01-31",

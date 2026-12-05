@@ -405,24 +405,6 @@ export const listPickupOrders = async (storeId: number, query: Request["query"])
   return { orders: result.rows };
 };
 
-export const countPickupOrders = async (storeId: number) => {
-  const result = await pool.query(
-    `SELECT
-       COUNT(*) FILTER (WHERE ${PICKUP_TODAY}) AS today,
-       COUNT(*) FILTER (WHERE orders.status = 'Confirmed' AND orders.pickup_at::date > CURRENT_DATE) AS upcoming,
-       COUNT(*) FILTER (WHERE ${PICKUP_COMPLETED}) AS completed
-     FROM orders
-     WHERE orders.store_id = $1`,
-    [storeId],
-  );
-  const row = result.rows[0];
-  return {
-    today: parseInt(row.today, 10),
-    upcoming: parseInt(row.upcoming, 10),
-    completed: parseInt(row.completed, 10),
-  };
-};
-
 // The orders in the store's Priprema today (in_preparation): accepted, ready today, not yet with the
 // courier or picked up. Prepared ones stay until they are handed over.
 const PACKING_ORDERS = `orders.store_id = $1 AND orders.status = 'Confirmed' AND ${READY_TIME}::date = CURRENT_DATE`;

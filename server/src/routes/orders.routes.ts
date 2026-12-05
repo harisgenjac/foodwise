@@ -8,7 +8,6 @@ import {
   getMineOrders,
   getMineOrdersSummary,
   getOrder,
-  getOrderPickupCounts,
   getOrderPickups,
   getPackingList,
   getStoreOrders,
@@ -27,7 +26,6 @@ router.get("/mine/summary", authenticate, authorize("RESTAURANT"), getMineOrders
 router.get("/store", authenticate, authorize("STORE"), getStoreOrders);
 router.get("/pickups", authenticate, authorize("STORE"), getOrderPickups);
 router.get("/packing", authenticate, authorize("STORE"), getPackingList);
-router.get("/pickups/counts", authenticate, authorize("STORE"), getOrderPickupCounts);
 // Actions are POST /orders/:id/<action>: an action with a body, not a field update.
 router.post("/:id/decision", authenticate, authorize("STORE"), decideOrderRoute);
 router.post("/:id/cancel", authenticate, authorize("RESTAURANT"), cancelOrderRoute);
