@@ -38,6 +38,7 @@ A restaurant orders from a cart with one store and chooses delivery or pickup; J
 ### Phase 3: Korpa live
 
 - [ ] `KorpaProvider` and testing on their sandbox.
+- [ ] Replace the placeholder delivery service name "Droply" (`DELIVERY_PROVIDER_NAME` in `client/src/utils/brand.ts`, shown as "Moguća dostava by Droply" on My profile; decided Dec 5, 2026) with the real service's name.
 - [ ] Delivery only in zones Korpa covers.
 - [ ] Terms of use and privacy: sharing the restaurant's address and phone with Korpa.
 - [ ] Move the provider call out of the store's decision transaction (an outbox: commit the acceptance, then create the delivery and retry), so a slow provider never holds the order's locks. Fine for the in-memory mock today.

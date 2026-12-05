@@ -139,13 +139,15 @@ interface HomeHeroProps {
   stats: HeroStat[];
   statsLabel: string;
   statsFailed?: boolean;
+  // Optional control at the end of the button row (the store's "Primam narudžbe" pill).
+  afterActions?: ReactNode;
 }
 
 // The top of the restaurant and store home pages (design/restaurant-home/home.dc.html,
 // design/store-home/store.dc.html): a dark green band with faint food drawings, the brand as the
 // page's h1 ("vrijedi" in lime), the role's text and pill buttons, its illustration with a speech
 // bubble on the right, the stats at the bottom, and a soft curve into the beige section band.
-function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, statsFailed = false }: HomeHeroProps) {
+function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, statsFailed = false, afterActions }: HomeHeroProps) {
   const titleId = useId();
   const [firstWord, ...rest] = BRAND_NAME.split(" ");
 
@@ -169,6 +171,7 @@ function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, stat
             {actions.map((action) => (
               <HeroActionButton key={action.label} {...action} />
             ))}
+            {afterActions}
           </div>
         </div>
 

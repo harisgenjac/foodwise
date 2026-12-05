@@ -22,16 +22,19 @@ describe("StoreDashboardPage", () => {
       },
     });
 
-  it("shows the hero (the brand as the only h1, the store text, Add product, Orders, the shopkeeper) with the store's stats", async () => {
+  it("shows the hero (the brand as the only h1, the store text, Add product, the order switch, the shopkeeper) with the store's stats", async () => {
     renderStore();
 
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "Još vrijedi" })).toBeInTheDocument();
     expect(screen.getByText(t("storeHome.hero.text"))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dodaj proizvod" })).toHaveAttribute("href", "/add-product");
-    expect(screen.getByRole("link", { name: "Narudžbe" })).toHaveAttribute("href", "/orders");
+    // The orders page is in the sidebar; the hero has no Orders button.
+    expect(within(screen.getByTestId("home-hero")).queryByRole("link", { name: "Narudžbe" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Prodavač drži gajbu punu povrća" })).toBeInTheDocument();
     expect(screen.queryByTestId("home-chef")).not.toBeInTheDocument();
+    // The store can pause new orders right in the hero's button row.
+    expect(within(screen.getByTestId("home-hero")).getByRole("switch", { name: t("storeHome.hero.receiving") })).toBeInTheDocument();
 
     // The store's own numbers, formatted for Bosnian; the third is "Vraćeno u kasu" (back in the till).
     await waitFor(() => expect(statValues()).toEqual(["412,6 kg", "1.031,5 kg", "2.318,40 KM"]));
@@ -208,6 +211,7 @@ describe("RestaurantDashboardPage", () => {
     expect(screen.getByRole("link", { name: t("restaurantHome.hero.shopNow") })).toHaveAttribute("href", "/search");
     expect(screen.getByRole("button", { name: t("restaurantHome.hero.trackDelivery") })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: t("restaurantHome.hero.chef") })).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: t("storeHome.hero.receiving") })).not.toBeInTheDocument();
 
     // The restaurant's own numbers, formatted for Bosnian.
     await waitFor(() => expect(statValues()).toEqual(["873,9 kg", "2.184,9 kg", "1.246,50 KM"]));

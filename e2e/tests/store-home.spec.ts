@@ -68,14 +68,13 @@ test("the store home shows the hero with the store's stats, How it works and the
   await expect(band.getByRole("link", { name: "Budi sponzor" })).toHaveAttribute("href", "/sponsor");
 });
 
-test("Add product opens the add product page, and Orders the store's orders", async ({ page }) => {
+test("Add product opens the add product page, and the hero has the order switch instead of an Orders button", async ({ page }) => {
   await open(page, "/dashboard");
-  await page.getByTestId("home-hero").getByRole("link", { name: "Dodaj proizvod" }).click();
+  const hero = page.getByTestId("home-hero");
+  await expect(hero.getByRole("switch", { name: "Primam narudžbe" })).toBeVisible();
+  await expect(hero.getByRole("link", { name: "Narudžbe" })).toHaveCount(0);
+  await hero.getByRole("link", { name: "Dodaj proizvod" }).click();
   await expect(page).toHaveURL(/\/add-product$/);
-
-  await open(page, "/dashboard");
-  await page.getByTestId("home-hero").getByRole("link", { name: "Narudžbe" }).click();
-  await expect(page).toHaveURL(/\/orders$/);
 });
 
 test("the sidebar lists the store's pages in order, ends with My profile and the language, and the header search opens My products filtered by the text", async ({ page }) => {

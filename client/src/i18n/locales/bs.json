@@ -2664,7 +2664,7 @@
   },
   "orderSettings": {
     "title": "Narudžbe i dostava",
-    "delivery": "Nudim dostavu",
+    "delivery": "Moguća dostava by {{provider}}",
     "deliveryOnHint": "Restorani mogu birati dostavu ili preuzimanje.",
     "deliveryOffHint": "Restorani mogu samo preuzeti narudžbu u prodavnici.",
     "preparation": "Vrijeme pripreme",
@@ -2766,14 +2766,16 @@
     "hero": {
       "text": "Prodajte hranu kojoj uskoro ističe rok umjesto da je bacite. Restorani iz vašeg grada je čekaju, a vi vraćate novac u kasu.",
       "addProduct": "Dodaj proizvod",
-      "orders": "Narudžbe",
       "shopkeeper": "Prodavač drži gajbu punu povrća",
       "bubble": [
         "Bolje popust nego otpad!",
         "Ova gajba ide restoranu, ne u kontejner.",
         "Prodano prije roka, spašeno od bacanja.",
         "Svaki kilogram se računa!"
-      ]
+      ],
+      "receiving": "Primam narudžbe",
+      "receivingError": "Promjena nije sačuvana. Pokušajte ponovo.",
+      "paused": "Narudžbe pauzirane"
     },
     "stats": {
       "foodSavedTip": "Sva hrana koju su restorani preuzeli od vas, umjesto da završi u smeću. Litre računamo kao kilograme, a proizvodi u komadima nisu uračunati.",
