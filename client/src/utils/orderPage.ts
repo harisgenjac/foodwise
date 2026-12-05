@@ -8,10 +8,6 @@ import {
   arrivalForTiming,
   autoRejectedOrder,
   courierTiming,
-  delayedArrival,
-  LATE_GRACE_MINUTES,
-  minutesSince,
-  minutesUntil,
   type CourierTiming,
   cancelInfo,
   clockOrDay,
@@ -48,7 +44,7 @@ export const listOrder = (order: OrderDetails): Order => ({
 });
 
 // The courier's timing lives in orderSteps.ts (the steps show it too); re-exported for the page.
-export { courierTiming, delayedArrival, LATE_GRACE_MINUTES, minutesSince, minutesUntil };
+export { courierTiming };
 export type { CourierTiming };
 
 // The arrival time to show next to the timing: the estimate, or the moved one once late.

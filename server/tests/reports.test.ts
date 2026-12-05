@@ -1,6 +1,10 @@
 import request from "supertest";
 import app from "../src/app.js";
 import pool from "../src/config/db.js";
+import { ownReportName, ownReportRows, parsePeriod, type ReportType } from "../src/services/reports.js";
+import { csvHeader, csvLines } from "../src/utils/csv.js";
+import type { ReportLanguage } from "../src/utils/reportLabels.js";
+import type { Role } from "../src/types/auth.js";
 import { cleanupUsers, createProduct, futureDate, registerAndLogin, userId, type Agent, insertOrderItem } from "./helpers.js";
 
 const STORE_A = "reports-store-a@test.com";
@@ -9,7 +13,6 @@ const RESTAURANT_A = "reports-restaurant-a@test.com";
 const RESTAURANT_B = "reports-restaurant-b@test.com";
 
 let store: Agent;
-let restaurant: Agent;
 
 const setBusiness = async (email: string, businessName: string, city: string) => {
   await pool.query(
@@ -69,10 +72,20 @@ const parse = (text: string) =>
 
 const period = (fromDaysAgo = 30, toDaysAgo = 0) => ({ from: futureDate(-fromDaysAgo), to: futureDate(-toDaysAgo) });
 
+// A report's CSV as the report job writes it (services/reportRequests.ts): the header, then the rows.
+const report = async (email: string, role: Role, type: ReportType, reportPeriod = period(), lang: ReportLanguage = "bs") => {
+  const { headers, rows } = await ownReportRows(type, role, await userId(email), reportPeriod, lang);
+  return csvHeader(headers) + csvLines(rows);
+};
+const storeReport = (type: ReportType, reportPeriod = period(), lang: ReportLanguage = "bs") =>
+  report(STORE_A, "STORE", type, reportPeriod, lang);
+const restaurantReport = (type: ReportType, reportPeriod = period(), lang: ReportLanguage = "bs") =>
+  report(RESTAURANT_A, "RESTAURANT", type, reportPeriod, lang);
+
 describe("Reports", () => {
   beforeEach(async () => {
     store = await registerAndLogin(STORE_A, "STORE");
-    restaurant = await registerAndLogin(RESTAURANT_A, "RESTAURANT");
+    await registerAndLogin(RESTAURANT_A, "RESTAURANT");
     await setBusiness(STORE_A, "Market A", "Sarajevo");
     await setBusiness(RESTAURANT_A, "Restoran A", "Tuzla");
   });
@@ -83,7 +96,7 @@ describe("Reports", () => {
 
   describe("period validation", () => {
     it("requires a login", async () => {
-      const response = await request(app).get("/api/reports/sales").query(period());
+      const response = await request(app).get("/api/reports/requests");
       expect(response.status).toBe(401);
     });
 
@@ -93,33 +106,21 @@ describe("Reports", () => {
       ["a wrong format", { from: "01.03.2026", to: "2026-03-31" }],
       ["from after to", { from: "2026-03-02", to: "2026-03-01" }],
       ["more than 366 days", { from: "2025-01-01", to: "2026-01-02" }],
-    ])("rejects %s", async (_label, query) => {
-      for (const report of ["sales", "impact"]) {
-        const response = await store.get(`/api/reports/${report}`).query(query);
-        expect(response.status).toBe(400);
-        expect(response.body.error).toBe("Invalid period.");
-      }
+    ])("rejects %s", (_label, query) => {
+      expect(parsePeriod(query)).toBeNull();
     });
 
-    it("accepts a full leap year and a single day", async () => {
-      expect((await store.get("/api/reports/sales").query({ from: "2028-01-01", to: "2028-12-31" })).status).toBe(200);
-      expect((await store.get("/api/reports/impact").query({ from: "2026-05-05", to: "2026-05-05" })).status).toBe(200);
+    it("accepts a full leap year and a single day", () => {
+      expect(parsePeriod({ from: "2028-01-01", to: "2028-12-31" })).toEqual({ from: "2028-01-01", to: "2028-12-31" });
+      expect(parsePeriod({ from: "2026-05-05", to: "2026-05-05" })).toEqual({ from: "2026-05-05", to: "2026-05-05" });
     });
   });
 
-  describe("GET /api/reports/sales", () => {
-    it("sends a CSV attachment named after the role and the period", async () => {
-      const { from, to } = period();
-      const storeResponse = await store.get("/api/reports/sales").query({ from, to });
-      expect(storeResponse.status).toBe(200);
-      expect(storeResponse.headers["content-type"]).toMatch(/^text\/csv; charset=utf-8/);
-      expect(storeResponse.headers["content-disposition"]).toBe(`attachment; filename="prodaja-${from}-${to}.csv"`);
-      expect(storeResponse.text.startsWith("﻿Datum preuzimanja;")).toBe(true);
-
-      const restaurantResponse = await restaurant.get("/api/reports/sales").query({ from, to, lang: "en" });
-      expect(restaurantResponse.headers["content-disposition"]).toBe(
-        `attachment; filename="purchases-${from}-${to}.csv"`,
-      );
+  describe("sales", () => {
+    it("is a CSV with a BOM, named after the role", async () => {
+      expect((await storeReport("sales")).startsWith("﻿Datum preuzimanja;")).toBe(true);
+      expect(ownReportName("sales", "STORE", "bs")).toBe("prodaja");
+      expect(ownReportName("sales", "RESTAURANT", "en")).toBe("purchases");
     });
 
     it("lists the store's picked-up order items in the period with the restaurant and totals", async () => {
@@ -132,8 +133,7 @@ describe("Reports", () => {
       const otherStore = await registerAndLogin(STORE_B, "STORE");
       await insertPickup((await createProduct(otherStore)).id, RESTAURANT_A);
 
-      const response = await store.get("/api/reports/sales").query(period());
-      const [headers, ...rows] = parse(response.text);
+      const [headers, ...rows] = parse(await storeReport("sales"));
 
       expect(headers).toEqual([
         "Datum preuzimanja",
@@ -162,8 +162,7 @@ describe("Reports", () => {
       await registerAndLogin(RESTAURANT_B, "RESTAURANT");
       await insertPickup(product.id, RESTAURANT_B);
 
-      const response = await restaurant.get("/api/reports/sales").query({ ...period(), lang: "en" });
-      const [headers, ...rows] = parse(response.text);
+      const [headers, ...rows] = parse(await restaurantReport("sales", period(), "en"));
 
       expect(headers?.slice(0, 6)).toEqual(["Pickup date", "Order", "Product", "Category", "Store", "City"]);
       expect(rows).toEqual([
@@ -176,17 +175,15 @@ describe("Reports", () => {
       const product = await createProduct(store, { name: "=HYPERLINK(1)" });
       await insertPickup(product.id, RESTAURANT_A);
 
-      const response = await store.get("/api/reports/sales").query(period());
-      expect(parse(response.text)[1]?.[2]).toBe("'=HYPERLINK(1)");
+      expect(parse(await storeReport("sales"))[1]?.[2]).toBe("'=HYPERLINK(1)");
     });
 
     it("has only the header and a zero total when nothing was picked up", async () => {
-      const response = await store.get("/api/reports/sales").query(period());
-      expect(parse(response.text).slice(1)).toEqual([["Ukupno", "", "", "", "", "", "", "", "", "", "0", "0"]]);
+      expect(parse(await storeReport("sales")).slice(1)).toEqual([["Ukupno", "", "", "", "", "", "", "", "", "", "0", "0"]]);
     });
   });
 
-  describe("GET /api/reports/impact", () => {
+  describe("impact", () => {
     it("adds up food saved per month in kg, l and pieces, plus a total row", async () => {
       const kg = await createProduct(store, { unit: "kg", quantity: 100, original_price: 10 });
       const grams = await createProduct(store, { unit: "g", quantity: 5000, original_price: 1, discounted_price: 0.5 });
@@ -207,8 +204,7 @@ describe("Reports", () => {
         (await pool.query<{ month: string }>("SELECT to_char(CURRENT_DATE - $1::int, 'YYYY-MM') AS month", [daysAgo]))
           .rows[0]!.month;
 
-      const response = await store.get("/api/reports/impact").query(period(100));
-      const [headers, ...rows] = parse(response.text);
+      const [headers, ...rows] = parse(await storeReport("impact", period(100)));
 
       expect(headers).toEqual([
         "Mjesec",
@@ -233,18 +229,17 @@ describe("Reports", () => {
       const item = await insertPickup(kg.id, RESTAURANT_A, { daysAgo: 2, quantity: 2, unitPrice: 5 });
       await addItem(item, pieces.id, 3, 5);
 
-      const [, ...rows] = parse((await store.get("/api/reports/impact").query(period())).text);
+      const [, ...rows] = parse(await storeReport("impact"));
       expect(rows.at(-1)).toEqual(["Ukupno", "1", "1", "2", "0", "3", "25", "25"]);
-      const sales = parse((await store.get("/api/reports/sales").query(period())).text);
+      const sales = parse(await storeReport("sales"));
       expect(sales.slice(1, 3).map((row) => row[1])).toEqual([await codeOf(item), await codeOf(item)]);
     });
 
     it("counts stores for a restaurant and returns a zero total for an empty period", async () => {
-      const response = await restaurant.get("/api/reports/impact").query({ ...period(), lang: "en" });
-      const [headers, ...rows] = parse(response.text);
+      const [headers, ...rows] = parse(await restaurantReport("impact", period(), "en"));
       expect(headers?.[2]).toBe("Stores");
       expect(rows).toEqual([["Total", "0", "0", "0", "0", "0", "0", "0"]]);
-      expect(response.headers["content-disposition"]).toContain('filename="impact-');
+      expect(ownReportName("impact", "RESTAURANT", "en")).toBe("impact");
     });
   });
 });

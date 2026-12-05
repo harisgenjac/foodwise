@@ -172,25 +172,6 @@ describe("Pickups", () => {
     });
   });
 
-  describe("GET /api/orders/pickups/counts", () => {
-    it("counts today, upcoming and completed pickups", async () => {
-      const product = await createProduct(store, { quantity: 20 });
-      await insertItem(product.id, RESTAURANT_A, { days: 0, time: "00:00:01" });
-      await insertItem(product.id, RESTAURANT_A, { days: 3 });
-      await insertItem(product.id, RESTAURANT_A, { status: "Completed", days: -1 });
-
-      const storeCounts = await store.get("/api/orders/pickups/counts");
-      expect(storeCounts.status).toBe(200);
-      expect(storeCounts.body.counts).toEqual({ today: 1, upcoming: 1, completed: 1 });
-    });
-
-    it("is the store's: a restaurant gets 403", async () => {
-      const response = await restaurant.get("/api/orders/pickups/counts");
-      expect(response.status).toBe(403);
-      expect(response.body.error).toBe("You do not have the required role for this action.");
-    });
-  });
-
   describe("POST /api/orders/:id/complete", () => {
     it("marks a Confirmed order Completed and notifies the restaurant", async () => {
       const product = await createProduct(store);

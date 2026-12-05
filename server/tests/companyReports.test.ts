@@ -1,5 +1,8 @@
 import pool from "../src/config/db.js";
 import { waitForReportJobs } from "../src/services/reportRequests.js";
+import { type CompanyReportType, companyReportBranchIds, companyReportName, companyReportRows } from "../src/services/companyReports.js";
+import { csvHeader, csvLines } from "../src/utils/csv.js";
+import type { ReportLanguage } from "../src/utils/reportLabels.js";
 import {
   type Agent,
   cleanupCompanies,
@@ -26,9 +29,9 @@ const EMAILS = [HQ, OTHER_HQ, CENTAR, BREZA, QUIET, OTHER_BRANCH, RESTAURANT_A, 
 
 const COMPANY = "Coreports Chain";
 const OTHER_COMPANY = "Coreports Other Chain";
-const REPORTS = ["sales", "impact", "branches"];
 
 let hq: Agent;
+let companyId: number;
 let centarId: number;
 let brezaId: number;
 let quietId: number;
@@ -65,14 +68,18 @@ const parse = (text: string) =>
 
 const period = (fromDaysAgo = 30, toDaysAgo = 0) => ({ from: futureDate(-fromDaysAgo), to: futureDate(-toDaysAgo) });
 
-const report = async (name: string, query: Record<string, unknown> = {}) => {
-  const response = await hq.get(`/api/company/reports/${name}`).query({ ...period(), ...query });
-  expect(response.status).toBe(200);
-  return { response, rows: parse(response.text) };
+// A company report's rows as the report job writes them (services/reportRequests.ts), over every
+// branch of the company or only `branchId`.
+const report = async (
+  type: CompanyReportType,
+  { branchId = null, lang = "bs" }: { branchId?: number | null; lang?: ReportLanguage } = {},
+) => {
+  const { headers, rows } = await companyReportRows(type, await companyReportBranchIds(companyId, branchId), period(), lang);
+  return parse(csvHeader(headers) + csvLines(rows));
 };
 
 beforeEach(async () => {
-  const companyId = await insertCompany(COMPANY);
+  companyId = await insertCompany(COMPANY);
   const otherCompanyId = await insertCompany(OTHER_COMPANY);
   await insertUser(HQ, "COMPANY", null, null, companyId);
   await insertUser(OTHER_HQ, "COMPANY", null, null, otherCompanyId);
@@ -105,44 +112,13 @@ afterEach(async () => {
   await cleanupCompanies([COMPANY, OTHER_COMPANY]);
 });
 
+// The headquarters' report contents (services/companyReports.ts). Access, the period and the branch
+// check are tested on the request endpoints below.
 describe("company reports", () => {
-  it("are only for the headquarters", async () => {
-    const branch = await login(CENTAR);
-    for (const name of REPORTS) {
-      expect((await branch.get(`/api/company/reports/${name}`).query(period())).status).toBe(403);
-    }
-  });
-
-  it.each([
-    ["missing dates", {}],
-    ["an invalid date", { from: "2026-02-31", to: "2026-03-01" }],
-    ["from after to", { from: "2026-03-02", to: "2026-03-01" }],
-    ["more than 366 days", { from: "2025-01-01", to: "2026-01-02" }],
-  ])("reject %s", async (_label, query) => {
-    for (const name of REPORTS) {
-      const response = await hq.get(`/api/company/reports/${name}`).query(query);
-      expect(response.status).toBe(400);
-      expect(response.body.error).toBe("Invalid period.");
-    }
-  });
-
-  it("answer 404 for a branch of another company or an invalid id", async () => {
-    for (const name of REPORTS) {
-      for (const branchId of [otherBranchId, "abc"]) {
-        const response = await hq.get(`/api/company/reports/${name}`).query({ ...period(), branch_id: branchId });
-        expect(response.status).toBe(404);
-        expect(response.body.error).toBe("Branch not found.");
-      }
-    }
-  });
-
-  describe("GET /api/company/reports/sales", () => {
+  describe("sales", () => {
     it("lists every branch's pickups with the branch first", async () => {
-      const { response, rows } = await report("sales");
-      expect(response.headers["content-type"]).toBe("text/csv; charset=utf-8");
-      expect(response.headers["content-disposition"]).toBe(
-        `attachment; filename="prodaja-firma-${period().from}-${period().to}.csv"`,
-      );
+      const rows = await report("sales");
+      expect(companyReportName("sales", "bs")).toBe("prodaja-firma");
       expect(rows[0]).toEqual([
         "Poslovnica",
         "Datum preuzimanja",
@@ -168,20 +144,18 @@ describe("company reports", () => {
     });
 
     it("narrows to one branch, in English", async () => {
-      const { response, rows } = await report("sales", { branch_id: brezaId, lang: "en" });
-      expect(response.headers["content-disposition"]).toBe(
-        `attachment; filename="company-sales-${period().from}-${period().to}.csv"`,
-      );
+      const rows = await report("sales", { branchId: brezaId, lang: "en" });
+      expect(companyReportName("sales", "en")).toBe("company-sales");
       expect(rows[0]!.slice(0, 3)).toEqual(["Branch", "Pickup date", "Order"]);
       expect(rows.slice(1, -1).map((row) => row[0])).toEqual(["Coreports Breza"]);
       expect(rows.at(-1)!.slice(-2)).toEqual(["6", "9"]);
     });
   });
 
-  describe("GET /api/company/reports/impact", () => {
+  describe("impact", () => {
     it("adds up the company per month, counting each restaurant once", async () => {
-      const { response, rows } = await report("impact");
-      expect(response.headers["content-disposition"]).toContain('filename="uticaj-firma-');
+      const rows = await report("impact");
+      expect(companyReportName("impact", "bs")).toBe("uticaj-firma");
       expect(rows[0]![2]).toBe("Broj restorana");
       const total = rows.at(-1)!;
       // 3 pickups by 2 restaurants: 2 kg, 1,50 l, 4 pieces, 26 KM paid, 49 KM saved.
@@ -189,8 +163,8 @@ describe("company reports", () => {
     });
 
     it("narrows to one branch, in English", async () => {
-      const { response, rows } = await report("impact", { branch_id: centarId, lang: "en" });
-      expect(response.headers["content-disposition"]).toContain('filename="company-impact-');
+      const rows = await report("impact", { branchId: centarId, lang: "en" });
+      expect(companyReportName("impact", "en")).toBe("company-impact");
       expect(rows[0]).toEqual([
         "Month",
         "Pickups",
@@ -205,10 +179,10 @@ describe("company reports", () => {
     });
   });
 
-  describe("GET /api/company/reports/branches", () => {
+  describe("branches", () => {
     it("has a row per branch, also without pickups or deactivated, and a total", async () => {
-      const { response, rows } = await report("branches");
-      expect(response.headers["content-disposition"]).toContain('filename="poslovnice-');
+      const rows = await report("branches");
+      expect(companyReportName("branches", "bs")).toBe("poslovnice");
       expect(rows).toEqual([
         [
           "Poslovnica",
@@ -230,8 +204,8 @@ describe("company reports", () => {
     });
 
     it("narrows to one branch, in English", async () => {
-      const { response, rows } = await report("branches", { branch_id: quietId, lang: "en" });
-      expect(response.headers["content-disposition"]).toContain('filename="branches-');
+      const rows = await report("branches", { branchId: quietId, lang: "en" });
+      expect(companyReportName("branches", "en")).toBe("branches");
       expect(rows[0]!.slice(0, 4)).toEqual(["Branch", "Status", "Pickups", "Restaurants"]);
       expect(rows.slice(1)).toEqual([
         ["Coreports Mirna", "Active", "0", "0", "0", "0", "0", "0", "0"],
@@ -276,7 +250,7 @@ describe("requested company reports", () => {
     }
   });
 
-  it("generate the report over every branch, like the direct download", async () => {
+  it("generate the report over every branch", async () => {
     const created = await requestCompanyReport(hq, { type: "sales" });
     expect(created.status).toBe(201);
     expect(created.body.message).toBe("Report requested.");
@@ -296,8 +270,7 @@ describe("requested company reports", () => {
     const file = await download(hq, created.body.request.id);
     expect(file.status).toBe(200);
     expect(file.headers["content-disposition"]).toBe(`attachment; filename="prodaja-firma-${period().from}-${period().to}.csv"`);
-    const direct = await report("sales");
-    expect(parse(file.text)).toEqual(direct.rows);
+    expect(parse(file.text)).toEqual(await report("sales"));
 
     const notification = await pool.query(
       "SELECT notifications.type FROM notifications WHERE notifications.user_id = $1",

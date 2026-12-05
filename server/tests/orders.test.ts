@@ -391,11 +391,6 @@ describe("order lists and details", () => {
     expect(todayList.body.orders.map((order: { id: number }) => order.id)).toEqual([today.orderId]);
     const upcomingList = await store.get("/api/orders/pickups?scope=upcoming");
     expect(upcomingList.body.orders.map((order: { id: number }) => order.id)).toEqual([upcoming.orderId]);
-    expect((await store.get("/api/orders/pickups/counts")).body.counts).toEqual({
-      today: 1,
-      upcoming: 1,
-      completed: 0,
-    });
     expect((await store.get("/api/orders/pickups?scope=nope")).status).toBe(400);
   });
 });

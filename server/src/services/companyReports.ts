@@ -22,8 +22,8 @@ import { BRANCH_STATUS } from "./branches.js";
 
 // The headquarters' reports over its branches (/api/company/reports), with the rules of a store's own
 // reports: the same period limits, language and CSV format. Deactivated branches are included, since
-// their history stays. They are downloaded at once (GET /reports/<type>) or requested and generated
-// in the background (/reports/requests, see services/reportRequests.ts).
+// their history stays. They are requested and generated in the background (/reports/requests, see
+// services/reportRequests.ts).
 
 export const COMPANY_REPORT_TYPES = ["sales", "impact", "branches"] as const;
 export type CompanyReportType = (typeof COMPANY_REPORT_TYPES)[number];

@@ -226,22 +226,9 @@
     "pickupTime": "Pickup time",
     "timePlaceholder": "HH:MM",
     "invalidTime": "Enter a time as HH:MM (00:00–23:59).",
-    "pickupDateOutOfRange": "The date must be between today and the expiry date.",
-    "pickupTimePassed": "This time has already passed. Choose a later time."
+    "pickupDateOutOfRange": "The date must be between today and the expiry date."
   },
   "filters": {
-    "searchByName": "Search by name",
-    "allCategories": "-- All categories --",
-    "selectStatus": "-- Product status --",
-    "expiryDate": "-- Expiry date --",
-    "today": "Today",
-    "tomorrow": "Tomorrow",
-    "within3Days": "Within 3 days",
-    "within7Days": "Within 7 days",
-    "button": "Filters",
-    "done": "Done",
-    "showResults_one": "Show {{count}} result",
-    "showResults_other": "Show {{count}} results",
     "clear": "Clear filters",
     "sortBy": "Sort by",
     "sortNearest": "Nearest first",
@@ -482,7 +469,6 @@
   "dashboard": {
     "appTitle": "Welcome to Još vrijedi",
     "appSubtitle": "Less waste. More taste.",
-    "price": "Price",
     "quantity": "Quantity",
     "expiryDate": "Expiry date",
     "pickupDate": "Pickup",
@@ -1635,7 +1621,6 @@
       "COMPANY_REJECTED": "Rejected by HQ"
     },
     "profile": {
-      "title": "Subscription and credits",
       "viewCredits": "View credits",
       "currentPlan": "Current plan",
       "noPlan": "No subscription",
@@ -1961,7 +1946,6 @@
       "columnActions": "Actions"
     },
     "reports": {
-      "title": "Reports",
       "subtitle": "Request a report for a period and a branch. When it is ready, download it as a CSV for Excel.",
       "branch": "Branch",
       "allBranches": "All branches",
@@ -2121,8 +2105,6 @@
     "mySubtitle": "Follow your orders, the stores' answers and the pickup times.",
     "storeTitle": "Orders",
     "storeSubtitle": "Answer restaurants' new orders and follow the accepted ones.",
-    "count_one": "{{count}} order",
-    "count_other": "{{count}} orders",
     "itemCount_one": "{{count}} item",
     "itemCount_other": "{{count}} items",
     "moreItems_one": "{{first}} + {{count}} more",
@@ -2137,9 +2119,7 @@
     "partialOn": "Accepted (the store may accept less)",
     "partialOff": "Whole order only",
     "sendChangesTitle": "Changes when sending",
-    "searchProduct": "Search by product",
     "searchCode": "Order code",
-    "selectStatus": "Order status",
     "noResultsTitle": "No results",
     "noResultsSubtitle": "Try changing or removing the filters.",
     "storeEmptyTitle": "No orders yet",
@@ -2152,7 +2132,6 @@
     "notFoundSubtitle": "The order does not exist or you do not have access to it.",
     "backToList": "Back to orders",
     "viewUser": "User profile",
-    "decideButton": "Decide",
     "cancelButton": "Cancel order",
     "cancelConfirmation": "Cancel this order?",
     "cancelConfirmationText": "Order {{code}} with {{business}} will be cancelled.",
@@ -2269,7 +2248,6 @@
       "fee": "Delivery price (estimate)",
       "courierPickup": "Courier arrives at the store",
       "cardLabel": "Delivery",
-      "badge": "Delivery",
       "statusLabel": "Delivery status",
       "status": {
         "CREATED": "Delivery booked, waiting for a courier",
@@ -2363,8 +2341,6 @@
       "status": "Status",
       "courier": "Courier",
       "noCourier": "No courier assigned yet.",
-      "vehicle": "Vehicle",
-      "phone": "Phone",
       "readyAt": "Ready for the courier",
       "pickupEstimate": "Courier at the store",
       "deliveryEstimate": "Arrival at the restaurant",
@@ -2397,8 +2373,7 @@
       "estimate": "estimate",
       "final": "final",
       "goods": "Products",
-      "delivery": "Delivery ({{kind}})",
-      "total": "Total"
+      "delivery": "Delivery ({{kind}})"
     }
   },
   "cart": {
@@ -2435,8 +2410,7 @@
     "checkout": {
       "pending": "You have {{pending}} of at most {{max}} orders waiting for the stores' answer.",
       "notSent": "The order was not sent because the cart changed meanwhile. Check the cart and send it again.",
-      "sendError": "The order was not sent. Please try again.",
-      "pickupUntil": "Pickup by {{date}} at the latest (the earliest expiry in the cart)."
+      "sendError": "The order was not sent. Please try again."
     },
     "sent": {
       "pickup": "Pickup today at {{time}}.",
@@ -2578,7 +2552,6 @@
   },
   "location": {
     "title": "Location on the map",
-    "description": "The exact location of your business, needed for delivery.",
     "set": "The location is set on the map.",
     "missing": "The location is not set yet. It will be needed for delivery.",
     "hint": "Click the map where the entrance of your business is, or drag the pin. The location is saved with the rest of the profile.",

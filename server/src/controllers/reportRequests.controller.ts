@@ -21,7 +21,7 @@ import { reportFilePath } from "../services/storage.js";
 // /api/company/reports/requests (COMPANY); each request is only its owner's.
 
 // POST /reports/requests { type, from, to, lang }: a report of the caller's role for a period
-// (the same rules as the direct downloads), generated in the background. A company may add
+// (services/reports.ts and services/companyReports.ts), generated in the background. A company may add
 // `branch_id` (one of its branches, otherwise 404) to narrow the report to that branch.
 export const requestReport = async (req: Request, res: Response) => {
   const { id: userId, role } = req.user!;

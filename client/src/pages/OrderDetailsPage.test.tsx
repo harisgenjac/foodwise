@@ -230,7 +230,6 @@ describe("OrderDetailsPage (store)", () => {
   it("opens the whole decision from Prihvati, and rejecting the order from Odbij", async () => {
     const pending = makeOrderDetails({ id: 8 });
     const { unmount } = renderPage(STORE, pending);
-    expect(screen.queryByRole("button", { name: t("orders.decideButton") })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: t("storeOrderPage.accept") }));
     expect(screen.getByRole("heading", { name: t("orders.decision.title", { code: "#K7PM" }) })).toBeInTheDocument();
     unmount();

@@ -228,23 +228,9 @@
     "pickupTime": "Vrijeme preuzimanja",
     "timePlaceholder": "HH:MM",
     "invalidTime": "Unesite vrijeme u formatu HH:MM (00:00–23:59).",
-    "pickupDateOutOfRange": "Datum mora biti između danas i datuma isteka.",
-    "pickupTimePassed": "Ovo vrijeme je već prošlo. Izaberite kasnije vrijeme."
+    "pickupDateOutOfRange": "Datum mora biti između danas i datuma isteka."
   },
   "filters": {
-    "searchByName": "Pretraga po imenu",
-    "allCategories": "-- Sve kategorije --",
-    "selectStatus": "-- Status proizvoda --",
-    "expiryDate": "-- Rok trajanja --",
-    "today": "Danas",
-    "tomorrow": "Sutra",
-    "within3Days": "Unutar 3 dana",
-    "within7Days": "Unutar 7 dana",
-    "button": "Filteri",
-    "done": "Gotovo",
-    "showResults_one": "Prikaži {{count}} rezultat",
-    "showResults_few": "Prikaži {{count}} rezultata",
-    "showResults_other": "Prikaži {{count}} rezultata",
     "clear": "Očisti filtere",
     "sortBy": "Sortiraj po",
     "sortNearest": "Najbliže prvo",
@@ -492,7 +478,6 @@
   "dashboard": {
     "appTitle": "Dobrodošli na platformu Još vrijedi",
     "appSubtitle": "Ne bacaj hranu. Uživaj u ukusu.",
-    "price": "Cijena",
     "quantity": "Količina",
     "expiryDate": "Datum isteka",
     "pickupDate": "Preuzimanje",
@@ -1669,7 +1654,6 @@
       "COMPANY_REJECTED": "Centrala odbila"
     },
     "profile": {
-      "title": "Pretplata i krediti",
       "viewCredits": "Pregled kredita",
       "currentPlan": "Trenutni plan",
       "noPlan": "Bez pretplate",
@@ -2002,7 +1986,6 @@
       "columnActions": "Akcije"
     },
     "reports": {
-      "title": "Izvještaji",
       "subtitle": "Zatražite izvještaj za period i poslovnicu. Kad bude spreman, preuzmite ga kao CSV za Excel.",
       "branch": "Poslovnica",
       "allBranches": "Sve poslovnice",
@@ -2162,9 +2145,6 @@
     "mySubtitle": "Pratite narudžbe, odgovore prodavnica i termine preuzimanja.",
     "storeTitle": "Narudžbe",
     "storeSubtitle": "Odgovorite na nove narudžbe restorana i pratite prihvaćene.",
-    "count_one": "{{count}} narudžba",
-    "count_few": "{{count}} narudžbe",
-    "count_other": "{{count}} narudžbi",
     "itemCount_one": "{{count}} stavka",
     "itemCount_few": "{{count}} stavke",
     "itemCount_other": "{{count}} stavki",
@@ -2181,9 +2161,7 @@
     "partialOn": "Prihvaćena (prodavnica može prihvatiti manje)",
     "partialOff": "Samo cijela narudžba",
     "sendChangesTitle": "Promjene pri slanju",
-    "searchProduct": "Pretraga po proizvodu",
     "searchCode": "Kod narudžbe",
-    "selectStatus": "Status narudžbe",
     "noResultsTitle": "Nema rezultata",
     "noResultsSubtitle": "Pokušajte promijeniti ili ukloniti filtere.",
     "storeEmptyTitle": "Još nemate narudžbi",
@@ -2196,7 +2174,6 @@
     "notFoundSubtitle": "Narudžba ne postoji ili nemate pristup njoj.",
     "backToList": "Nazad na narudžbe",
     "viewUser": "Profil korisnika",
-    "decideButton": "Odluči",
     "cancelButton": "Otkaži narudžbu",
     "cancelConfirmation": "Otkazati ovu narudžbu?",
     "cancelConfirmationText": "Narudžba {{code}} kod {{business}} će biti otkazana.",
@@ -2314,7 +2291,6 @@
       "fee": "Cijena dostave (okvirno)",
       "courierPickup": "Kurir dolazi u prodavnicu",
       "cardLabel": "Dostava",
-      "badge": "Dostava",
       "statusLabel": "Stanje dostave",
       "status": {
         "CREATED": "Dostava naručena, čeka kurira",
@@ -2408,8 +2384,6 @@
       "status": "Status",
       "courier": "Kurir",
       "noCourier": "Kurir još nije dodijeljen.",
-      "vehicle": "Vozilo",
-      "phone": "Telefon",
       "readyAt": "Spremno za kurira",
       "pickupEstimate": "Kurir u prodavnici",
       "deliveryEstimate": "Dolazak u restoran",
@@ -2442,8 +2416,7 @@
       "estimate": "okvirno",
       "final": "konačno",
       "goods": "Proizvodi",
-      "delivery": "Dostava ({{kind}})",
-      "total": "Ukupno"
+      "delivery": "Dostava ({{kind}})"
     }
   },
   "cart": {
@@ -2480,8 +2453,7 @@
     "checkout": {
       "pending": "Imate {{pending}} od najviše {{max}} narudžbi koje čekaju odgovor prodavnice.",
       "notSent": "Narudžba nije poslana jer se korpa u međuvremenu promijenila. Provjerite korpu i pošaljite ponovo.",
-      "sendError": "Narudžba nije poslana. Pokušajte ponovo.",
-      "pickupUntil": "Preuzimanje najkasnije {{date}} (najraniji rok trajanja u korpi)."
+      "sendError": "Narudžba nije poslana. Pokušajte ponovo."
     },
     "sent": {
       "pickup": "Preuzimanje danas u {{time}}.",
@@ -2624,7 +2596,6 @@
   },
   "location": {
     "title": "Lokacija na mapi",
-    "description": "Tačna lokacija vašeg objekta, potrebna za dostavu.",
     "set": "Lokacija je označena na mapi.",
     "missing": "Lokacija još nije označena. Bit će potrebna za dostavu.",
     "hint": "Kliknite na mapu na mjesto ulaza u vaš objekat ili povucite pin. Lokacija se sprema s ostatkom profila.",

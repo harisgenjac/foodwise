@@ -16,7 +16,6 @@ import {
   unprepareOrder,
 } from "../services/orders/actions.js";
 import {
-  countPickupOrders,
   getOrderDetails,
   listMineOrders,
   listPackingList,
@@ -77,15 +76,6 @@ export const getOrderPickups = async (req: Request, res: Response) => {
     const result = await listPickupOrders(req.user!.id, req.query);
     if (!result) return res.status(400).json({ error: "Invalid filter." });
     return res.status(200).json({ message: "Pickups fetched successfully.", ...result });
-  } catch (error) {
-    return sendError(res, error, "An error occurred while fetching pickups.");
-  }
-};
-
-export const getOrderPickupCounts = async (req: Request, res: Response) => {
-  try {
-    const counts = await countPickupOrders(req.user!.id);
-    return res.status(200).json({ message: "Pickups fetched successfully.", counts });
   } catch (error) {
     return sendError(res, error, "An error occurred while fetching pickups.");
   }

@@ -1,12 +1,6 @@
-import type { FulfilmentMethod, ProblemReason, ProblemStatus } from "../types/index.js";
+import type { ProblemStatus } from "../types/index.js";
 
-// Problem reports on orders (POST /orders/:id/problems, the admin's "Prijave problema"). The reasons
-// a restaurant can choose depend on the order's method (the server checks them the same way).
-export const PROBLEM_REASONS: Record<FulfilmentMethod, ProblemReason[]> = {
-  DELIVERY: ["LATE", "MISSING_ITEM", "DAMAGED", "COURIER", "PAYMENT", "OTHER"],
-  PICKUP: ["PICKUP_TIME", "MISSING_ITEM", "DAMAGED", "STORE", "OTHER"],
-};
-
+// Problem reports on orders (POST /orders/:id/problems, the admin's "Prijave problema").
 export const PROBLEM_STATUSES: ProblemStatus[] = ["OPEN", "IN_PROGRESS", "RESOLVED"];
 
 export const PROBLEM_STATUS_STYLES: Record<ProblemStatus, string> = {
