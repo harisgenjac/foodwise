@@ -1,4 +1,4 @@
-// Accounts for the seeds. The demo seed (seedDemo.ts) and the e2e seed (e2e/support/seed.ts) both
+// Accounts for the seeds. The demo seed (demoData.ts) and the e2e seed (e2e/support/seed.ts) both
 // write their accounts through these, so the two cannot drift apart.
 // Every function takes anything with `query` (a pg Client or PoolClient): the e2e package has
 // its own copy of pg, so pg's classes are not part of the signatures.

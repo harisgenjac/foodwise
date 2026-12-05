@@ -1,6 +1,6 @@
 // The e2e seed: empties every data table and creates a small, fixed set of accounts (see
-// accounts.ts). Not the local seeds (server/src/scripts/seed.ts, seedDemo.ts): only what the tests
-// need. The accounts are written with the same helpers the local seeds use
+// accounts.ts). Not the demo seed (server/src/scripts/demoData.ts): only what the tests
+// need. The accounts are written with the same helpers the demo seed uses
 // (server/src/scripts/seedAccounts.ts), so the two cannot drift apart.
 import bcrypt from "bcryptjs";
 import pg from "pg";
