@@ -9,7 +9,7 @@ const BUTTON =
 interface HomeDonateBandProps {
   title: string;
   text: string;
-  // The first button's label ("Doniraj obrok" for a restaurant, "Doniraj hranu" for a store).
+  // The first button's label ("Doniraj hranu" on both home pages).
   donateLabel: string;
 }
 

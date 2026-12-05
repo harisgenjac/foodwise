@@ -31,6 +31,7 @@ import {
   COMPANIES,
   MEAL_TEMPLATES,
   PRODUCT_TEMPLATES,
+  seedImageFor,
   type SeedBusiness,
   type SeedStore,
 } from "./seedData.js";
@@ -537,7 +538,7 @@ async function seed() {
           [
             store.id, template.name, template.description, template.category, template.unit, originalPrice,
             roundPrice(originalPrice * 0.55), randomInt(...template.quantity), randomInt(3, 7), createdAt,
-            suggestedImageFor(template.category),
+            seedImageFor(template, suggestedImageFor),
           ],
         );
       }
@@ -563,7 +564,7 @@ async function seed() {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11) RETURNING id`,
         [
           store.id, template.name, template.description, template.category, originalPrice, price, quantity, template.unit,
-          expiry, postedAt, suggestedImageFor(template.category),
+          expiry, postedAt, seedImageFor(template, suggestedImageFor),
         ],
       );
       const product: SimProduct = {

@@ -14,6 +14,7 @@ import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
 import { formatOrderCode } from "../../utils/orders.js";
 import type { Product } from "../../types/index.js";
+import DecimalInput from "../form/DecimalInput.js";
 
 interface SoldInShopModalProps {
   // A product of the store with its free quantity (`available_quantity`).
@@ -192,14 +193,9 @@ function SoldInShopModal({ product, onClose, onRecorded }: SoldInShopModalProps)
             ) : (
               <div className="space-y-4">
                 <FormField label={t("soldInShop.quantity")} icon={Scale} suffix={unit} required error={errorFor("quantity")}>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0.01"
-                    step="any"
-                    max={max}
+                  <DecimalInput
                     value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
+                    onChange={setQuantity}
                     onBlur={blur("quantity")}
                     className={`${inputStyle} pr-14`}
                   />

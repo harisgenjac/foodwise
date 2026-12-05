@@ -50,6 +50,7 @@ const deliveryOrder = (id: number, status: Order["status"], extra: Partial<Order
 const SUMMARY = {
   total: 65,
   active: 6,
+  history: 59,
   counts: { Pending: 2, Confirmed: 3, InDelivery: 1, Completed: 40, Rejected: 10, Cancelled: 9 },
 };
 
@@ -107,7 +108,7 @@ describe("MyOrdersPage", () => {
     expect(lastListParams()).toMatchObject({ scope: "active", sort: "newest", q: "", method: "", status: "", limit: 12 });
     expect(lastListParams()).not.toHaveProperty("from");
     expect(lastListParams()).not.toHaveProperty("to");
-    await waitFor(() => expect(within(tab("history")).getByText("65")).toBeInTheDocument());
+    await waitFor(() => expect(within(tab("history")).getByText("59")).toBeInTheDocument());
     expect(within(tab("active")).getByText("6")).toBeInTheDocument();
     expect(summaryCalls()).toEqual([["/orders/mine/summary"]]);
     // No header button to Search any more.
@@ -168,25 +169,22 @@ describe("MyOrdersPage", () => {
     await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "active", sort: "pickup", q: "pile", method: "pickup" }));
 
     await userEvent.click(tab("history"));
-    await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "all", sort: "newest", q: "", method: "", status: "", from: "", to: "" }));
+    await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "history", sort: "newest", q: "", method: "", status: "", from: "", to: "" }));
     expect(searchField()).toHaveValue("");
     expect(chips()).toEqual([]);
     expect(sortSelect()).not.toBeInTheDocument();
 
-    // History has every status and the order dates Od/Do.
+    // History has only the closed statuses and the order dates Od/Do.
     await openFilters();
     expect(pillNames(t("myOrders.filters.statusLabel"))).toEqual([
       "Svi",
-      "Na čekanju",
-      "Prihvaćena",
-      "U dostavi",
       "Preuzeto / isporučeno",
       "Odbijeno",
       "Otkazano",
     ]);
     expect(within(panel()).getByRole("group", { name: t("myOrders.filters.periodLabel") })).toBeInTheDocument();
     await userEvent.click(pill(t("myOrders.filters.statusLabel"), "Odbijeno"));
-    await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "all", status: "Rejected" }));
+    await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "history", status: "Rejected" }));
     await userEvent.keyboard("{Escape}");
     expect(chips()).toEqual(["Odbijeno"]);
 
@@ -204,7 +202,7 @@ describe("MyOrdersPage", () => {
     const range = within(panel()).getByRole("group", { name: t("myOrders.filters.periodLabel") });
     await userEvent.type(within(range).getByLabelText(t("myOrders.filters.from")), "01102026");
     await userEvent.tab();
-    await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "all", from: "2026-10-01", to: "" }));
+    await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "history", from: "2026-10-01", to: "" }));
     await userEvent.type(within(range).getByLabelText(t("myOrders.filters.to")), "15102026");
     await userEvent.tab();
     await waitFor(() => expect(lastListParams()).toMatchObject({ from: "2026-10-01", to: "2026-10-15" }));
@@ -465,16 +463,16 @@ describe("MyOrdersPage", () => {
       }),
       order(29, "Kajmak", { code: "PGCZ", status: "Completed", fulfilment_method: "DELIVERY", created_at: at(13, 51, -2), total: "13.40" }),
     ];
-    const renderHistory = (total?: number) => renderPage((params) => (params.scope === "all" ? history : [order(1, "Aktivna")]), total);
+    const renderHistory = (total?: number) => renderPage((params) => (params.scope === "history" ? history : [order(1, "Aktivna")]), total);
     const table = () => screen.getByRole("table", { name: t("myOrders.history.table") });
 
-    it("loads every status newest first, 20 at a time, as a table grouped by the day sent", async () => {
+    it("loads the closed orders newest first, 20 at a time, as a table grouped by the day sent", async () => {
       renderHistory();
       await screen.findByText("Aktivna 2 kg");
       await userEvent.click(tab("history"));
       await within(await screen.findByRole("table")).findByText("#TMWS");
 
-      expect(lastListParams()).toMatchObject({ scope: "all", sort: "newest", limit: 20 });
+      expect(lastListParams()).toMatchObject({ scope: "history", sort: "newest", limit: 20 });
       const headings = within(table()).getAllByRole("columnheader").map((cell) => cell.textContent);
       expect(headings).toEqual(expect.arrayContaining(["Narudžba", "Prodavnica", "Proizvodi", "Način", "Ukupno", "Status"]));
       expect(within(table()).getByText(t("notifications.groups.yesterday"))).toBeInTheDocument();
@@ -519,7 +517,7 @@ describe("MyOrdersPage", () => {
       // The last day may continue on the next page.
       expect(within(table()).getByText("2+ narudžbe")).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: t("myOrders.showMore") }));
-      await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "all", limit: 40 }));
+      await waitFor(() => expect(lastListParams()).toMatchObject({ scope: "history", limit: 40 }));
     });
 
     it("shows the loading state, not the Active list, while History loads, and ignores a late Active response", async () => {
@@ -532,7 +530,7 @@ describe("MyOrdersPage", () => {
         get: {
           "/orders/mine": (params: unknown) => {
             const { scope } = params as { scope: string };
-            const list = scope === "all" ? history : [order(1, "Aktivna")];
+            const list = scope === "history" ? history : [order(1, "Aktivna")];
             return new Promise((resolve) => {
               pending.push({ scope, respond: () => resolve({ orders: list, total: list.length }) });
             });
@@ -553,10 +551,10 @@ describe("MyOrdersPage", () => {
       expect(screen.getByRole("status")).toBeInTheDocument();
 
       // Back to Active and to History again; the first History answer arrives after the second Active one.
-      await waitFor(() => expect(pending.some((p) => p.scope === "all")).toBe(true));
+      await waitFor(() => expect(pending.some((p) => p.scope === "history")).toBe(true));
       await userEvent.click(tab("active"));
       await respond("active");
-      await respond("all");
+      await respond("history");
       expect(await screen.findByText("Aktivna 2 kg")).toBeInTheDocument();
       await new Promise((r) => setTimeout(r, 0));
       expect(screen.queryByText("#TMWS")).not.toBeInTheDocument();

@@ -43,7 +43,15 @@ export interface ProductTemplate {
   unit: string;
   price: [number, number];
   quantity: [number, number];
+  // false: the category's suggested image would show something else (a cocktail for water or juice,
+  // a trout for salmon), so the product has no image and shows the generic one.
+  categoryImage?: false;
 }
+
+// The image a seeded product or template gets: its category's suggested image, unless it would
+// show something else.
+export const seedImageFor = (template: ProductTemplate, suggested: (category: string) => string | null) =>
+  template.categoryImage === false ? null : suggested(template.category);
 
 export interface MealTemplate {
   name: string;
@@ -237,7 +245,7 @@ export const PRODUCT_TEMPLATES: ProductTemplate[] = [
   { name: "Teleći odrezak", description: "Odresci spremni za roštilj.", category: "Meat", unit: "kg", price: [22, 30], quantity: [3, 10] },
   { name: "Goveđa pečenica", description: "Pečenica za odreske i medaljone.", category: "Meat", unit: "kg", price: [30, 40], quantity: [2, 6] },
   { name: "Sudžuk domaći", description: "Goveđi sudžuk, sušen na dimu.", category: "Meat", unit: "kg", price: [18, 24], quantity: [3, 10] },
-  { name: "Filet lososa", description: "Svježi filet, isporuka od jutros.", category: "Fish", unit: "kg", price: [28, 40], quantity: [3, 8] },
+  { name: "Filet lososa", description: "Svježi filet, isporuka od jutros.", category: "Fish", unit: "kg", price: [28, 40], quantity: [3, 8], categoryImage: false },
   { name: "Pastrmka", description: "Domaća riječna pastrmka, očišćena.", category: "Fish", unit: "kg", price: [14, 20], quantity: [4, 12] },
   { name: "Orada", description: "Svježa orada, cijela riba.", category: "Fish", unit: "kg", price: [18, 26], quantity: [3, 10] },
   { name: "Lignje", description: "Očišćene lignje za roštilj ili pohanje.", category: "Fish", unit: "kg", price: [16, 22], quantity: [3, 8] },
@@ -265,8 +273,8 @@ export const PRODUCT_TEMPLATES: ProductTemplate[] = [
   { name: "Somun", description: "Tradicionalni somun.", category: "Bakery", unit: "kom", price: [1, 2], quantity: [20, 50] },
   { name: "Pecivo mix", description: "Miješana peciva, pakovanje 10 kom.", category: "Bakery", unit: "pak", price: [4, 6], quantity: [6, 18] },
   { name: "Sok od narandže", description: "100% prirodni sok, 1L.", category: "Drinks", unit: "kom", price: [3, 5], quantity: [10, 30] },
-  { name: "Mineralna voda", description: "Gazirana mineralna voda, 1.5L.", category: "Drinks", unit: "kom", price: [1, 2], quantity: [24, 72] },
-  { name: "Sok od jabuke", description: "Hladno cijeđeni sok od jabuke, 1L.", category: "Drinks", unit: "kom", price: [3, 4], quantity: [10, 30] },
+  { name: "Mineralna voda", description: "Gazirana mineralna voda, 1.5L.", category: "Drinks", unit: "kom", price: [1, 2], quantity: [24, 72], categoryImage: false },
+  { name: "Sok od jabuke", description: "Hladno cijeđeni sok od jabuke, 1L.", category: "Drinks", unit: "kom", price: [3, 4], quantity: [10, 30], categoryImage: false },
   { name: "Smrznuto povrće mix", description: "Mješavina povrća za variva.", category: "Frozen Food", unit: "kg", price: [4, 6], quantity: [8, 20] },
   { name: "Smrznuti pomfrit", description: "Pomfrit za prženje, vreća 2.5kg.", category: "Frozen Food", unit: "pak", price: [7, 10], quantity: [6, 20] },
   { name: "Smrznuti škampi", description: "Očišćeni škampi, pakovanje 1kg.", category: "Frozen Food", unit: "pak", price: [18, 25], quantity: [3, 10] },

@@ -4,7 +4,7 @@
     "myProfile": "Moj profil",
     "stores": "Prodavnice",
     "myProducts": "Moji proizvodi",
-    "donateFood": "Doniraj obrok",
+    "donateFood": "Doniraj hranu",
     "sponsor": "Budi sponzor",
     "packing": "Priprema",
     "reports": "Izvještaji",
@@ -229,8 +229,7 @@
     "timePlaceholder": "HH:MM",
     "invalidTime": "Unesite vrijeme u formatu HH:MM (00:00–23:59).",
     "pickupDateOutOfRange": "Datum mora biti između danas i datuma isteka.",
-    "pickupTimePassed": "Ovo vrijeme je već prošlo. Izaberite kasnije vrijeme.",
-    "cancelButton": "Otkaži"
+    "pickupTimePassed": "Ovo vrijeme je već prošlo. Izaberite kasnije vrijeme."
   },
   "filters": {
     "searchByName": "Pretraga po imenu",
@@ -527,7 +526,21 @@
       "novembar",
       "decembar"
     ],
-    "dateFormat": "{{weekday}}, {{day}}. {{month}}"
+    "dateFormat": "{{weekday}}, {{day}}. {{month}}",
+    "monthsGenitive": [
+      "januara",
+      "februara",
+      "marta",
+      "aprila",
+      "maja",
+      "juna",
+      "jula",
+      "augusta",
+      "septembra",
+      "oktobra",
+      "novembra",
+      "decembra"
+    ]
   },
   "productStatus": {
     "Available": "Dostupno",
@@ -628,13 +641,13 @@
     "loading": "Učitavanje...",
     "loadErrorTitle": "Podaci se nisu mogli učitati",
     "loadErrorSubtitle": "Provjerite internet vezu i osvježite stranicu.",
-    "pickDate": "Odaberi datum",
     "loadMore": "Prikaži još",
     "showingOf": "Prikazano {{shown}} od {{total}}",
     "fieldRequired": "Ovo polje je obavezno.",
     "closeToast": "Zatvori poruku",
     "cancel": "Odustani",
-    "dotDatePlaceholder": "dd.mm.yyyy."
+    "dotDatePlaceholder": "dd.mm.yyyy.",
+    "pickDateFor": "Odaberi datum: {{field}}"
   },
   "footer": {
     "home": "Još vrijedi, početna",
@@ -693,9 +706,6 @@
     "inMinutes": "za {{minutes}} min",
     "inHours": "za {{hours}} h",
     "inHoursMinutes": "za {{hours}} h {{minutes}} min",
-    "agoMinutes": "prije {{minutes}} min",
-    "agoHours": "prije {{hours}} h",
-    "agoHoursMinutes": "prije {{hours}} h {{minutes}} min",
     "method": {
       "pickup": "Preuzimanje",
       "delivery": "Dostava"
@@ -734,7 +744,8 @@
       "statuses": {
         "pickedUp": "Preuzeto",
         "courierPickedUp": "Kurir preuzeo",
-        "delivered": "Dostavljeno"
+        "delivered": "Dostavljeno",
+        "deliveryFailed": "Dostava nije uspjela"
       },
       "empty": "Još ništa nije predano",
       "emptyText": "Predane narudžbe i one koje preuzme kurir pojavit će se ovdje.",
@@ -2015,7 +2026,7 @@
   },
   "soldInShop": {
     "button": "Prodano u radnji",
-    "title": "Prodano u vašoj radnji",
+    "title": "Prodano u radnji",
     "text": "Upišite količinu koju ste prodali na svojoj kasi, da restorani vide koliko je stvarno ostalo.",
     "free": "Slobodno sada: {{amount}} {{unit}}",
     "quantity": "Količina prodana u radnji",
@@ -2031,7 +2042,7 @@
     "confirmButton": "Upiši prodaju",
     "success": "Prodaja u radnji je upisana.",
     "error": "Prodaja nije upisana. Pokušajte ponovo.",
-    "historyTitle": "Prodano u vašoj radnji",
+    "historyTitle": "Prodano u radnji",
     "historyTotal": "Ukupno {{amount}} {{unit}}. Restorani vide samo manju dostupnu količinu.",
     "confirmShortage": "Odmah se upisuje {{free}} {{unit}}. Preostalih {{rest}} {{unit}} je u narudžbama na čekanju: pri odluci ih morate smanjiti ili odbiti.",
     "shortageTitle": "Narudžbe treba smanjiti",
@@ -2351,7 +2362,8 @@
       "pickupText": "Odaberite kada ćete preuzeti narudžbu {{code}} u prodavnici {{store}}. Robu plaćate prodavnici pri preuzimanju.",
       "pickupConfirm": "Preuzet ću je",
       "cancelText": "Narudžba {{code}} će biti otkazana, a proizvodi vraćeni u ponudu prodavnice {{store}}.",
-      "storeWaiting": "Dostava nije uspjela i kurir neće doći. Restoran bira da li će narudžbu preuzeti sam ili je otkazati."
+      "storeWaiting": "Dostava nije uspjela i kurir neće doći. Restoran bira da li će narudžbu preuzeti sam ili je otkazati.",
+      "pickupUntil": "Preuzimanje najkasnije {{date}} (najraniji rok trajanja u narudžbi)."
     },
     "mockCourier": {
       "title": "Simulacija kurira (samo za razvoj)",
@@ -2420,6 +2432,16 @@
       "noRatings": "Kurir još nije ocijenjen.",
       "notFound": "Dostava nije pronađena",
       "notFoundSubtitle": "Link je pogrešan ili dostava ne pripada vašim narudžbama."
+    },
+    "statusDeliveryFailed": "Dostava nije uspjela",
+    "totals": {
+      "line": "Proizvodi {{goods}} · Dostava {{fee}} ({{kind}}) · Ukupno {{total}}",
+      "parts": "Proizvodi {{goods}} · Dostava {{fee}} ({{kind}})",
+      "estimate": "okvirno",
+      "final": "konačno",
+      "goods": "Proizvodi",
+      "delivery": "Dostava ({{kind}})",
+      "total": "Ukupno"
     }
   },
   "cart": {
@@ -2526,7 +2548,6 @@
       "items_one": "{{count}} proizvod",
       "items_few": "{{count}} proizvoda",
       "items_other": "{{count}} proizvoda",
-      "delivery": "Dostava",
       "total": "Ukupno"
     },
     "partial": {
@@ -2644,7 +2665,7 @@
   "orderSettings": {
     "title": "Narudžbe i dostava",
     "delivery": "Nudim dostavu",
-    "deliveryOnHint": "Restorani mogu birati dostavu ili preuzimanje (kad dostava bude dostupna).",
+    "deliveryOnHint": "Restorani mogu birati dostavu ili preuzimanje.",
     "deliveryOffHint": "Restorani mogu samo preuzeti narudžbu u prodavnici.",
     "preparation": "Vrijeme pripreme",
     "preparationHint": "Koliko vam obično treba da pripremite narudžbu. Predlaže se pri prihvatanju narudžbe.",
@@ -2737,8 +2758,8 @@
       }
     },
     "donate": {
-      "text": "Donirajte obrok ili sponzorišite akciju i pomozite ljudima u svom gradu.",
-      "donate": "Doniraj obrok"
+      "text": "Donirajte hranu ili sponzorišite akciju i pomozite ljudima u svom gradu.",
+      "donate": "Doniraj hranu"
     }
   },
   "storeHome": {
@@ -2888,7 +2909,8 @@
       "credits": {
         "title": "Pretplata i krediti",
         "description": "Plan, stanje kredita, dodatni krediti i vaši zahtjevi",
-        "branchDescription": "Stanje kredita i dodatni krediti od centrale"
+        "branchDescription": "Stanje kredita i dodatni krediti od centrale",
+        "saveNote": "Izmjene se šalju kad sačuvate profil."
       },
       "password": {
         "title": "Promjena lozinke",
@@ -3263,11 +3285,12 @@
       "store": "Prodavnica",
       "payCourier": "Kuriru plaćate gotovinom",
       "paidCourier": "Plaćeno kuriru",
-      "goodsPlusDelivery": "Roba {{goods}} + dostava {{delivery}}",
       "total": "Ukupno",
       "ordered": "Naručeno {{total}}",
       "was": "Bilo {{total}}",
-      "itemsPlusFee": "{{items}} + dostava okvirno {{fee}}"
+      "pickupFrom": "Preuzimanje od {{time}}",
+      "pickupFromTomorrow": "Preuzimanje sutra od {{time}}",
+      "pickupFromOn": "Preuzimanje {{day}} od {{time}}"
     },
     "items": {
       "title": "Proizvodi",

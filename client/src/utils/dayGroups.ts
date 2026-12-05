@@ -11,7 +11,7 @@ export interface DayGroup<T> {
 export const fullDate = (dateInput: string, t: TFunction) => {
   const date = new Date(`${dateInput}T00:00:00`);
   const weekdays = t("dashboard.weekdays", { returnObjects: true }) as string[];
-  const months = t("dashboard.months", { returnObjects: true }) as string[];
+  const months = t("dashboard.monthsGenitive", { returnObjects: true }) as string[];
   return t("dashboard.dateFormat", {
     weekday: weekdays[date.getDay()],
     day: date.getDate(),

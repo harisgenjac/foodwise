@@ -32,7 +32,7 @@ function CartSummarySection({ cart, count, goods, deliveryPrice, acceptPartial, 
         <dd className="font-semibold">{km(goods)}</dd>
         {deliveryPrice !== null && (
           <>
-            <dt className="text-neutral-600">{t("cart.summary.delivery")}</dt>
+            <dt className="text-neutral-600">{t("orders.totals.delivery", { kind: t("orders.totals.estimate") })}</dt>
             <dd className="font-semibold">{km(deliveryPrice)}</dd>
           </>
         )}

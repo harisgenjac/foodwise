@@ -96,8 +96,14 @@ export const changes = (draft: ProfileDraft, saved: ProfileDraft) => ({
   plan: draft.credits.plan !== null,
   topup: draft.credits.topup !== null,
   withdraw: draft.credits.withdraw.length > 0,
-  password: Boolean(draft.password.current || draft.password.next || draft.password.repeat),
+  password: wantsNewPassword(draft.password),
 });
+
+// A password change is asked for only by a new password (or its repeat): a "Trenutna lozinka" the
+// browser filled in on its own changes nothing and is not checked.
+export function wantsNewPassword(password: PasswordDraft) {
+  return Boolean(password.next || password.repeat);
+}
 
 export const hasChanges = (draft: ProfileDraft, saved: ProfileDraft) =>
   Object.values(changes(draft, saved)).some(Boolean);
@@ -145,7 +151,7 @@ export const validateDraft = (
   if (isStore && !isScheduleValid(draft.pickupSchedule)) errors.pickupSchedule = "schedule.invalid";
 
   const { current, next, repeat } = draft.password;
-  if (passwordRequired || current || next || repeat) {
+  if (passwordRequired || wantsNewPassword(draft.password)) {
     if (!current) errors.current = "common.fieldRequired";
     if (!next) errors.next = "common.fieldRequired";
     else if (next.length < MIN_PASSWORD_LENGTH) errors.next = "profile.password.tooShort";

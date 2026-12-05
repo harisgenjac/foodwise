@@ -65,7 +65,7 @@ describe("AddToCartModal", () => {
   it("starts with the quantity of a product already in the cart", async () => {
     renderModal(makeCart([makeCartLine({ product_id: 7, quantity: "4" })]));
     expect(await screen.findByRole("heading", { name: t("cart.changeTitle") })).toBeInTheDocument();
-    expect(quantityField()).toHaveValue(4);
+    expect(quantityField()).toHaveValue("4");
     expect(screen.getByRole("button", { name: t("cart.save") })).toBeInTheDocument();
   });
 
@@ -96,5 +96,13 @@ describe("AddToCartModal", () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(apiMock.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes with Odustani, not with an order-cancelling word", async () => {
+    const { onClose } = renderModal();
+    await userEvent.click(await screen.findByRole("button", { name: "Odustani" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /^Otkaži/ })).not.toBeInTheDocument();
+    expect(apiMock.put).not.toHaveBeenCalled();
   });
 });

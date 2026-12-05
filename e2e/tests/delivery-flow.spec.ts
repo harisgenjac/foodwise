@@ -158,8 +158,8 @@ test("after a failure before the pickup the restaurant picks the order up at the
     await restaurant.getByRole("button", { name: "Preuzet ću u prodavnici" }).click();
     const dialog = restaurant.getByRole("dialog", { name: "Preuzimanje umjesto dostave" });
     await expect(dialog.getByText(`Odaberite kada ćete preuzeti narudžbu ${code}`)).toBeVisible();
-    await dialog.getByLabel("Datum preuzimanja").fill(sarajevoDate(1));
-    await dialog.getByLabel("Datum preuzimanja").press("Enter");
+    await dialog.getByRole("textbox", { name: "Datum preuzimanja" }).fill(sarajevoDate(1));
+    await dialog.getByRole("textbox", { name: "Datum preuzimanja" }).press("Enter");
     await dialog.getByLabel("Vrijeme preuzimanja").fill("12:00");
     await dialog.getByRole("button", { name: "Preuzet ću je" }).click();
     await expect(toast(restaurant, "Narudžba je prebačena na preuzimanje.")).toBeVisible();

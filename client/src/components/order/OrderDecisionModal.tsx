@@ -6,6 +6,7 @@ import { ArrowLeft, Check, ClipboardCheck, TriangleAlert, X, XCircle } from "luc
 import api, { apiErrorMessage } from "../../api/axios.js";
 import Modal, { ModalBody, ModalFooter } from "../product/Modal.js";
 import { CARD_INPUT } from "../form/cardFormStyles.js";
+import DecimalInput from "../form/DecimalInput.js";
 import {
   CHECKBOX,
   DIALOG_BODY,
@@ -155,6 +156,13 @@ function OrderDecisionModal({
   );
   const [rejection, setRejection] = useState<Rejection>({ reason: "", note: "", sales: {} });
   const [showErrors, setShowErrors] = useState(false);
+  // The note fields "Drugo" just opened: their "write a note" error waits for a blur of the note or
+  // the next submit, so it never shows before the store had a chance to type.
+  const [freshNotes, setFreshNotes] = useState<Record<string, boolean>>({});
+  const showAllErrors = () => {
+    setFreshNotes({});
+    setShowErrors(true);
+  };
   const [busy, setBusy] = useState(false);
   // A delivery order: when the goods will be ready (the store's preparation time by default).
   const [ready, setReady] = useState<ReadyChoice>({ kind: "minutes", minutes: preparationMinutes });
@@ -202,7 +210,7 @@ function OrderDecisionModal({
   const toConfirm = (from: "decide" | "reject") => {
     const tooMuch = from === "decide" ? items.find((item) => shortageError(item, lineOf(item))) : undefined;
     if (tooMuch) {
-      setShowErrors(true);
+      showAllErrors();
       shortageToast(tooMuch);
       return;
     }
@@ -211,7 +219,7 @@ function OrderDecisionModal({
         ? items.some((item) => lineError(item, lineOf(item)))
         : Boolean(rejectionErrors.reason) || Object.values(rejectionErrors.sales).some(Boolean);
     if (invalid) {
-      setShowErrors(true);
+      showAllErrors();
       return;
     }
     setShowErrors(false);
@@ -300,7 +308,11 @@ function OrderDecisionModal({
       <select
         aria-label={t("orders.decision.reason")}
         value={reason}
-        onChange={(e) => onChange({ reason: e.target.value as ChangeReason | "" })}
+        onChange={(e) => {
+          const next = e.target.value as ChangeReason | "";
+          setFreshNotes((current) => ({ ...current, [idPrefix]: next === "OTHER" }));
+          onChange({ reason: next });
+        }}
         className={`${CARD_INPUT} select-chevron`}
       >
         <option value="">{t("orders.decision.chooseReason")}</option>
@@ -319,10 +331,12 @@ function OrderDecisionModal({
           rows={2}
           value={note}
           onChange={(e) => onChange({ note: e.target.value })}
+          onBlur={() => setFreshNotes((current) => ({ ...current, [idPrefix]: false }))}
           className="w-full resize-none rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-base text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-brand-800 focus:ring-[3px] focus:ring-brand-100 sm:text-[15px]"
         />
       )}
-      {showErrors && error && (error === "orders.decision.errors.reason" || error === "orders.decision.errors.note") && (
+      {showErrors &&
+        (error === "orders.decision.errors.reason" || (error === "orders.decision.errors.note" && !freshNotes[idPrefix])) && (
         <p role="alert" className="text-sm text-danger-700">
           {t(error)}
         </p>
@@ -346,18 +360,14 @@ function OrderDecisionModal({
       </label>
       {checked && (
         <div className="flex items-center gap-2 pl-7">
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="any"
-            placeholder="0,00"
+          <DecimalInput
+            placeholder="0"
             aria-label={t("orders.decision.saleQuantity")}
             value={quantity}
-            onChange={(e) => onQuantity(e.target.value)}
+            onChange={onQuantity}
             className={`${CARD_INPUT} w-28`}
           />
-          <span className="text-sm text-neutral-500">{t(`units.${unit}`, { defaultValue: unit })}</span>
+          <span className="text-sm text-neutral-500">{unit}</span>
         </div>
       )}
       {showErrors && error === "orders.decision.errors.sale" && (
@@ -421,18 +431,14 @@ function OrderDecisionModal({
             {line.action === "ACCEPT_LESS" && (
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="any"
+                  <DecimalInput
                     aria-label={t("orders.decision.acceptedQuantity", { product: item.product_name })}
                     placeholder={t("orders.decision.lessThan", { amount: formatAmount(item.quantity, item.unit) })}
                     value={line.quantity}
-                    onChange={(e) => setLine(item, { quantity: e.target.value })}
+                    onChange={(quantity) => setLine(item, { quantity })}
                     className={`${CARD_INPUT} w-40`}
                   />
-                  <span className="text-sm text-neutral-500">{t(`units.${item.unit}`, { defaultValue: item.unit })}</span>
+                  <span className="text-sm text-neutral-500">{item.unit}</span>
                 </div>
                 {showErrors && (error === "orders.decision.errors.quantity" || error === "orders.decision.errors.shortage") && (
                   <p role="alert" className="text-sm text-danger-700">

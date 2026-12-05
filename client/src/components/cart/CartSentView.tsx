@@ -4,7 +4,7 @@ import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import SendChangesList from "../order/SendChangesList.js";
 import { CART_CARD } from "./CartSection.js";
 import { formatKm } from "../dashboard/OfferCard.js";
-import { formatOrderCode } from "../../utils/orders.js";
+import { deliveryTotals, deliveryTotalsText, formatOrderCode } from "../../utils/orders.js";
 import { formatClock } from "../../utils/delivery.js";
 import type { DeliveryMode, FulfilmentMethod, SendChange } from "../../types/index.js";
 
@@ -37,7 +37,10 @@ function CartSentView({ sent, leftInCart, onBack }: CartSentViewProps) {
   const { t, i18n } = useTranslation();
   const km = (value: number | string) => formatKm(Number(value), i18n.language);
   const { order } = sent;
-  const total = order.items.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0);
+  const goods = order.items.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0);
+  // A delivery: the products, the estimated delivery and the two together, as everywhere else.
+  const totals = deliveryTotals({ ...order, status: "Pending", delivery: null, total: String(goods) });
+  const total = totals ? totals.total : goods;
   const when =
     order.fulfilment_method === "DELIVERY"
       ? t(order.delivery_mode === "SCHEDULED" ? "cart.sent.deliveryScheduled" : "cart.sent.delivery", {
@@ -57,6 +60,11 @@ function CartSentView({ sent, leftInCart, onBack }: CartSentViewProps) {
         {t("orders.send.sentTitle", { code: formatOrderCode(order.code) })}
       </h1>
       <p className="text-[15px] text-neutral-700">{t("orders.send.sentText", { total: km(total), store: sent.storeName })}</p>
+      {totals && (
+        <p data-testid="sent-totals" className="text-[15px] text-neutral-700">
+          {deliveryTotalsText(totals, t, i18n.language)}
+        </p>
+      )}
       <p className="text-[15px] font-semibold text-neutral-900">{when}</p>
       <SendChangesList changes={sent.changes} />
       {leftInCart && (

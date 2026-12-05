@@ -117,12 +117,14 @@ function AddProductPage() {
     setSaving(true);
     setCreditError(null);
     try {
-      await api.post("/products", { ...form, image_url: form.image_url || null });
+      const response = await api.post("/products", { ...form, image_url: form.image_url || null });
+      const productId: number | undefined = response.data?.product?.id;
       toast.success(t("product.addedSuccess"));
       if (saveAsTemplate) {
         await saveTemplate();
       }
-      navigate("/dashboard");
+      // The new product's details (My products if the answer has no id).
+      navigate(productId ? `/products/${productId}` : "/my-products");
     } catch (err) {
       const credits = getCreditError(err);
       if (credits) {

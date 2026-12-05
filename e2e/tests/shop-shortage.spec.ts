@@ -11,7 +11,7 @@ import { open, toast } from "../support/ui.js";
 const sellInShop = async (store: Page, productId: number, amount: string) => {
   await open(store, `/products/${productId}`);
   await store.getByRole("button", { name: "Prodano u radnji" }).click();
-  const dialog = store.getByRole("dialog", { name: "Prodano u vašoj radnji" });
+  const dialog = store.getByRole("dialog", { name: "Prodano u radnji" });
   await dialog.getByLabel("Količina prodana u radnji").fill(amount);
   await dialog.getByRole("button", { name: "Nastavi" }).click();
   await expect(

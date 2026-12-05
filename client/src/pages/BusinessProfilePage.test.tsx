@@ -170,7 +170,20 @@ describe("BusinessProfilePage", () => {
       expect(apiMock.put).not.toHaveBeenCalledWith("/users/me/password", expect.anything());
     });
 
-    it("needs all three once one is filled, at least 8 characters and the same new one twice", async () => {
+    it("ignores a current password alone (the browser's autofill) and has no required asterisks", async () => {
+      renderProfile(RESTAURANT);
+      await loaded();
+      const fields = await fill({ current: "autofilled-secret" });
+      for (const field of Object.values(fields)) expect(field).not.toHaveAttribute("aria-required");
+      expect(fields.current).toHaveAttribute("autocomplete", "current-password");
+      expect(fields.next).toHaveAttribute("autocomplete", "new-password");
+      await userEvent.click(saveButton());
+      await waitFor(() => expect(screen.getByText("Izmjene su sačuvane.")).toBeInTheDocument());
+      expect(within(section("password")).queryByText(t("common.fieldRequired"))).not.toBeInTheDocument();
+      expect(apiMock.put).not.toHaveBeenCalledWith("/users/me/password", expect.anything());
+    });
+
+    it("needs all three once a new one is filled, at least 8 characters and the same new one twice", async () => {
       renderProfile(RESTAURANT);
       await loaded();
       await fill({ next: "kratka" });
@@ -338,10 +351,14 @@ describe("BusinessProfilePage", () => {
       renderProfile(STORE, { requests: [pending] });
       await loaded();
       await open("subscription");
+      expect(screen.getByTestId("credits-save-note")).toHaveTextContent("Izmjene se šalju kad sačuvate profil.");
+      expect(screen.getByTestId("profile-save")).not.toHaveAttribute("data-highlighted");
       await userEvent.click(await screen.findByRole("button", { name: t("credits.profile.buyTopup") }));
       await userEvent.click(within(screen.getByTestId("topup-options")).getByRole("button", { name: /10 kredita/ }));
       await userEvent.click(within(screen.getByTestId("credit-request")).getByRole("button", { name: "Povuci zahtjev" }));
       expect(screen.getByTestId("credit-request")).toHaveTextContent("Povlači se pri spremanju");
+      // Unsaved credit changes: the save button stands out until the profile is saved.
+      expect(screen.getByTestId("profile-save")).toHaveAttribute("data-highlighted", "true");
       expect(apiMock.post).not.toHaveBeenCalled();
       expect(apiMock.delete).not.toHaveBeenCalled();
 

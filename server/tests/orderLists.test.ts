@@ -129,6 +129,14 @@ describe("order lists", () => {
       expect(all.body.total).toBe(5);
     });
 
+    it("lists only closed orders with scope=history (Historija), never a Pending one", async () => {
+      const ids = await seed();
+      const history = await restaurant.get("/api/orders/mine").query({ scope: "history" });
+      expect(idsOf(history).sort()).toEqual([ids.Completed, ids.Rejected, ids.Cancelled].sort());
+      const pending = await restaurant.get("/api/orders/mine").query({ scope: "history", status: "Pending" });
+      expect(pending.body.total).toBe(0);
+    });
+
     it("sorts newest first, by status or by the soonest pickup, ties by id DESC", async () => {
       const ids = await seed();
       await setCreatedAt(ids.Cancelled!, "CURRENT_TIMESTAMP + interval '1 hour'");
@@ -290,6 +298,7 @@ describe("order lists", () => {
       expect(response.body.summary).toEqual({
         total: 7,
         active: 3,
+        history: 4,
         counts: { Pending: 2, Confirmed: 1, InDelivery: 0, Completed: 0, Rejected: 1, Cancelled: 3 },
       });
 
@@ -299,6 +308,8 @@ describe("order lists", () => {
       }
       const active = await restaurant.get("/api/orders/mine").query({ name: "pilet", scope: "active" });
       expect(active.body.total).toBe(response.body.summary.active);
+      const history = await restaurant.get("/api/orders/mine").query({ name: "pilet", scope: "history" });
+      expect(history.body.total).toBe(response.body.summary.history);
 
       const unfiltered = await restaurant.get("/api/orders/mine/summary");
       expect(unfiltered.body.summary.total).toBe(8);

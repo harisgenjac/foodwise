@@ -1,11 +1,11 @@
 {
   "sidebar": {
     "dashboard": "Home",
-    "myProfile": "My Profile",
+    "myProfile": "My profile",
     "stores": "Stores",
-    "myProducts": "My Products",
-    "donateFood": "Donate Food",
-    "sponsor": "Become a Sponsor",
+    "myProducts": "My products",
+    "donateFood": "Donate food",
+    "sponsor": "Become a sponsor",
     "packing": "Preparation",
     "reports": "Reports",
     "adminDashboard": "Platform overview",
@@ -116,23 +116,23 @@
     }
   },
   "product": {
-    "addTitle": "Add Product",
-    "name": "Product Name",
+    "addTitle": "Add product",
+    "name": "Product name",
     "description": "Description",
     "category": "Category",
-    "originalPrice": "Original Price",
-    "discountedPrice": "Discounted Price",
+    "originalPrice": "Original price",
+    "discountedPrice": "Discounted price",
     "available": "Available",
     "quantity": "Quantity",
     "unit": "Unit",
     "selectUnit": "-- Select a unit --",
-    "expiryDate": "Expiry Date",
-    "addButton": "Add Product",
+    "expiryDate": "Expiry date",
+    "addButton": "Add product",
     "addError": "Error adding product. Please try again.",
     "addedSuccess": "Product added successfully.",
     "noAvailableProductsTitle": "No products available right now",
     "noAvailableProductsSubtitle": "Check back later, stores add new products regularly.",
-    "editTitle": "Edit Product",
+    "editTitle": "Edit product",
     "editError": "Error editing product. Please try again.",
     "editSubtitle": "Update the product details. Restaurants see the changes right away.",
     "saveChanges": "Save changes",
@@ -164,7 +164,7 @@
     "noResultsSubtitle": "Try changing or removing the filters.",
     "noProductsTitle": "You don't have any products yet",
     "noProductsSubtitle": "Add your first product and start reducing food waste.",
-    "addProductButton": "Add Product",
+    "addProductButton": "Add product",
     "editButton": "Edit",
     "deleteButton": "Delete",
     "deleteConfirmation": "Are you sure you want to delete this product?",
@@ -176,8 +176,8 @@
     "createdAt": "Added",
     "productNotFoundTitle": "Product not found.",
     "store": "Store",
-    "availableQuantity": "Available Quantity",
-    "totalQuantity": "Total Quantity",
+    "availableQuantity": "Available quantity",
+    "totalQuantity": "Total quantity",
     "searchPlaceholder": "Search by product name",
     "filterCategory": "Category",
     "filterStatus": "Status",
@@ -222,13 +222,12 @@
   },
   "orderForm": {
     "placeholderMax": "Maximum",
-    "pickupDate": "Pickup Date",
+    "pickupDate": "Pickup date",
     "pickupTime": "Pickup time",
     "timePlaceholder": "HH:MM",
     "invalidTime": "Enter a time as HH:MM (00:00–23:59).",
     "pickupDateOutOfRange": "The date must be between today and the expiry date.",
-    "pickupTimePassed": "This time has already passed. Choose a later time.",
-    "cancelButton": "Cancel"
+    "pickupTimePassed": "This time has already passed. Choose a later time."
   },
   "filters": {
     "searchByName": "Search by name",
@@ -444,17 +443,17 @@
     "editError": "Error updating profile.",
     "invalidImageType": "Only JPEG, PNG and WEBP images are allowed.",
     "uploadError": "Error uploading image.",
-    "addLogoTitle": "Add Logo",
+    "addLogoTitle": "Add logo",
     "tooltipLogoText": "Square image, minimum 200x200px. JPEG, PNG or WEBP, up to 5MB.",
-    "saveImage": "Save Image",
+    "saveImage": "Save image",
     "email": "Email",
-    "firstName": "First Name",
-    "lastName": "Last Name",
-    "businessName": "Business Name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "businessName": "Business name",
     "phone": "Phone",
     "address": "Address",
-    "workingHours": "Working Hours",
-    "pickupHours": "Pickup Hours",
+    "workingHours": "Working hours",
+    "pickupHours": "Pickup hours",
     "saveButton": "Save",
     "changeLogo": "Change image",
     "cancel": "Cancel",
@@ -489,7 +488,7 @@
     "appSubtitle": "Less waste. More taste.",
     "price": "Price",
     "quantity": "Quantity",
-    "expiryDate": "Expiry Date",
+    "expiryDate": "Expiry date",
     "pickupDate": "Pickup",
     "browseOffers": "Browse offers",
     "detailsButton": "Details",
@@ -517,7 +516,21 @@
       "November",
       "December"
     ],
-    "dateFormat": "{{weekday}}, {{day}} {{month}}"
+    "dateFormat": "{{weekday}}, {{day}} {{month}}",
+    "monthsGenitive": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ]
   },
   "productStatus": {
     "Available": "Available",
@@ -554,7 +567,7 @@
     "deleteConfirmNamed": "Confirm deleting template {{name}}"
   },
   "importProducts": {
-    "title": "Import Products from CSV",
+    "title": "Import products from CSV",
     "subtitle": "Add many products at once from a CSV file (e.g. an export from Excel or your till).",
     "link": "Import from CSV",
     "downloadTemplate": "Download template",
@@ -613,13 +626,13 @@
     "loading": "Loading...",
     "loadErrorTitle": "Could not load the data",
     "loadErrorSubtitle": "Check your internet connection and refresh the page.",
-    "pickDate": "Pick a date",
     "loadMore": "Load more",
     "showingOf": "Showing {{shown}} of {{total}}",
     "fieldRequired": "This field is required.",
     "closeToast": "Close message",
     "cancel": "Cancel",
-    "dotDatePlaceholder": "dd.mm.yyyy."
+    "dotDatePlaceholder": "dd.mm.yyyy.",
+    "pickDateFor": "Pick a date: {{field}}"
   },
   "footer": {
     "home": "Još vrijedi, home",
@@ -678,9 +691,6 @@
     "inMinutes": "in {{minutes}} min",
     "inHours": "in {{hours}} h",
     "inHoursMinutes": "in {{hours}} h {{minutes}} min",
-    "agoMinutes": "{{minutes}} min ago",
-    "agoHours": "{{hours}} h ago",
-    "agoHoursMinutes": "{{hours}} h {{minutes}} min ago",
     "method": {
       "pickup": "Pickup",
       "delivery": "Delivery"
@@ -719,7 +729,8 @@
       "statuses": {
         "pickedUp": "Picked up",
         "courierPickedUp": "With the courier",
-        "delivered": "Delivered"
+        "delivered": "Delivered",
+        "deliveryFailed": "Delivery failed"
       },
       "empty": "Nothing handed over yet",
       "emptyText": "Handed-over orders and the ones a courier collects appear here.",
@@ -1973,7 +1984,7 @@
   },
   "soldInShop": {
     "button": "Sold in shop",
-    "title": "Sold in your shop",
+    "title": "Sold in the shop",
     "text": "Record an amount you sold at your own till, so restaurants see what is really left.",
     "free": "Free now: {{amount}} {{unit}}",
     "quantity": "Amount sold in the shop",
@@ -1989,7 +2000,7 @@
     "confirmButton": "Record the sale",
     "success": "The sale in your shop was recorded.",
     "error": "The sale was not recorded. Please try again.",
-    "historyTitle": "Sold in your shop",
+    "historyTitle": "Sold in the shop",
     "historyTotal": "{{amount}} {{unit}} in total. Restaurants see only the lower available quantity.",
     "confirmShortage": "{{free}} {{unit}} is recorded at once. The other {{rest}} {{unit}} is in pending orders: you must reduce or reject them when you decide.",
     "shortageTitle": "Orders to reduce",
@@ -2305,7 +2316,8 @@
       "pickupText": "Choose when you will pick up order {{code}} at {{store}}. You pay the store for the goods at pickup.",
       "pickupConfirm": "Pick it up",
       "cancelText": "Order {{code}} will be cancelled and the products go back on offer at {{store}}.",
-      "storeWaiting": "The delivery failed and no courier is coming. The restaurant chooses to pick the order up itself or to cancel it."
+      "storeWaiting": "The delivery failed and no courier is coming. The restaurant chooses to pick the order up itself or to cancel it.",
+      "pickupUntil": "Pickup by {{date}} at the latest (the earliest expiry in the order)."
     },
     "mockCourier": {
       "title": "Courier simulation (development only)",
@@ -2374,6 +2386,16 @@
       "noRatings": "The courier has not been rated yet.",
       "notFound": "Delivery not found",
       "notFoundSubtitle": "The link is wrong or the delivery is not one of your orders."
+    },
+    "statusDeliveryFailed": "Delivery failed",
+    "totals": {
+      "line": "Products {{goods}} · Delivery {{fee}} ({{kind}}) · Total {{total}}",
+      "parts": "Products {{goods}} · Delivery {{fee}} ({{kind}})",
+      "estimate": "estimate",
+      "final": "final",
+      "goods": "Products",
+      "delivery": "Delivery ({{kind}})",
+      "total": "Total"
     }
   },
   "cart": {
@@ -2479,7 +2501,6 @@
     "summary": {
       "items_one": "{{count}} product",
       "items_other": "{{count}} products",
-      "delivery": "Delivery",
       "total": "Total"
     },
     "partial": {
@@ -2597,7 +2618,7 @@
   "orderSettings": {
     "title": "Orders and delivery",
     "delivery": "I offer delivery",
-    "deliveryOnHint": "Restaurants can choose delivery or pickup (once delivery is available).",
+    "deliveryOnHint": "Restaurants can choose delivery or pickup.",
     "deliveryOffHint": "Restaurants can only pick the order up at the store.",
     "preparation": "Preparation time",
     "preparationHint": "How long you usually need to prepare an order. Suggested when you accept an order.",
@@ -2689,8 +2710,8 @@
       }
     },
     "donate": {
-      "text": "Donate a meal or sponsor a campaign and help people in your town.",
-      "donate": "Donate a meal"
+      "text": "Donate food or sponsor a campaign and help people in your town.",
+      "donate": "Donate food"
     }
   },
   "storeHome": {
@@ -2831,7 +2852,8 @@
       "credits": {
         "title": "Subscription and credits",
         "description": "Plan, credit balance, extra credits and your requests",
-        "branchDescription": "Credit balance and extra credits from your headquarters"
+        "branchDescription": "Credit balance and extra credits from your headquarters",
+        "saveNote": "Changes are sent when you save the profile."
       },
       "password": {
         "title": "Change password",
@@ -3198,11 +3220,12 @@
       "store": "Store",
       "payCourier": "You pay the courier in cash",
       "paidCourier": "Paid to the courier",
-      "goodsPlusDelivery": "Goods {{goods}} + delivery {{delivery}}",
       "total": "Total",
       "ordered": "Ordered {{total}}",
       "was": "Was {{total}}",
-      "itemsPlusFee": "{{items}} + delivery about {{fee}}"
+      "pickupFrom": "Pickup from {{time}}",
+      "pickupFromTomorrow": "Pickup tomorrow from {{time}}",
+      "pickupFromOn": "Pickup {{day}} from {{time}}"
     },
     "items": {
       "title": "Products",

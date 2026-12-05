@@ -13,6 +13,7 @@ import { useCart } from "../../context/CartContext.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
 import ProductImage from "../product/ProductImage.js";
 import type { Product } from "../../types/index.js";
+import DecimalInput from "../form/DecimalInput.js";
 import { formatPrice } from "../../utils/format.js";
 
 interface AddToCartModalProps {
@@ -123,15 +124,10 @@ function AddToCartModal({ product, storeLine, onClose }: AddToCartModalProps) {
 
           <div className="space-y-4">
             <FormField label={t("dashboard.quantity")} icon={Scale} suffix={unit} required error={errorFor("quantity")}>
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                step="any"
-                max={available}
+              <DecimalInput
                 placeholder={`${t("orderForm.placeholderMax")}: ${parseFloat(available)}`}
                 value={quantity}
-                onChange={(e) => setTypedQuantity(e.target.value)}
+                onChange={setTypedQuantity}
                 onBlur={blur("quantity")}
                 className={`${inputStyle} pr-14`}
               />
@@ -147,7 +143,7 @@ function AddToCartModal({ product, storeLine, onClose }: AddToCartModalProps) {
             onClick={onClose}
             className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
           >
-            {t("orderForm.cancelButton")}
+            {t("common.cancel")}
           </button>
           <button
             type="submit"

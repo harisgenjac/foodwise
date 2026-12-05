@@ -27,14 +27,14 @@ test("a store records a sale in its shop and restaurants see less available", as
     await expect(dialog.getByText(/Ovo se ne može poništiti/)).toBeVisible();
     await dialog.getByRole("button", { name: "Upiši prodaju" }).click();
     await expect(toast(store, "Prodaja u radnji je upisana.")).toBeVisible();
-    await expect(store.getByRole("heading", { name: "Prodano u vašoj radnji" })).toBeVisible();
+    await expect(store.getByRole("heading", { name: "Prodano u radnji" })).toBeVisible();
   });
 
   await test.step("Restoran vidi samo 6 kg dostupno", async () => {
     await open(restaurant, `/products/${product.id}`);
     // The hero's max note: what is free after the shop's sale.
     await expect(restaurant.getByTestId("product-hero")).toContainText("Najviše 6 kg.");
-    await expect(restaurant.getByText("Prodano u vašoj radnji")).toHaveCount(0);
+    await expect(restaurant.getByText("Prodano u radnji")).toHaveCount(0);
   });
 
   await storeContext.close();

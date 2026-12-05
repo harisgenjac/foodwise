@@ -15,6 +15,7 @@ import CategoryOption, { CATEGORY_GRID } from "../form/CategoryOption.js";
 import { DONATION_CARD, DONATION_INPUT, DONATION_LABEL, allergenPill, choicePill } from "./donationStyles.js";
 import type { DonationField } from "../../utils/donations.js";
 import type { DonationFormValues, DonationType } from "../../types/index.js";
+import DecimalInput from "../form/DecimalInput.js";
 
 const EXPIRY_SHORTCUTS = [0, 1, 3, 7];
 // The text fields with a red asterisk (the price only shows for a paid donation).
@@ -306,15 +307,11 @@ function DonationFormFields({
       <Section icon={Package} title={t("donations.form.stockSection")}>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field id={id("quantity")} label={t("donations.form.quantity")} required error={errorFor("quantity")}>
-            <input
+            <DecimalInput
               {...inputProps("quantity")}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
               placeholder="0"
               value={values.quantity}
-              onChange={(e) => onChange("quantity", e.target.value)}
+              onChange={(value) => onChange("quantity", value)}
               className={inputClass("quantity")}
             />
           </Field>
@@ -341,15 +338,11 @@ function DonationFormFields({
             hint={t("donations.form.priceHint")}
             error={errorFor("original_price")}
           >
-            <input
+            <DecimalInput
               {...inputProps("original_price")}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
               placeholder="0,00"
               value={values.original_price}
-              onChange={(e) => onChange("original_price", e.target.value)}
+              onChange={(value) => onChange("original_price", value)}
               className={inputClass("original_price", "pr-12")}
             />
           </Field>
@@ -361,15 +354,11 @@ function DonationFormFields({
               suffix="KM"
               error={errorFor("donation_price")}
             >
-              <input
+              <DecimalInput
                 {...inputProps("donation_price")}
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
                 placeholder="0,00"
                 value={values.donation_price}
-                onChange={(e) => onChange("donation_price", e.target.value)}
+                onChange={(value) => onChange("donation_price", value)}
                 className={inputClass("donation_price", "pr-12")}
               />
             </Field>

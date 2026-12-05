@@ -54,7 +54,7 @@ describe("Sidebar", () => {
     expect(links()).not.toContain("/my-profile");
   });
 
-  it("shows a restaurant one flat list: home, search, stores, my orders, reports, donate a meal, sponsor", async () => {
+  it("shows a restaurant one flat list: home, search, stores, my orders, reports, donate food, sponsor", async () => {
     renderSidebar(makeUser({ role: "RESTAURANT", business_name: "Ukus" }));
     expect(await screen.findByRole("link", { name: t("sidebar.search") })).toBeInTheDocument();
     expect(links()).toEqual(["/dashboard", "/search", "/stores", "/my-orders", "/reports", "/donate-food", "/sponsor"]);
@@ -173,6 +173,29 @@ describe("Sidebar", () => {
     expect(within(account()).getByTestId("language-menu")).toHaveClass("fixed");
     await userEvent.click(within(account()).getByRole("button", { name: "English" }));
     expect(i18n.language).toBe("en");
+  });
+
+  it("marks Moji proizvodi (store) and Prodavnice (restaurant) as the current page on a product's details", async () => {
+    renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { route: "/products/5" });
+    expect(await screen.findByRole("link", { name: "Moji proizvodi" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("marks Prodavnice on a product's details for a restaurant", async () => {
+    renderSidebar(makeUser({ role: "RESTAURANT", business_name: "Ukus" }), { route: "/products/5" });
+    expect(await screen.findByRole("link", { name: t("sidebar.stores") })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: t("sidebar.search") })).not.toHaveAttribute("aria-current");
+  });
+
+  it("collapsed: each link has its name as a tooltip on hover and keyboard focus, and the green focus ring", async () => {
+    renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { open: false });
+    const products = await screen.findByRole("link", { name: "Moji proizvodi" });
+    expect(products).toHaveClass("focus-visible:outline-brand-300");
+    await userEvent.hover(products);
+    expect(screen.getByTestId("sidebar-tooltip")).toHaveTextContent("Moji proizvodi");
+    await userEvent.unhover(products);
+    expect(screen.queryByTestId("sidebar-tooltip")).not.toBeInTheDocument();
+    products.focus();
+    expect(await screen.findByTestId("sidebar-tooltip")).toHaveTextContent("Moji proizvodi");
   });
 
   it("while locked: the links are dimmed and inert, My profile and the language still work", async () => {

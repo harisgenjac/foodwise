@@ -137,7 +137,7 @@ describe("CartPage", () => {
     renderPage();
     await screen.findByText("Piletina");
     // The summary without delivery.
-    expect(within(screen.getByTestId("cart-summary")).queryByText(t("cart.summary.delivery"))).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("cart-summary")).queryByText(t("orders.totals.delivery", { kind: t("orders.totals.estimate") }))).not.toBeInTheDocument();
     expect(screen.getByTestId("cart-summary-total")).toHaveTextContent("10,00 KM");
     expect(screen.getByTestId("cart-send-total")).toHaveTextContent("10,00 KM");
 
@@ -151,7 +151,7 @@ describe("CartPage", () => {
     );
     const summary = screen.getByTestId("cart-summary");
     expect(within(summary).getByText(t("cart.summary.items", { count: 1 }))).toBeInTheDocument();
-    expect(within(summary).getByText(t("cart.summary.delivery"))).toBeInTheDocument();
+    expect(within(summary).getByText(t("orders.totals.delivery", { kind: t("orders.totals.estimate") }))).toBeInTheDocument();
     expect(within(summary).getByText("9,10 KM")).toBeInTheDocument();
     // The total in the summary includes the delivery.
     expect(within(summary).getByText(t("cart.summary.total"))).toBeInTheDocument();

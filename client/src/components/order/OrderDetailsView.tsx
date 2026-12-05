@@ -33,6 +33,9 @@ import {
   isReduced,
   lineTotal,
   ORDER_STATUS_STYLES,
+  orderPill,
+  chargedTotal,
+  totalChanged,
   orderStatusLabel,
   orderedLineTotal,
 } from "../../utils/orders.js";
@@ -71,7 +74,7 @@ function OrderDetailsView({ order, viewer, actions }: OrderDetailsViewProps) {
   const { t } = useTranslation();
   const isAdmin = viewer === "ADMIN";
   const code = formatOrderCode(order.code);
-  const totalChanged = Math.round(Number(order.total) * 100) !== Math.round(Number(order.ordered_total) * 100);
+  const changedTotal = totalChanged(order);
   const subtitle = isAdmin
     ? `${order.store.business_name ?? "-"} → ${order.restaurant.business_name ?? "-"}`
     : order.restaurant.business_name;
@@ -147,8 +150,8 @@ function OrderDetailsView({ order, viewer, actions }: OrderDetailsViewProps) {
             <OrderImage logoUrl={partyLogo} className="h-16 w-16 shrink-0 rounded-xl border border-neutral-100 sm:h-20 sm:w-20" />
             <div className="min-w-0">
             <div className="mb-2 flex flex-wrap gap-2">
-              <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${ORDER_STATUS_STYLES[order.status]}`}>
-                {orderStatusLabel(t, order.status, order.fulfilment_method)}
+              <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${orderPill(t, order).className}`}>
+                {orderPill(t, order).label}
               </span>
               {order.is_partial && (
                 <span className="inline-flex rounded-full bg-warning-50 px-2.5 py-1 text-xs font-semibold text-warning-700">
@@ -169,8 +172,8 @@ function OrderDetailsView({ order, viewer, actions }: OrderDetailsViewProps) {
           </div>
           <div className="text-right">
             <p className="text-xs text-neutral-500">{t("orders.total")}</p>
-            <p className="text-2xl font-bold text-neutral-900">{formatMoney(order.total)}</p>
-            {totalChanged && <p className="text-sm text-neutral-500 line-through">{formatMoney(order.ordered_total)}</p>}
+            <p className="text-2xl font-bold text-neutral-900">{formatMoney(chargedTotal(order))}</p>
+            {changedTotal && <p className="text-sm text-neutral-500 line-through">{formatMoney(order.ordered_total)}</p>}
           </div>
         </div>
 

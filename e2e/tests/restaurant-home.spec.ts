@@ -142,7 +142,7 @@ test("the home page shows every section in order, ending with the donation band 
   // Every step of How it works, and the band's two buttons.
   await expect(page.getByRole("region", { name: "Od police do vaše kuhinje" }).getByRole("listitem")).toHaveCount(3);
   const band = page.getByRole("region", { name: "Svaki obrok vrijedi, pogotovo onaj podijeljen" });
-  await expect(band.getByRole("link", { name: "Doniraj obrok" })).toHaveAttribute("href", "/donate-food");
+  await expect(band.getByRole("link", { name: "Doniraj hranu" })).toHaveAttribute("href", "/donate-food");
   await expect(band.getByRole("link", { name: "Budi sponzor" })).toHaveAttribute("href", "/sponsor");
   // The band's heading is Barlow Condensed, the page's text Plus Jakarta Sans.
   expect(await band.getByRole("heading").evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Barlow Condensed");

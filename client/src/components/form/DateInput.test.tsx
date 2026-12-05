@@ -50,7 +50,7 @@ describe("DateInput", () => {
 
   it("has a calendar button 44 px wide over the field's full height", () => {
     const { input } = renderInput();
-    expect(screen.getByRole("button", { name: t("common.pickDate") })).toHaveClass("inset-y-0", "right-0", "w-11");
+    expect(screen.getByRole("button", { name: /^Odaberi datum: / })).toHaveClass("inset-y-0", "right-0", "w-11");
     expect(input).toHaveClass("min-h-11", "pr-12", "text-base", "sm:text-sm");
   });
 
@@ -92,7 +92,7 @@ describe("DateInput", () => {
 
   it("sends the date picked in the calendar", async () => {
     const { onChange } = renderInput();
-    await userEvent.click(screen.getByRole("button", { name: t("common.pickDate") }));
+    await userEvent.click(screen.getByRole("button", { name: /^Odaberi datum: / }));
     fireEvent.change(screen.getByTestId("date-picker"), { target: { value: "2026-04-10" } });
     expect(onChange).toHaveBeenCalledWith("2026-04-10");
   });
@@ -128,7 +128,7 @@ describe("DateInput", () => {
     it("locks the field without the calendar button", () => {
       const { input } = renderCard("2026-12-04", true);
       expect(input).toBeDisabled();
-      expect(screen.queryByRole("button", { name: t("common.pickDate") })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Odaberi datum: / })).not.toBeInTheDocument();
     });
   });
 });

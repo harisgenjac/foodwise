@@ -39,7 +39,7 @@ test("the store accepts part of an order with reasons, and the restaurant sees t
     await chickenLine.getByLabel(`Prihvaćena količina: ${chicken}`).fill("4");
     await chickenLine.getByLabel("Razlog").selectOption({ label: "Nema dovoljno na stanju" });
     await chickenLine.getByRole("checkbox", { name: "Upiši razliku kao prodano u radnji" }).check();
-    await expect(chickenLine.getByRole("spinbutton", { name: "Prodano u radnji" })).toHaveValue("2");
+    await expect(chickenLine.getByRole("textbox", { name: "Prodano u radnji" })).toHaveValue("2");
 
     await milkLine.getByRole("radio", { name: "Odbij" }).click();
     await milkLine.getByLabel("Razlog").selectOption({ label: "Kvalitet" });

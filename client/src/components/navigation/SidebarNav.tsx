@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLiveOrderRefresh } from "../../context/LiveEventsContext.js";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, matchPath, useLocation } from "react-router-dom";
 import api from "../../api/axios.js";
 import { useTranslation } from "react-i18next";
 import {
@@ -36,7 +36,13 @@ interface SidebarLink {
   badge?: number;
   // "accent": an orange badge for something that needs an answer soon.
   badgeTone?: "brand" | "accent";
+  // Pages under another path that belong to this link (a product's details under Moji proizvodi or
+  // Prodavnice): the link is active there too.
+  alsoActive?: string[];
 }
+
+// The app's green focus ring for the rail's links.
+const FOCUS_RING = "focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300";
 
 interface SidebarNavProps {
   // Labels shown (the open rail and the phone drawer) or icons only (the collapsed rail).
@@ -106,7 +112,7 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
   // Adding a product is a button on the store home page and My products, not a link here.
   const storeLinks: SidebarLink[] = [
     { to: "/dashboard", label: t("sidebar.dashboard"), icon: LayoutDashboard },
-    { to: "/my-products", label: t("sidebar.myProducts"), icon: Package },
+    { to: "/my-products", label: t("sidebar.myProducts"), icon: Package, alsoActive: ["/products/", "/edit-product/", "/add-product", "/import-products"] },
     { to: "/orders", label: t("sidebar.orders"), icon: ReceiptText, badge: pendingOrders, badgeTone: "accent" },
     { to: "/packing", label: t("sidebar.packing"), icon: ClipboardList },
     { to: "/pickups", label: t("sidebar.handover"), icon: PackageCheck },
@@ -119,7 +125,7 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
   const restaurantLinks: SidebarLink[] = [
     { to: "/dashboard", label: t("sidebar.dashboard"), icon: LayoutDashboard },
     { to: "/search", label: t("sidebar.search"), icon: Search },
-    { to: "/stores", label: t("sidebar.stores"), icon: Store },
+    { to: "/stores", label: t("sidebar.stores"), icon: Store, alsoActive: ["/products/"] },
     { to: "/my-orders", label: t("sidebar.myOrders"), icon: ReceiptText },
     { to: "/reports", label: t("sidebar.reports"), icon: FileChartColumn },
     ...humanitarianLinks,
@@ -156,19 +162,35 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
         ? storeLinks
         : restaurantLinks;
 
-  const renderLink = ({ to, label, icon: Icon, badge, badgeTone = "brand" }: SidebarLink) => (
+  // The collapsed rail shows a link's name next to it on hover and keyboard focus.
+  const [tip, setTip] = useState<{ label: string; top: number; left: number } | null>(null);
+  const showTip = (label: string) => (event: { currentTarget: HTMLElement }) => {
+    if (expanded) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    setTip({ label, top: box.top + box.height / 2, left: box.right + 12 });
+  };
+  const hideTip = () => setTip(null);
+
+  const renderLink = ({ to, label, icon: Icon, badge, badgeTone = "brand", alsoActive = [] }: SidebarLink) => {
+    // /admin, /admin/users and /admin/companies would otherwise also be active on their sub-pages.
+    const end = to === "/admin" || to === "/admin/users" || to === "/admin/companies";
+    const isActive = matchPath({ path: to, end }, pathname) !== null || alsoActive.some((prefix) => pathname.startsWith(prefix));
+    return (
     <li key={to}>
-      <NavLink
+      <Link
         to={to}
-        // /admin, /admin/users and /admin/companies would otherwise also be active on their sub-pages.
-        end={to === "/admin" || to === "/admin/users" || to === "/admin/companies"}
-        title={expanded ? undefined : label}
         aria-label={label}
+        aria-current={isActive ? "page" : undefined}
+        onMouseEnter={showTip(label)}
+        onFocus={showTip(label)}
+        onMouseLeave={hideTip}
+        onBlur={hideTip}
+        onKeyDown={(event) => event.key === "Escape" && hideTip()}
         onClick={onNavigate}
         replace={replace}
-        className={({ isActive }) =>
+        className={
           // 48 px rows (the same height as the account buttons below), 16 px text, 22 px icons.
-          `relative flex h-12 items-center gap-3.5 rounded-[10px] text-base transition-colors ${
+          `relative flex h-12 items-center gap-3.5 rounded-[10px] text-base transition-colors ${FOCUS_RING} ${
             expanded ? "px-3" : "justify-center px-0"
           } ${
             isActive
@@ -177,7 +199,6 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
           }`
         }
       >
-        {({ isActive }) => (
           <>
             {isActive && (
               <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-brand-800" />
@@ -195,10 +216,10 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
               </span>
             )}
           </>
-        )}
-      </NavLink>
+      </Link>
     </li>
-  );
+    );
+  };
 
   return (
     // A column as tall as the rail or the drawer, so the account block sits at its bottom however
@@ -211,6 +232,18 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
       >
         <ul className="space-y-1">{links.map(renderLink)}</ul>
       </nav>
+      {/* The collapsed rail's names: fixed, so the rail's scroll box does not clip them. */}
+      {tip && !expanded && (
+        <span
+          role="tooltip"
+          aria-hidden="true"
+          data-testid="sidebar-tooltip"
+          style={{ top: tip.top, left: tip.left }}
+          className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg bg-neutral-900 px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap text-white shadow-lg"
+        >
+          {tip.label}
+        </span>
+      )}
       <SidebarAccount expanded={expanded} onNavigate={onNavigate} replace={replace} />
     </div>
   );

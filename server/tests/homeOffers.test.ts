@@ -75,7 +75,7 @@ describe("GET /api/products/home", () => {
     await cleanupCompanies([COMPANY]);
   });
 
-  it("shows the nearest stores with offers by their map pins, and only the city's distance without a pin", async () => {
+  it("shows the nearest stores with offers by their map pins, and the cities' distance without a pin", async () => {
     for (const email of [NEAR, MID, FAR, NO_PIN]) await createProduct(agents[email]!, { name: `Ponuda ${email}` });
 
     const stores = await home();
@@ -83,7 +83,7 @@ describe("GET /api/products/home", () => {
     expect(stores.map((store) => store.business_name)).toEqual(["home-near", "home-mid", "home-nopin"]);
     expect(stores[0]!.distance_km).toBeCloseTo(1, 1);
     expect(stores[1]!.distance_km).toBeCloseTo(5, 1);
-    expect(stores[2]).toMatchObject({ distance_km: null, city: "Breza", is_favorite: false });
+    expect(stores[2]).toMatchObject({ distance_km: 7, city: "Breza", is_favorite: false });
   });
 
   it("puts the restaurant's favourite stores first and fills up with the nearest", async () => {

@@ -38,6 +38,9 @@ import {
   isReduced,
   lineTotal,
   ORDER_STATUS_STYLES,
+  orderPill,
+  chargedTotal,
+  totalChanged,
   orderStatusLabel,
   orderedLineTotal,
 } from "../../utils/orders.js";
@@ -75,7 +78,7 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
   const deliveryClosed = delivery?.status === "FAILED" || delivery?.status === "CANCELLED";
   // The delivery's note and progress: an accepted delivery order whose delivery is still on.
   const deliveryLive = isDelivery && !deliveryClosed && ["Confirmed", "InDelivery", "Completed"].includes(order.status);
-  const totalChanged = Math.round(Number(order.total) * 100) !== Math.round(Number(order.ordered_total) * 100);
+  const changedTotal = totalChanged(order);
 
   const pickedUpAt = delivery?.picked_up_at ?? order.steps?.courier_picked_up_at ?? null;
   const deliveredAt = delivery?.delivered_at ?? order.steps?.delivered_at ?? null;
@@ -141,8 +144,8 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
             <OrderImage logoUrl={order.restaurant.logo_url} className="h-14 w-14 shrink-0 rounded-2xl sm:h-[72px] sm:w-[72px]" />
             <div className="flex min-w-0 flex-col items-start gap-1.5">
               <div className="flex flex-wrap gap-2">
-                <span data-testid="order-status" className={`${PILL} ${ORDER_STATUS_STYLES[order.status]}`}>
-                  {orderStatusLabel(t, order.status, order.fulfilment_method)}
+                <span data-testid="order-status" className={`${PILL} ${orderPill(t, order).className}`}>
+                  {orderPill(t, order).label}
                 </span>
                 {isDelivery && (
                   <span className={`${PILL} border border-neutral-200 font-bold text-neutral-900`}>
@@ -168,9 +171,9 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
           <div className="ml-auto text-right">
             <p className="text-[13px] text-neutral-600">{t("orders.total")}</p>
             <p data-testid="order-total" className="text-[26px] font-extrabold text-brand-800 sm:text-[30px]">
-              {money(order.total)}
+              {money(chargedTotal(order))}
             </p>
-            {totalChanged && <p className="text-sm text-neutral-600 line-through">{money(order.ordered_total)}</p>}
+            {changedTotal && <p className="text-sm text-neutral-600 line-through">{money(order.ordered_total)}</p>}
           </div>
         </div>
 
@@ -289,7 +292,7 @@ function StoreOrderView({ order, actions }: StoreOrderViewProps) {
 
         <SendChangesList changes={order.send_changes} />
 
-        <ItemsTable order={order} money={money} amount={amount} totalChanged={totalChanged} />
+        <ItemsTable order={order} money={money} amount={amount} totalChanged={changedTotal} />
 
         {actions}
       </section>
@@ -387,7 +390,7 @@ function ItemsTable({ order, money, amount, totalChanged }: ItemsTableProps) {
             <td colSpan={4} className="py-3.5 font-bold text-neutral-900">{t("orders.total")}</td>
             <td className="py-3.5 text-right whitespace-nowrap">
               {totalChanged && <span className="mr-2 text-sm text-neutral-600 line-through">{money(order.ordered_total)}</span>}
-              <span className="text-lg font-extrabold text-brand-800">{money(order.total)}</span>
+              <span className="text-lg font-extrabold text-brand-800">{money(chargedTotal(order))}</span>
             </td>
           </tr>
         </tfoot>

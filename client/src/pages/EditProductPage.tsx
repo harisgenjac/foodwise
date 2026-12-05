@@ -24,6 +24,8 @@ function EditProductPage() {
   const [form, setForm] = useState<ProductFormValues>(EMPTY_PRODUCT_FORM);
   // The saved name for the breadcrumb; form.name changes while typing.
   const [productName, setProductName] = useState("");
+  // The saved product, for the preview (its added date and available quantity).
+  const [saved, setSaved] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -40,6 +42,7 @@ function EditProductPage() {
         return;
       }
       setProductName(data.name);
+      setSaved(data);
       setForm({
         name: data.name,
         description: data.description,
@@ -126,7 +129,7 @@ function EditProductPage() {
         </div>
 
         <aside className="lg:sticky lg:top-22 lg:self-start space-y-4">
-          <ProductPreview values={form} />
+          <ProductPreview values={form} saved={saved ?? undefined} />
 
           <button
             type="submit"

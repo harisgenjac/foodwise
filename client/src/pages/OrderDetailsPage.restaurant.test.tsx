@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import OrderDetailsPage from "./OrderDetailsPage.js";
 import { apiMock, axiosError, makeOrderDetails, makeOrderItem, makeUser, renderWithProviders, t } from "../test/utils.js";
 import type { OrderDelivery, OrderDetails } from "../types/index.js";
+import { WEEKDAYS, type Schedule } from "../utils/schedule.js";
 
 // The restaurant's order page (components/orderPage, design/order-details/). The clock is fixed at
 // 10 January 2030, 12:00 local time, so "today" and the times are known.
@@ -238,10 +239,25 @@ describe("OrderDetailsPage for a restaurant: the hero", () => {
     const actions = within(hero()).getByTestId("delivery-failed");
     await userEvent.click(within(actions).getByRole("button", { name: t("orders.deliveryFailed.pickupButton") }));
     const dialog = screen.getByRole("dialog");
+    // An order, not the cart: the pickup deadline speaks of the order.
+    expect(dialog).toHaveTextContent("(najraniji rok trajanja u narudžbi)");
+    expect(dialog).not.toHaveTextContent("korpi");
     await userEvent.type(within(dialog).getByLabelText(t("orderForm.pickupDate")), "12/01/2030");
     await userEvent.type(within(dialog).getByLabelText(t("orderForm.pickupTime")), "10:00");
     await userEvent.click(within(dialog).getByRole("button", { name: t("orders.deliveryFailed.pickupConfirm") }));
     expect(apiMock.post).toHaveBeenCalledWith("/orders/8/switch-to-pickup", { pickup_at: "2030-01-12T10:00" });
+  });
+
+  it("says from when the store hands over a failed delivery when it opens later today", async () => {
+    // 10.01.2030. is a Thursday; at 12:00 the store's pickup hours (15:00–20:00) have not begun.
+    const schedule = Object.fromEntries(WEEKDAYS.map((day) => [day, { open: "15:00", close: "20:00" }])) as Schedule;
+    const failed = deliveryOrder({ status: "FAILED", failure_code: "NO_COURIER", failure_reason: "No courier." });
+    renderPage({ ...failed, store: { ...failed.store, pickup_schedule: schedule } });
+
+    const tile = await screen.findByTestId("time-card");
+    expect(tile).toHaveTextContent(t("orderPage.cards.selfPickup"));
+    expect(tile).toHaveTextContent("Preuzimanje od 15:00");
+    expect(tile).not.toHaveTextContent(/otvara/i);
   });
 
   it("cancels after a failed delivery", async () => {
@@ -328,6 +344,10 @@ describe("OrderDetailsPage for a restaurant: the hero", () => {
     expect(await screen.findByRole("heading", { level: 1, name: t("orderPage.headline.cancelled.RESTAURANT") })).toBeInTheDocument();
     expect(stepStates()).toEqual(["done", "failed"]);
     expect(within(steps()[1]!).getByTestId("step-label")).toHaveTextContent(t("myOrders.steps.cancelled"));
+    // Nothing is charged: Ukupno 0,00 KM with the sent total struck through (the lines keep theirs).
+    expect(screen.getByTestId("items-total")).toHaveTextContent("0,00 KM");
+    expect(screen.getByTestId("old-total")).toHaveTextContent("10,00 KM");
+    expect(card("money-card")).toHaveTextContent("0,00 KM");
   });
 
   it("has step info only on the steps reached, on focus and hover", async () => {
@@ -358,7 +378,10 @@ describe("OrderDetailsPage for a restaurant: the cards", () => {
     renderPage(deliveryOrder());
     expect(await screen.findByTestId("money-card")).toHaveTextContent(t("orderPage.cards.payCourier"));
     expect(card("money-card")).toHaveTextContent("13,50 KM");
-    expect(card("money-card")).toHaveTextContent("Roba 10,00 KM + dostava 3,50 KM");
+    expect(card("money-card")).toHaveTextContent("Proizvodi 10,00 KM · Dostava 3,50 KM (konačno)");
+    // The products card shows the same split and the total with the delivery.
+    expect(screen.getByTestId("delivery-totals")).toHaveTextContent("Dostava (konačno)3,50 KM");
+    expect(screen.getByTestId("items-total")).toHaveTextContent("13,50 KM");
     expect(card("time-card")).toHaveTextContent(t("orderPage.cards.findingCourier"));
   });
 

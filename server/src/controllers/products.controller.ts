@@ -5,7 +5,8 @@ import { parseId, parseNonNegativeInt } from '../utils/params.js';
 import { parseProductCsv } from '../utils/productCsv.js';
 import { CARD_PAGE_SIZE, listPage, parsePage } from '../utils/pagination.js';
 import { sendError } from '../utils/httpError.js';
-import { cityDistance, parseCityFilter, parseRadius, userCityId } from '../utils/cities.js';
+import { parseCityFilter, parseRadius, userCityId } from '../utils/cities.js';
+import { businessDistance } from '../utils/location.js';
 import { chargeForProduct, chargeForProducts, refundForProduct } from '../services/creditService.js';
 import { visibleStore } from '../utils/visibility.js';
 import { companyName, storeLogo } from '../utils/branding.js';
@@ -183,9 +184,12 @@ const buildMarketplace = async (req: Request) => {
   const { category, expiryWithinDays, name, city_id, sort, store_id } = req.query;
   const radiusFilter = parseRadius(req.query.radius);
   if ("invalid" in radiusFilter) return null;
-  // Distances start at a restaurant's city; a store browsing gets none.
-  const fromCity = req.user!.role === "RESTAURANT" ? await userCityId(pool, req.user!.id) : null;
-  const values: (string | number | null)[] = [fromCity];
+  // Distances start at the restaurant ($1, joined as `me`) like on Prodavnice and the home page:
+  // between the two map pins, or between the two cities' centres when either has no pin. A store
+  // browsing gets none.
+  const isRestaurant = req.user!.role === "RESTAURANT";
+  const fromCity = isRestaurant ? await userCityId(pool, req.user!.id) : null;
+  const values: (string | number | null)[] = [isRestaurant ? req.user!.id : null];
 
   // Inner query: marketplace products with their remaining quantity and distance; the outer
   // queries drop fully ordered ones, apply the radius, count the rest and return one page.
@@ -195,12 +199,13 @@ const buildMarketplace = async (req: Request) => {
         users.business_name,
         ${companyName("users")} AS company_name,
         cities.name AS city,
-        ${cityDistance("$1::integer", "users.city_id")} AS distance_km,
+        ROUND((${businessDistance("me", "users")})::numeric, 1)::float AS distance_km,
         ${availableQuantity("products")} AS available_quantity,
         products.expiry_date - CURRENT_DATE AS days_until_expiry
       FROM products
       JOIN users ON products.store_id = users.id
       LEFT JOIN cities ON cities.id = users.city_id
+      LEFT JOIN users AS me ON me.id = $1::integer
       WHERE products.status = 'Available'
       AND products.expiry_date >= CURRENT_DATE
       AND ${visibleStore("users")}

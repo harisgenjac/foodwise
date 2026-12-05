@@ -8,11 +8,15 @@ import type { Product, ProductFormValues } from "../../types/index.js";
 
 interface ProductPreviewProps {
   values: ProductFormValues;
+  // On Edit product: the saved product, for its status, when it was added and its available
+  // quantity (what orders and shop sales left; the published quantity cannot change there).
+  saved?: Product;
 }
 
-// The product being added, as the store's My products card shows it (MyProductCard `preview`):
-// the status, "Dodano <today>", the price, the available quantity and the expiry. Not interactive.
-function ProductPreview({ values }: ProductPreviewProps) {
+// The product being added or edited, as the store's My products card shows it (MyProductCard
+// `preview`): the status, "Dodano <date>" (today for a new product, the real day for a saved one),
+// the price, the available quantity and the expiry. Not interactive.
+function ProductPreview({ values, saved }: ProductPreviewProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
 
@@ -26,12 +30,12 @@ function ProductPreview({ values }: ProductPreviewProps) {
     original_price: values.original_price || "0",
     discounted_price: values.discounted_price || "0",
     quantity: values.quantity || "0",
-    available_quantity: values.quantity || "0",
+    available_quantity: saved?.available_quantity ?? (values.quantity || "0"),
     unit: values.unit || "kom",
     expiry_date: values.expiry_date || toDateInput(new Date()),
-    status: "Available",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    status: saved?.status ?? "Available",
+    created_at: saved?.created_at ?? new Date().toISOString(),
+    updated_at: saved?.updated_at ?? new Date().toISOString(),
   };
 
   return (

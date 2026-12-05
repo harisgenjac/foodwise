@@ -32,6 +32,9 @@ test("a store gives a product its own image and changes it after publishing", as
     await expect(page.getByAltText("Trenutna slika proizvoda")).toHaveAttribute("src", /\/uploads\/products\/\d+-/);
     await page.getByRole("button", { name: "Dodaj proizvod" }).click();
     await expect(toast(page, "Proizvod uspješno kreiran.")).toBeVisible();
+    // The new product's details open, not My products.
+    await expect(page).toHaveURL(/\/products\/\d+$/);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
     const card = await productCard(page, name);
     await expect(card.getByRole("img", { name })).toHaveAttribute("src", /\/uploads\/products\/\d+-/);

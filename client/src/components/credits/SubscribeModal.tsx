@@ -54,7 +54,10 @@ function SubscribeModal({
   const titleId = useId();
   const [autoRenew, setAutoRenew] = useState(false);
   const [sending, setSending] = useState(false);
-  const monthNames = t("dashboard.months", { returnObjects: true }) as string[];
+  // "od januara 2027" takes the genitive; "za januar 2027" the plain name.
+  const monthNames = t(period === "current" ? "dashboard.months" : "dashboard.monthsGenitive", {
+    returnObjects: true,
+  }) as string[];
 
   const send = async () => {
     if (onConfirm) {

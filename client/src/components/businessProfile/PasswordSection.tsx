@@ -19,8 +19,9 @@ interface PasswordSectionProps {
 }
 
 // "Promjena lozinke": the current password, the new one and the new one again, each with a show /
-// hide button. All empty: the password stays; once one is filled, all three are needed (checked
-// on save, the current one by the server).
+// hide button. Without a new password the password stays (a current one the browser filled in is
+// ignored); once "Nova lozinka" or "Ponovi lozinku" is filled, all three are needed (checked on save,
+// the current one by the server). No required asterisks, unless a temporary password must be replaced.
 function PasswordSection({ value, onChange, errors, required }: PasswordSectionProps) {
   const { t } = useTranslation();
   const [shown, setShown] = useState<Record<string, boolean>>({});
@@ -35,7 +36,7 @@ function PasswordSection({ value, onChange, errors, required }: PasswordSectionP
           const visible = Boolean(shown[name]);
           return (
             <div key={name} className="relative">
-              <FormField label={t(label)} icon={Lock} required error={errors[name] ? t(errors[name]!) : undefined}>
+              <FormField label={t(label)} icon={Lock} required={required} error={errors[name] ? t(errors[name]!) : undefined}>
                 <input
                   type={visible ? "text" : "password"}
                   name={name}

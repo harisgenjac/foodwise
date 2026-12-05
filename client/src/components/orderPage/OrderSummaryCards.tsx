@@ -5,11 +5,11 @@ import { ShoppingBag, Store, Wallet } from "lucide-react";
 import { ScooterIcon } from "../dashboard/HomeIllustrations.js";
 import { formatKm } from "../dashboard/OfferCard.js";
 import { formatClock } from "../../utils/delivery.js";
-import { deliveryFailedBeforePickup } from "../../utils/orders.js";
+import { chargedTotal, deliveryFailedBeforePickup, deliveryTotals, deliveryTotalsText } from "../../utils/orders.js";
 import { deliveryArrival, deliveryFailed, deliveryFailureText } from "../../utils/orderSteps.js";
 import { cardDayTime, courierComing, courierTiming, durationText } from "../../utils/orderPage.js";
 import { hoursText } from "../../utils/schedule.js";
-import { openState, openStateDetail } from "../../utils/storeHours.js";
+import { openState } from "../../utils/storeHours.js";
 import type { OrderDetails } from "../../types/index.js";
 
 interface Tile {
@@ -61,9 +61,13 @@ function timeTile(order: OrderDetails, t: TFunction, now: number): Tile {
         ? c("byStoreHours")
         : state.open
           ? c("todayUntil", { time: state.closes })
-          : state.opensAt
-            ? capitalize(openStateDetail(state, t))
-            : c("byStoreHours");
+          : state.opensAt === null
+            ? c("byStoreHours")
+            : state.when === "today"
+              ? c("pickupFrom", { time: state.opensAt })
+              : state.when === "tomorrow"
+                ? c("pickupFromTomorrow", { time: state.opensAt })
+                : c("pickupFromOn", { day: t(`storeHours.onDay.${state.when}`), time: state.opensAt });
       return { ...tile(c("selfPickup"), value, c("ifYouChoose")), icon: ShoppingBag };
     }
     if (deliveryFailed(order)) return tile(c("delivery"), c("failed"), capitalize(deliveryFailureText(order, t)));
@@ -101,18 +105,19 @@ function moneyTile(order: OrderDetails, t: TFunction, language: string): Tile {
     (order.status === "Confirmed" || order.status === "InDelivery" || order.status === "Completed")
   ) {
     const cash = delivery.cash_to_collect ?? Number(order.total) + Number(delivery.price);
-    const sub = c("goodsPlusDelivery", { goods: km(order.total), delivery: km(delivery.price) });
+    const totals = deliveryTotals(order);
+    const sub = totals ? deliveryTotalsText(totals, t, language, false) : "";
     return tile(order.status === "Completed" ? c("paidCourier") : c("payCourier"), km(cash), sub);
   }
+  // Waiting for the store: the products with the estimated delivery.
+  const estimate = order.status === "Pending" ? deliveryTotals(order) : null;
+  if (estimate) return tile(c("total"), km(estimate.total), deliveryTotalsText(estimate, t, language, false));
   const closed = order.status === "Rejected" || order.status === "Cancelled";
   const changed = Math.round(Number(order.total) * 100) !== Math.round(Number(order.ordered_total) * 100);
   let sub = t("orders.itemCount", { count: order.item_count });
   if (closed) sub = c("ordered", { total: km(order.ordered_total) });
   else if (changed) sub = c("was", { total: km(order.ordered_total) });
-  else if (isDelivery && order.status === "Pending" && order.delivery_fee_estimate) {
-    sub = c("itemsPlusFee", { items: sub, fee: km(order.delivery_fee_estimate) });
-  }
-  return tile(c("total"), km(order.total), sub);
+  return tile(c("total"), km(chargedTotal(order)), sub);
 }
 
 interface OrderSummaryCardsProps {

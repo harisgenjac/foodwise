@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
-import { ArrowLeft, Check, Clock, Coins, IdCard, Lock, MapPin, Save, Truck, UserRound } from "lucide-react";
+import { ArrowLeft, Check, Clock, Coins, IdCard, Info, Lock, MapPin, Save, Truck, UserRound } from "lucide-react";
 import api, { apiErrorMessage } from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useCredits } from "../context/CreditsContext.js";
@@ -153,6 +153,14 @@ function BusinessProfilePage() {
   const passwordRequired = Boolean(sessionUser?.must_change_password);
   const city = cities.find((entry) => String(entry.id) === draft?.cityId);
   const dirty = useMemo(() => (draft && saved ? hasChanges(draft, saved) : false), [draft, saved]);
+  // A plan, a top-up, a withdrawal or auto-renew changed in Pretplata i krediti: sent only on save,
+  // so the save buttons stand out until then.
+  const creditsDirty = useMemo(() => {
+    if (!draft || !saved) return false;
+    const what = changes(draft, saved);
+    return what.plan || what.topup || what.withdraw || what.autoRenew;
+  }, [draft, saved]);
+  const saveHighlight = creditsDirty ? " ring-4 ring-accent-300 ring-offset-2" : "";
 
   if (loadFailed) return <LoadErrorState />;
   if (!user || !draft || !saved) return <LoadingSpinner />;
@@ -351,7 +359,7 @@ function BusinessProfilePage() {
         <button type="button" onClick={goBack} aria-label={t("profile.header.back")} className={`${roundButton} border border-neutral-200 bg-white text-neutral-900 hover:bg-neutral-50`}>
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <button type="button" onClick={() => save()} disabled={saving} aria-label={t("profile.header.save")} className={`${roundButton} bg-brand-800 text-white hover:bg-brand-900`}>
+        <button type="button" onClick={() => save()} disabled={saving} aria-label={t("profile.header.save")} data-highlighted={creditsDirty || undefined} className={`${roundButton} bg-brand-800 text-white hover:bg-brand-900${saveHighlight}`}>
           <Save className="h-5 w-5" aria-hidden="true" />
         </button>
       </header>
@@ -456,6 +464,10 @@ function BusinessProfilePage() {
             onToggle={() => toggle("credits")}
             invalid={hasErrorIn("credits")}
           >
+            <p data-testid="credits-save-note" className="mb-3 flex items-center gap-1.5 text-sm text-neutral-600">
+              <Info className="h-4 w-4 shrink-0 text-brand-800" aria-hidden="true" />
+              {t("profile.sections.credits.saveNote")}
+            </p>
             <CreditsSection
               value={draft.credits}
               onChange={(creditDraft) => update({ credits: creditDraft })}
@@ -487,7 +499,9 @@ function BusinessProfilePage() {
             type="button"
             onClick={() => save()}
             disabled={saving}
-            className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-brand-800 px-7 text-base font-bold text-white shadow-[0_6px_16px_rgba(22,101,52,0.25)] hover:bg-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 disabled:cursor-wait disabled:opacity-60"
+            data-testid="profile-save"
+            data-highlighted={creditsDirty || undefined}
+            className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-brand-800 px-7 text-base font-bold text-white shadow-[0_6px_16px_rgba(22,101,52,0.25)] hover:bg-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 disabled:cursor-wait disabled:opacity-60${saveHighlight}`}
           >
             <Check className="h-5 w-5" aria-hidden="true" />
             {t("profile.header.save")}

@@ -7,7 +7,7 @@ import LoadingSpinner from "../LoadingSpinner.js";
 import { ScooterIcon } from "../dashboard/HomeIllustrations.js";
 import { formatKm } from "../dashboard/OfferCard.js";
 import { formatDate } from "../../utils/admin.js";
-import { ORDER_STATUS_STYLES, formatOrderCode, orderStatusLabel } from "../../utils/orders.js";
+import { formatOrderCode, openDeliveryFailed, orderPill } from "../../utils/orders.js";
 import type { Order } from "../../types/index.js";
 
 interface StoreOrdersTabProps {
@@ -18,16 +18,17 @@ interface StoreOrdersTabProps {
   onLoadMore: () => void;
 }
 
-// The status pill: a partly accepted order that is still Confirmed reads "Djelimično prihvaćena".
+// The status pill: a failed delivery reads "Dostava nije uspjela" (red), a partly accepted order
+// that is still Confirmed "Djelimično prihvaćena".
 // It never wraps, so a long status does not shift the columns.
 export function OrderStatusPill({ order }: { order: Order }) {
   const { t } = useTranslation();
-  const label =
-    order.status === "Confirmed" && order.is_partial ? t("orders.partiallyAccepted") : orderStatusLabel(t, order.status, order.fulfilment_method);
+  const pill = orderPill(t, order);
+  const label = order.status === "Confirmed" && order.is_partial && !openDeliveryFailed(order) ? t("orders.partiallyAccepted") : pill.label;
   return (
     <span
       data-testid="order-status"
-      className={`inline-flex h-7 items-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap ${ORDER_STATUS_STYLES[order.status]}`}
+      className={`inline-flex h-7 items-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap ${pill.className}`}
     >
       {label}
     </span>
