@@ -66,14 +66,41 @@ describe("Company headquarters", () => {
       get: { "/company/me": { company } },
     });
 
-    expect(await screen.findByLabelText(t("company.profile.name"))).toBeDisabled();
+    expect(await screen.findByLabelText(t("company.profile.name"))).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: t("profile.header.back") })).toBeInTheDocument();
     expect(screen.getByText(t("company.profile.nameNote"))).toBeInTheDocument();
     const description = screen.getByLabelText(t("company.profile.description"));
     await userEvent.clear(description);
     await userEvent.type(description, "Novi opis");
-    await userEvent.click(screen.getByRole("button", { name: t("user.saveButton") }));
+    await userEvent.click(screen.getByTestId("company-profile-save"));
     expect(apiMock.put).toHaveBeenCalledWith("/company/me", { description: "Novi opis" });
     await waitFor(() => expect(success).toHaveBeenCalledWith("Company profile updated."));
+    expect(apiMock.post).not.toHaveBeenCalled();
+  });
+
+  it("keeps a new logo as a draft and uploads it with the round save button", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:logo") as unknown as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    apiMock.post.mockResolvedValue({ data: { message: "Logo uploaded.", logo_url: "/uploads/logos/bingo.png" } });
+    apiMock.put.mockResolvedValue({ data: { message: "Company profile updated.", company: { ...company, logo_url: "/uploads/logos/bingo.png" } } });
+    renderWithProviders(<CompanyProfilePage />, {
+      route: "/company/profile",
+      path: "/company/profile",
+      user: hq,
+      get: { "/company/me": { company } },
+    });
+
+    const logo = await screen.findByRole("button", { name: t("profile.basic.changeLogo") });
+    expect(logo).toHaveAccessibleDescription(new RegExp(t("company.profile.logoTipTitle")));
+    await userEvent.upload(screen.getByLabelText(t("company.profile.logoLabel")), new File(["x"], "logo.png", { type: "image/png" }));
+    expect(screen.getByTestId("logo-chosen")).toBeInTheDocument();
+    expect(apiMock.post).not.toHaveBeenCalled();
+
+    const [roundSave] = screen.getAllByRole("button", { name: t("profile.header.save") });
+    await userEvent.click(roundSave!);
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/company/me", { description: "Trgovački lanac" }));
+    expect(apiMock.post).toHaveBeenCalledWith("/company/me/logo", expect.any(FormData), { headers: { "Content-Type": "multipart/form-data" } });
+    await waitFor(() => expect(screen.queryByTestId("logo-chosen")).not.toBeInTheDocument());
   });
 
   it("shows only the personal fields with the phone on My profile", async () => {

@@ -438,14 +438,11 @@
     "pak": "pack (pk)"
   },
   "user": {
-    "addedLogoSuccess": "Image uploaded successfully.",
     "editedSuccess": "Profile updated successfully.",
     "editError": "Error updating profile.",
     "invalidImageType": "Only JPEG, PNG and WEBP images are allowed.",
     "uploadError": "Error uploading image.",
-    "addLogoTitle": "Add logo",
     "tooltipLogoText": "Square image, minimum 200x200px. JPEG, PNG or WEBP, up to 5MB.",
-    "saveImage": "Save image",
     "email": "Email",
     "firstName": "First name",
     "lastName": "Last name",
@@ -455,7 +452,6 @@
     "workingHours": "Working hours",
     "pickupHours": "Pickup hours",
     "saveButton": "Save",
-    "changeLogo": "Change image",
     "cancel": "Cancel",
     "personalSection": "Personal details",
     "adminRole": "Administrator",
@@ -1802,13 +1798,16 @@
       "allActive": "every branch is active"
     },
     "profile": {
-      "subtitle": "The description and logo appear on the company's pages.",
+      "subtitle": "the logo and description restaurants see on the company's and branches' pages",
       "companySection": "Company details",
       "name": "Company name",
-      "nameNote": "An admin changes the company name. Contact an admin if it needs to change.",
+      "nameNote": "An administrator changes the company name.",
       "description": "Description",
       "logoLabel": "Company logo",
-      "saveError": "The company profile was not saved. Please try again."
+      "saveError": "The company profile was not saved. Please try again.",
+      "title": "Company profile",
+      "companySectionHint": "The company's logo, name and description",
+      "logoTipTitle": "Click to change the logo"
     },
     "branchStatus": {
       "active": "Active",

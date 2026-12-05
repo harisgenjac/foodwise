@@ -448,14 +448,11 @@
     "pak": "paket (pak)"
   },
   "user": {
-    "addedLogoSuccess": "Slika uspješno postavljena.",
     "editedSuccess": "Profil uspješno ažuriran.",
     "editError": "Greška prilikom ažuriranja profila.",
     "invalidImageType": "Dozvoljene su samo JPEG, PNG i WEBP slike.",
     "uploadError": "Greška prilikom uploada slike.",
-    "addLogoTitle": "Dodaj logo",
     "tooltipLogoText": "Kvadratna slika, minimalno 200x200px. JPEG, PNG ili WEBP, do 5MB.",
-    "saveImage": "Sačuvaj sliku",
     "email": "Email",
     "firstName": "Ime",
     "lastName": "Prezime",
@@ -465,7 +462,6 @@
     "workingHours": "Radno vrijeme",
     "pickupHours": "Vrijeme preuzimanja",
     "saveButton": "Sačuvaj",
-    "changeLogo": "Promijeni sliku",
     "cancel": "Odustani",
     "personalSection": "Lični podaci",
     "adminRole": "Administrator",
@@ -1841,13 +1837,16 @@
       "allActive": "sve poslovnice rade"
     },
     "profile": {
-      "subtitle": "Opis i logo vide se na stranicama firme.",
+      "subtitle": "logo i opis koje vide restorani na stranicama firme i poslovnica",
       "companySection": "Podaci firme",
       "name": "Naziv firme",
-      "nameNote": "Naziv firme mijenja administrator. Javite se administratoru ako ga treba promijeniti.",
+      "nameNote": "Naziv firme mijenja administrator.",
       "description": "Opis",
       "logoLabel": "Logo firme",
-      "saveError": "Profil firme nije sačuvan. Pokušajte ponovo."
+      "saveError": "Profil firme nije sačuvan. Pokušajte ponovo.",
+      "title": "Profil firme",
+      "companySectionHint": "Logo, naziv i opis firme",
+      "logoTipTitle": "Kliknite da promijenite logo"
     },
     "branchStatus": {
       "active": "Aktivna",
