@@ -141,7 +141,7 @@ describe("AddDonationPage", () => {
     const other = screen.getByRole("button", { name: t("donations.form.otherDate") });
     await userEvent.click(other);
     expect(other).toHaveAttribute("aria-pressed", "true");
-    const date = field("donations.form.customDate");
+    const date = screen.getByLabelText(t("donations.form.customDate"), { exact: false, selector: "input" });
     await userEvent.clear(date);
     await userEvent.type(date, "15/01/2030");
     await userEvent.tab();

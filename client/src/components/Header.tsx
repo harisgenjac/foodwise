@@ -49,7 +49,7 @@ function HeaderSearch({ role }: { role: keyof typeof SEARCH }) {
 
   return (
     <form role="search" onSubmit={onSubmit} className="mx-4 hidden max-w-[560px] flex-1 md:block">
-      <label className="flex h-[46px] items-center gap-2.5 rounded-xl bg-neutral-100 px-4 text-neutral-600 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-800">
+      <label className="flex h-[46px] items-center gap-2.5 rounded-xl bg-neutral-100 px-4 text-neutral-600 focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-300">
         <Search className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
         <span className="sr-only">{t(label)}</span>
         <input
@@ -152,7 +152,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
           aria-haspopup="dialog"
           aria-expanded={isMenuOpen}
           aria-controls={isMenuOpen ? MOBILE_DRAWER_ID : undefined}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent md:hidden"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent md:hidden focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
         >
           <Menu className="h-5 w-5" strokeWidth={1.8} />
         </button>
@@ -161,7 +161,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
           disabled={locked}
           aria-label={toggleLabel}
           title={toggleLabel}
-          className="hidden md:inline-flex p-2 rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+          className="hidden md:inline-flex p-2 rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
         >
           <ToggleIcon className="h-5 w-5" strokeWidth={1.8} />
         </button>
@@ -169,7 +169,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
           to="/dashboard"
           aria-disabled={locked}
           tabIndex={locked ? -1 : undefined}
-          className={`flex items-center gap-2 ${locked ? "pointer-events-none" : ""}`}
+          className={`flex items-center gap-2 rounded-lg focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${locked ? "pointer-events-none" : ""}`}
         >
           {/* The full logo on a computer with the sidebar open; the mark alone on phones and with the
               sidebar collapsed (it is then named for screen readers). */}
@@ -195,7 +195,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
             aria-label={cartCount > 0 ? t("header.cartLabelCount", { count: cartCount }) : t("header.cartLabel")}
             aria-disabled={locked || undefined}
             tabIndex={locked ? -1 : undefined}
-            className={`relative flex h-11 w-11 items-center justify-center md:h-auto md:w-auto md:p-2 rounded-full text-neutral-600 hover:bg-neutral-100 transition-colors ${
+            className={`relative flex h-11 w-11 items-center justify-center md:h-auto md:w-auto md:p-2 rounded-full text-neutral-600 hover:bg-neutral-100 transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${
               locked ? "pointer-events-none opacity-40" : ""
             }`}
           >
@@ -216,7 +216,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
             aria-label={t("header.notificationsLabel")}
             aria-expanded={isNotifOpen}
             // 44 px touch target below md; the icon keeps its size.
-            className="relative flex h-11 w-11 items-center justify-center md:h-auto md:w-auto md:p-2 rounded-full text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            className="relative flex h-11 w-11 items-center justify-center md:h-auto md:w-auto md:p-2 rounded-full text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
           >
             <Bell className="h-5 w-5" strokeWidth={1.8} />
             {unreadCount > 0 && (
@@ -249,7 +249,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
                   <button
                     type="button"
                     onClick={markAllAsRead}
-                    className="inline-flex min-h-11 sm:min-h-0 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-50"
+                    className="inline-flex min-h-11 sm:min-h-0 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-50 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
                     {t("notifications.markAllReadShort")}
@@ -280,7 +280,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
               <Link
                 to="/notifications"
                 onClick={() => setIsNotifOpen(false)}
-                className="group flex items-center justify-center gap-1 border-t border-neutral-100 bg-neutral-50/60 p-3 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50"
+                className="group flex items-center justify-center gap-1 border-t border-neutral-100 bg-neutral-50/60 p-3 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
               >
                 {t("header.viewAllNotifications")}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -295,7 +295,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             aria-expanded={isDropdownOpen}
             // Below md only the 36 px avatar shows, so p-1 makes it a 44 px target.
-            className="flex items-center gap-2 p-1 md:pr-2 rounded-full hover:bg-neutral-100 transition-colors cursor-pointer"
+            className="flex items-center gap-2 p-1 md:pr-2 rounded-full hover:bg-neutral-100 transition-colors cursor-pointer focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
           >
             <UserAvatar avatarUrl={avatarUrl} initials={initials} alt={displayName} className="h-9 w-9 text-sm" />
             <span className="hidden md:flex flex-col items-start leading-tight">
@@ -317,7 +317,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
               </div>
               <Link
                 to="/my-profile"
-                className="flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 md:min-h-0"
+                className="flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 md:min-h-0 focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
                 onClick={() => setIsDropdownOpen(false)}
               >
                 <UserRound className="h-4 w-4" />
@@ -325,7 +325,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
               </Link>
               <button
                 onClick={handleLogout}
-                className="w-full flex min-h-11 items-center gap-2 text-left px-4 py-2.5 text-sm text-danger-700 hover:bg-danger-50 cursor-pointer md:min-h-0"
+                className="w-full flex min-h-11 items-center gap-2 text-left px-4 py-2.5 text-sm text-danger-700 hover:bg-danger-50 cursor-pointer md:min-h-0 focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
               >
                 <LogOut className="h-4 w-4" />
                 {t("header.logout")}

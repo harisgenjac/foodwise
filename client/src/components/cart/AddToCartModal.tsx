@@ -143,7 +143,7 @@ function AddToCartModal({ product, storeLine, onClose }: AddToCartModalProps) {
             onClick={onClose}
             className="flex-1 cursor-pointer rounded-xl bg-neutral-100 py-2.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-200"
           >
-            {t("orderForm.cancelButton")}
+            {t("common.cancel")}
           </button>
           <button
             type="submit"

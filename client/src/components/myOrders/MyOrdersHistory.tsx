@@ -8,7 +8,7 @@ import { OrderStatusPill } from "../storePage/StoreOrdersTab.js";
 import { CARD_CLASS } from "./MyOrderCard.js";
 import { fullDate, groupByDay, isRelativeDay, type DayGroup } from "../../utils/dayGroups.js";
 import { formatClock } from "../../utils/delivery.js";
-import { formatOrderCode, itemsSummary } from "../../utils/orders.js";
+import { deliveryTotals, deliveryTotalsText, formatOrderCode, itemsSummary } from "../../utils/orders.js";
 import { storeTone } from "../../utils/storeTone.js";
 import type { Order } from "../../types/index.js";
 
@@ -110,7 +110,8 @@ function useRowParts() {
   );
 
   // A rejected or cancelled order: the amount it was sent with, struck through and grey (not 0.00).
-  // A reduced one: the new total with the old one struck through under it.
+  // A reduced one: the new total with the old one struck through under it. A delivery: the total with
+  // the delivery, and the products and the delivery under it.
   const total = (order: Order) => {
     if (order.status === "Rejected" || order.status === "Cancelled") {
       return (
@@ -122,7 +123,14 @@ function useRowParts() {
     }
     return (
       <span data-testid="history-total" className="inline-flex flex-col">
-        <span className="text-[15px] font-extrabold whitespace-nowrap text-neutral-900">{money(order.total)}</span>
+        <span className="text-[15px] font-extrabold whitespace-nowrap text-neutral-900">
+          {deliveryTotals(order) ? formatKm(deliveryTotals(order)!.total, i18n.language) : money(order.total)}
+        </span>
+        {deliveryTotals(order) && (
+          <span data-testid="history-delivery-totals" className="text-xs text-neutral-600">
+            {deliveryTotalsText(deliveryTotals(order)!, t, i18n.language, false)}
+          </span>
+        )}
         {order.is_partial && (
           <span className="text-xs whitespace-nowrap text-neutral-500 line-through">
             <span className="sr-only">{t("myOrders.card.oldTotal")} </span>

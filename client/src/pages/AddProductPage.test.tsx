@@ -119,9 +119,9 @@ describe("AddProductPage", () => {
     expect(apiMock.post).toHaveBeenCalledWith("/products", expect.objectContaining({ name: "Jogurt", description: "" }));
   });
 
-  it("creates the product and goes to the dashboard", async () => {
+  it("creates the product and opens its details", async () => {
     const success = vi.spyOn(toast, "success");
-    apiMock.post.mockResolvedValue({ data: {} });
+    apiMock.post.mockResolvedValue({ data: { message: "Product created successfully.", product: { id: 77 } } });
     renderPage();
 
     await fillForm();
@@ -140,7 +140,7 @@ describe("AddProductPage", () => {
     });
     expect(apiMock.post).toHaveBeenCalledTimes(1);
     expect(success).toHaveBeenCalledWith(t("product.addedSuccess"));
-    expect(await screen.findByTestId("location")).toHaveTextContent("/dashboard");
+    expect(await screen.findByTestId("location")).toHaveTextContent("/products/77");
   });
 
   it("also saves a template when the toggle is on and says so", async () => {
@@ -163,7 +163,7 @@ describe("AddProductPage", () => {
   it("keeps the added product when saving the template fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     apiMock.post
-      .mockResolvedValueOnce({ data: { message: "Product added." } })
+      .mockResolvedValueOnce({ data: { message: "Product created successfully.", product: { id: 77 } } })
       .mockRejectedValueOnce(axiosError(500, "An error occurred while saving the template."));
     const success = vi.spyOn(toast, "success");
     const error = vi.spyOn(toast, "error");
@@ -173,7 +173,7 @@ describe("AddProductPage", () => {
     await userEvent.click(screen.getByText(t("templates.saveToggle")));
     await userEvent.click(screen.getByRole("button", { name: t("product.addButton") }));
 
-    expect(await screen.findByTestId("location")).toHaveTextContent("/dashboard");
+    expect(await screen.findByTestId("location")).toHaveTextContent("/products/77");
     expect(success).toHaveBeenCalledWith(t("product.addedSuccess"));
     expect(success).not.toHaveBeenCalledWith(t("templates.saved"));
     expect(error).toHaveBeenCalledWith(t("templates.saveError"));

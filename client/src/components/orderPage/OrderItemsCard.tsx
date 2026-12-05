@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ProductImage from "../product/ProductImage.js";
 import { formatKm } from "../dashboard/OfferCard.js";
-import { changeReasonText, chargedTotal, formatAmount, isDropped, isReduced, lineTotal, orderedLineTotal, totalChanged } from "../../utils/orders.js";
+import { changeReasonText, chargedTotal, deliveryTotals, formatAmount, isDropped, isReduced, lineTotal, orderedLineTotal, totalChanged } from "../../utils/orders.js";
 import { storeTone } from "../../utils/storeTone.js";
 import { CARD_LINK, PAGE_CARD } from "./styles.js";
 import type { OrderDetails, OrderItem } from "../../types/index.js";
@@ -34,6 +34,7 @@ function OrderItemsCard({ order }: { order: OrderDetails }) {
   const titleId = useId();
   const km = (value: number | string) => formatKm(Number(value), i18n.language);
   const changed = totalChanged(order);
+  const totals = deliveryTotals(order);
 
   const note = (item: OrderItem) => {
     const reason = changeReasonText(item, t);
@@ -100,6 +101,14 @@ function OrderItemsCard({ order }: { order: OrderDetails }) {
           );
         })}
       </ul>
+      {totals && (
+        <dl data-testid="delivery-totals" className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 pt-3.5 text-sm text-neutral-700">
+          <dt>{t("orders.totals.goods")}</dt>
+          <dd className="text-right font-semibold whitespace-nowrap">{km(totals.goods)}</dd>
+          <dt>{t("orders.totals.delivery", { kind: t(totals.final ? "orders.totals.final" : "orders.totals.estimate") })}</dt>
+          <dd className="text-right font-semibold whitespace-nowrap">{km(totals.fee)}</dd>
+        </dl>
+      )}
       <div className="flex items-baseline justify-between gap-3 pt-3.5">
         <span className="text-[15px] font-bold text-neutral-900">{t("orderPage.items.total")}</span>
         <span className="flex flex-wrap items-baseline justify-end gap-x-2.5">
@@ -110,7 +119,7 @@ function OrderItemsCard({ order }: { order: OrderDetails }) {
             </span>
           )}
           <span data-testid="items-total" className="text-[22px] font-extrabold whitespace-nowrap text-neutral-900">
-            {km(chargedTotal(order))}
+            {km(totals ? totals.total : chargedTotal(order))}
           </span>
         </span>
       </div>

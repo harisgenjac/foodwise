@@ -124,11 +124,12 @@ function DateInput({
         <button
           type="button"
           onClick={openPicker}
-          aria-label={t("common.pickDate")}
+          // Names the field it opens the calendar for ("Odaberi datum: Datum preuzimanja").
+          aria-label={t("common.pickDateFor", { field: label })}
           // A 44 px wide touch target over the field's full height (at least 44 px).
-          className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-r-xl text-neutral-500 transition-colors hover:bg-brand-50 hover:text-brand-900"
+          className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-r-xl text-neutral-500 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
         >
-          <CalendarDays className="h-4 w-4" strokeWidth={1.8} />
+          <CalendarDays className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
         </button>
         )}
         {/* Anchors the native calendar under the field; never focused or read by screen readers. */}

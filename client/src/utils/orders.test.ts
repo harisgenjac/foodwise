@@ -1,6 +1,6 @@
 import i18n from "../i18n/config.js";
 import type { OrderDelivery } from "../types/index.js";
-import { deliveryFailureKey, orderPill } from "./orders.js";
+import { deliveryFailureKey, deliveryTotals, deliveryTotalsText, orderPill } from "./orders.js";
 import { makeOrder } from "../test/utils.js";
 
 const delivery = (overrides: Partial<OrderDelivery> = {}): OrderDelivery => ({
@@ -41,6 +41,25 @@ describe("orderPill", () => {
     const closed = makeOrder({ status: "Cancelled", fulfilment_method: "DELIVERY", delivery: delivery() });
     expect(orderPill(t, closed).label).toBe(t("orderStatus.Cancelled"));
     expect(orderPill(t, makeOrder({ status: "Confirmed" })).label).toBe(t("orderStatus.Confirmed"));
+  });
+});
+
+describe("deliveryTotals", () => {
+  const t = i18n.getFixedT("bs");
+  const base = { fulfilment_method: "DELIVERY" as const, total: "10.00", delivery_fee_estimate: "3.20" };
+
+  it("uses the estimate until the delivery service sets the price", () => {
+    const pending = deliveryTotals(makeOrder({ ...base, status: "Pending", delivery: null }))!;
+    expect(pending).toEqual({ goods: 10, fee: 3.2, final: false, total: 13.2 });
+    expect(deliveryTotalsText(pending, t, "bs")).toBe("Proizvodi 10,00 KM · Dostava 3,20 KM (okvirno) · Ukupno 13,20 KM");
+    const accepted = deliveryTotals(makeOrder({ ...base, status: "Confirmed", delivery: delivery({ status: "COURIER_ASSIGNED", price: "3.50" }) }))!;
+    expect(deliveryTotalsText(accepted, t, "bs", false)).toBe("Proizvodi 10,00 KM · Dostava 3,50 KM (konačno)");
+  });
+
+  it("is null for a pickup, a closed order and a failed delivery", () => {
+    expect(deliveryTotals(makeOrder({ ...base, fulfilment_method: "PICKUP", status: "Confirmed" }))).toBeNull();
+    expect(deliveryTotals(makeOrder({ ...base, status: "Cancelled", delivery: null }))).toBeNull();
+    expect(deliveryTotals(makeOrder({ ...base, status: "Confirmed", delivery: delivery() }))).toBeNull();
   });
 });
 

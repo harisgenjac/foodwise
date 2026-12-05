@@ -54,21 +54,31 @@ describe("MockCourierPanel", () => {
     renderPanel(delivery({ status: "COURIER_ASSIGNED" }));
     expect(screen.queryByRole("button", { name: t("orders.mockCourier.failAfter") })).not.toBeInTheDocument();
     const select = screen.getByRole("combobox", { name: t("orders.mockCourier.failureCode") });
-    // Every code of the delivery service can be chosen.
-    expect(screen.getAllByRole("option")).toHaveLength(5);
-    await userEvent.selectOptions(select, "RECIPIENT_CLOSED");
+    // Before the pickup only the codes that fit it (a closed restaurant needs the goods on the way).
+    expect(screen.getAllByRole("option").map((option) => (option as HTMLOptionElement).value)).toEqual([
+      "NO_COURIER",
+      "OUT_OF_ZONE",
+      "CANCELLED_BY_SERVICE",
+      "OTHER",
+    ]);
+    await userEvent.selectOptions(select, "OUT_OF_ZONE");
     await userEvent.click(button("orders.mockCourier.failBefore"));
     expect(apiMock.post).toHaveBeenLastCalledWith("/delivery/mock/orders/8/simulate", {
       event: "failed",
-      failure_code: "RECIPIENT_CLOSED",
+      failure_code: "OUT_OF_ZONE",
     });
   });
 
   it("after the pickup offers the delivery, a failure after the pickup and no cancel", async () => {
     renderPanel(delivery({ status: "PICKED_UP", picked_up_at: "2026-11-16T12:06:00.000Z" }));
     expect(screen.queryByRole("button", { name: t("orders.mockCourier.steps.cancelled") })).not.toBeInTheDocument();
+    // After the pickup "no courier" no longer fits: only a closed restaurant or another reason.
+    expect(screen.getAllByRole("option").map((option) => (option as HTMLOptionElement).value)).toEqual(["RECIPIENT_CLOSED", "OTHER"]);
     await userEvent.click(button("orders.mockCourier.failAfter"));
-    expect(apiMock.post).toHaveBeenLastCalledWith("/delivery/mock/orders/8/simulate", { event: "failed", failure_code: "NO_COURIER" });
+    expect(apiMock.post).toHaveBeenLastCalledWith("/delivery/mock/orders/8/simulate", {
+      event: "failed",
+      failure_code: "RECIPIENT_CLOSED",
+    });
     await userEvent.click(button("orders.mockCourier.steps.delivered"));
     expect(apiMock.post).toHaveBeenLastCalledWith("/delivery/mock/orders/8/simulate", { event: "delivered" });
   });

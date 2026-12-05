@@ -11,7 +11,7 @@ import OrderSteps from "./OrderSteps.js";
 import { formatRelativeTime } from "../../utils/notifications.js";
 import { formatClock } from "../../utils/delivery.js";
 import { daysFromToday, toDateInput } from "../../utils/expiry.js";
-import { deliveryFailedBeforePickup, formatOrderCode, itemsSummary } from "../../utils/orders.js";
+import { deliveryFailedBeforePickup, deliveryTotals, deliveryTotalsText, formatOrderCode, itemsSummary } from "../../utils/orders.js";
 import { buildOrderSteps, dayDotTime, deliveryArrival, deliveryFailed, deliveryFailureText } from "../../utils/orderSteps.js";
 import { storeTone } from "../../utils/storeTone.js";
 import type { Order } from "../../types/index.js";
@@ -48,6 +48,7 @@ function MyOrderCard({ order, onCancel }: MyOrderCardProps) {
   const tone = storeTone(order.store_id);
   const isDelivery = order.fulfilment_method === "DELIVERY";
   const failed = deliveryFailed(order);
+  const totals = deliveryTotals(order);
   const arrival = deliveryArrival(order);
   const steps = buildOrderSteps(order, t, i18n.language);
   const storeName = order.business_name ?? "";
@@ -122,7 +123,14 @@ function MyOrderCard({ order, onCancel }: MyOrderCardProps) {
         </div>
         <div className="shrink-0">
           <p className="text-xs text-neutral-600">{t("myOrders.card.total")}</p>
-          <p className="text-[15px] font-extrabold whitespace-nowrap text-neutral-900">{formatKm(Number(order.total), i18n.language)}</p>
+          <p className="text-[15px] font-extrabold whitespace-nowrap text-neutral-900">
+            {formatKm(totals ? totals.total : Number(order.total), i18n.language)}
+          </p>
+          {totals && (
+            <p data-testid="card-delivery-totals" className="text-xs text-neutral-600">
+              {deliveryTotalsText(totals, t, i18n.language, false)}
+            </p>
+          )}
           {order.is_partial && (
             <p data-testid="old-total" className="text-xs whitespace-nowrap text-neutral-500 line-through">
               <span className="sr-only">{t("myOrders.card.oldTotal")} </span>

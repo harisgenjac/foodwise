@@ -46,6 +46,40 @@ export const chargedTotal = (order: Pick<Order, "status" | "total">) =>
 export const totalChanged = (order: Pick<Order, "status" | "total" | "ordered_total">) =>
   Math.round(Number(chargedTotal(order)) * 100) !== Math.round(Number(order.ordered_total) * 100);
 
+// A delivery order's money as the restaurant reads it everywhere (the cart, My orders, the order
+// page): the products, the delivery (okvirno: the estimate sent with the order, until the store
+// accepts and the delivery service sets the price; konačno: that price) and the two together. Null
+// for a pickup, a rejected or cancelled order, a failed delivery (no courier is paid) and an order
+// without any delivery price.
+export interface DeliveryTotals {
+  goods: number;
+  fee: number;
+  final: boolean;
+  total: number;
+}
+
+export const deliveryTotals = (
+  order: Pick<Order, "status" | "fulfilment_method" | "total" | "delivery" | "delivery_fee_estimate">,
+): DeliveryTotals | null => {
+  if (order.fulfilment_method !== "DELIVERY" || order.status === "Rejected" || order.status === "Cancelled") return null;
+  const delivery = order.delivery ?? null;
+  if (delivery && (delivery.status === "FAILED" || delivery.status === "CANCELLED")) return null;
+  const price = delivery?.price ?? null;
+  const fee = price ?? order.delivery_fee_estimate ?? null;
+  if (fee === null) return null;
+  const goods = Number(order.total);
+  return { goods, fee: Number(fee), final: price !== null, total: goods + Number(fee) };
+};
+
+// "Proizvodi 10,00 KM · Dostava 3,50 KM (okvirno)", and with `withTotal` "· Ukupno 13,50 KM".
+export const deliveryTotalsText = (totals: DeliveryTotals, t: TFunction, language: string, withTotal = true) =>
+  t(withTotal ? "orders.totals.line" : "orders.totals.parts", {
+    goods: formatPrice(totals.goods, language),
+    fee: formatPrice(totals.fee, language),
+    total: formatPrice(totals.total, language),
+    kind: t(totals.final ? "orders.totals.final" : "orders.totals.estimate"),
+  });
+
 export const CHANGE_REASONS: ChangeReason[] = ["NOT_ENOUGH_STOCK", "QUALITY", "OTHER"];
 
 // A note may be at most this long (orders.change_note).

@@ -103,8 +103,10 @@ describe("server texts", () => {
   for (const source of Object.values(sources)) {
     for (const line of source.split("\n")) {
       if (line.includes("console.")) continue;
-      for (const [, quoted, template] of line.matchAll(/"([A-Z][^"\s]* [^"]*)"|`([A-Z][^`\s]* [^`]*)`/g)) {
-        const text = quoted ?? template!.replace(/\$\{[^}]+\}/g, "7");
+      for (const [, quoted, single, template] of line.matchAll(
+        /"([A-Z][^"\s]* [^"]*)"|'([A-Z][^'\s]* [^']*)'|`([A-Z][^`\s]* [^`]*)`/g,
+      )) {
+        const text = quoted ?? single ?? template!.replace(/\$\{[^}]+\}/g, "7");
         if (!NOT_RESPONSES.some((pattern) => pattern.test(text))) texts.add(text);
       }
     }

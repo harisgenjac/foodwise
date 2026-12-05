@@ -127,7 +127,7 @@ function DeliveryFailedActions({ order, onDone }: DeliveryFailedActionsProps) {
               />
             </FormField>
           </div>
-          <p className="mt-2 text-xs text-neutral-500">{t("cart.checkout.pickupUntil", { date: formatDisplayDate(maxPickup) })}</p>
+          <p className="mt-2 text-xs text-neutral-500">{t("orders.deliveryFailed.pickupUntil", { date: formatDisplayDate(maxPickup) })}</p>
         </ConfirmModal>
       )}
 

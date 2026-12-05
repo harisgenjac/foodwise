@@ -351,10 +351,14 @@ describe("BusinessProfilePage", () => {
       renderProfile(STORE, { requests: [pending] });
       await loaded();
       await open("subscription");
+      expect(screen.getByTestId("credits-save-note")).toHaveTextContent("Izmjene se šalju kad sačuvate profil.");
+      expect(screen.getByTestId("profile-save")).not.toHaveAttribute("data-highlighted");
       await userEvent.click(await screen.findByRole("button", { name: t("credits.profile.buyTopup") }));
       await userEvent.click(within(screen.getByTestId("topup-options")).getByRole("button", { name: /10 kredita/ }));
       await userEvent.click(within(screen.getByTestId("credit-request")).getByRole("button", { name: "Povuci zahtjev" }));
       expect(screen.getByTestId("credit-request")).toHaveTextContent("Povlači se pri spremanju");
+      // Unsaved credit changes: the save button stands out until the profile is saved.
+      expect(screen.getByTestId("profile-save")).toHaveAttribute("data-highlighted", "true");
       expect(apiMock.post).not.toHaveBeenCalled();
       expect(apiMock.delete).not.toHaveBeenCalled();
 

@@ -243,7 +243,7 @@ test.describe("dialogs on a short phone (667 px)", () => {
       const name = (await offer.getByRole("heading", { level: 4 }).textContent())!;
       await offer.getByRole("button", { name: `Dodaj u korpu: ${name}` }).click();
       const dialog = page.getByRole("dialog", { name: "Dodaj u korpu" });
-      await expectButtonsOnScreen(page, dialog, ["Otkaži", "Dodaj u korpu"]);
+      await expectButtonsOnScreen(page, dialog, ["Odustani", "Dodaj u korpu"]);
 
       // The Android back button: the dialog closes and the page stays.
       await page.goBack();

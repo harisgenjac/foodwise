@@ -92,6 +92,9 @@ describe("OrderDecisionModal", () => {
     const field = within(line("Piletina")).getByLabelText(t("orders.decision.acceptedQuantity", { product: "Piletina" }));
     await userEvent.type(field, "12,5");
     expect(field).toHaveValue("12,5");
+    // The short unit next to the field, not "kilogram (kg)".
+    expect(field.parentElement).toHaveTextContent(/kg$/);
+    expect(line("Piletina")).not.toHaveTextContent("kilogram");
     await userEvent.selectOptions(reasonOf("Piletina"), t("orders.reasonLabels.NOT_ENOUGH_STOCK"));
     // 12.5 kg × 3.50 + 14.00
     expect(screen.getByTestId("decision-total")).toHaveTextContent(
@@ -117,6 +120,9 @@ describe("OrderDecisionModal", () => {
     expect(within(line("Piletina")).getByText(t("orders.decision.errors.quantity"))).toBeInTheDocument();
     expect(within(line("Mlijeko")).getByText(t("orders.decision.errors.reason"))).toBeInTheDocument();
     await userEvent.selectOptions(reasonOf("Mlijeko"), t("orders.reasonLabels.OTHER"));
+    // The note is asked for on the next submit, not before the store could type it.
+    expect(within(line("Mlijeko")).queryByText(t("orders.decision.errors.note"))).not.toBeInTheDocument();
+    await userEvent.click(button("orders.decision.confirmDecision"));
     expect(within(line("Mlijeko")).getByText(t("orders.decision.errors.note"))).toBeInTheDocument();
     expect(apiMock.post).not.toHaveBeenCalled();
   });
@@ -138,6 +144,28 @@ describe("OrderDecisionModal", () => {
       reason: "NOT_ENOUGH_STOCK",
       shop_sales: [{ product_id: 2, quantity: 10 }],
     });
+  });
+
+  it("asks for the note of Drugo only on a blur of the note or the next submit, not before typing", async () => {
+    renderModal();
+    await userEvent.click(button("orders.decision.rejectOrder"));
+    const submit = () => userEvent.click(screen.getAllByRole("button", { name: t("orders.decision.rejectOrder") }).at(-1)!);
+    await submit();
+    expect(screen.getByText(t("orders.decision.errors.reason"))).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText(t("orders.decision.reason")), t("orders.reasonLabels.OTHER"));
+    expect(screen.queryByText(t("orders.decision.errors.note"))).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(t("orders.decision.note")));
+    await userEvent.tab();
+    expect(screen.getByText(t("orders.decision.errors.note"))).toBeInTheDocument();
+
+    // Chosen again: fresh until the next submit.
+    await userEvent.selectOptions(screen.getByLabelText(t("orders.decision.reason")), t("orders.reasonLabels.QUALITY"));
+    await userEvent.selectOptions(screen.getByLabelText(t("orders.decision.reason")), t("orders.reasonLabels.OTHER"));
+    expect(screen.queryByText(t("orders.decision.errors.note"))).not.toBeInTheDocument();
+    await submit();
+    expect(screen.getByText(t("orders.decision.errors.note"))).toBeInTheDocument();
+    expect(apiMock.post).not.toHaveBeenCalled();
   });
 
   it("offers only accepting or rejecting the whole order when partial fulfilment is off", async () => {

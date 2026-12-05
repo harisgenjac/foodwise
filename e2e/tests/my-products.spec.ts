@@ -135,7 +135,7 @@ test("runs each action from a card's menu", async ({ page }) => {
   await test.step("Prodano u radnji otvara svoj dijalog", async () => {
     await trigger.click();
     await menu.getByRole("menuitem", { name: "Prodano u radnji" }).click();
-    const dialog = page.getByRole("dialog", { name: "Prodano u vašoj radnji" });
+    const dialog = page.getByRole("dialog", { name: "Prodano u radnji" });
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();

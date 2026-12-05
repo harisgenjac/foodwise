@@ -84,7 +84,7 @@ function TodayCards({ today }: TodayCardsProps) {
 
   const date = new Date(now);
   const weekdays = t("dashboard.weekdays", { returnObjects: true }) as string[];
-  const months = t("dashboard.months", { returnObjects: true }) as string[];
+  const months = t("dashboard.monthsGenitive", { returnObjects: true }) as string[];
   const dateText = t("dashboard.dateFormat", {
     weekday: weekdays[date.getDay()],
     day: date.getDate(),

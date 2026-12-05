@@ -80,7 +80,7 @@ test("a restaurant orders a standard delivery, and the store accepts it with a r
 
   await test.step("Stranica narudžbe pokazuje dostavu", async () => {
     await page.getByRole("link", { name: "Pogledaj narudžbu" }).click();
-    await expect(page.getByTestId("money-card")).toContainText("+ dostava okvirno");
+    await expect(page.getByTestId("money-card")).toContainText(/Proizvodi .+ · Dostava .+ \(okvirno\)/);
     // The address and the type are under "Detalji narudžbe" (collapsed at first).
     await page.getByRole("button", { name: /Detalji narudžbe/ }).click();
     await expect(page.getByText("Branilaca 2, Visoko")).toBeVisible();
@@ -112,7 +112,7 @@ test("a restaurant orders a standard delivery, and the store accepts it with a r
     await expect(page.getByTestId("hero-title")).toHaveText("Prihvaćeno");
     const money = page.getByTestId("money-card");
     await expect(money).toContainText("Kuriru plaćate gotovinom");
-    await expect(money).toContainText(/Roba .+ \+ dostava .+/);
+    await expect(money).toContainText(/Proizvodi .+ · Dostava .+ \(konačno\)/);
   });
 });
 

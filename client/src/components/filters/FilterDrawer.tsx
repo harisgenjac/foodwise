@@ -1,4 +1,5 @@
 import { useId, useRef, type ComponentType, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Filter, Trash2, X } from "lucide-react";
 import { useOverlay } from "../../hooks/useOverlay.js";
@@ -18,14 +19,15 @@ interface FilterDrawerProps {
 // slides in from the right (full width on phones, 420 px from sm up) over a dark overlay, with
 // "Filteri", the fields, and "Očisti" / "Zatvori" at the bottom. Filters apply as they change, so
 // "Zatvori" only closes. Focus moves into it and stays inside; Escape, the overlay, the close
-// buttons and Back close it, and focus goes back to the "Filteri" button (useOverlay).
+// buttons and Back close it, and focus goes back to the "Filteri" button (useOverlay). It renders
+// into document.body, so no sticky bar of the page (the cart bar on Pretraga) can sit above it.
 function FilterDrawer({ id, onClose, onClear, canClear, children }: FilterDrawerProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
   useOverlay({ onClose, containerRef: panelRef });
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50">
       <button
         type="button"
@@ -84,7 +86,8 @@ function FilterDrawer({ id, onClose, onClear, canClear, children }: FilterDrawer
           </button>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

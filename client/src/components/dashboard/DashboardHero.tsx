@@ -15,7 +15,7 @@ function DashboardHero({ title, subtitle, details, action }: DashboardHeroProps)
   // Day and month names come from the locale files: browsers lack reliable Bosnian date names.
   const now = new Date();
   const weekdays = t("dashboard.weekdays", { returnObjects: true }) as string[];
-  const months = t("dashboard.months", { returnObjects: true }) as string[];
+  const months = t("dashboard.monthsGenitive", { returnObjects: true }) as string[];
   const today = t("dashboard.dateFormat", {
     weekday: weekdays[now.getDay()],
     day: now.getDate(),

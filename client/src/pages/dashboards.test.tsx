@@ -433,7 +433,7 @@ describe("RestaurantDashboardPage", () => {
     ]);
 
     const band = screen.getByRole("region", { name: t("home.donate.title") });
-    expect(within(band).getByRole("link", { name: "Doniraj obrok" })).toHaveAttribute("href", "/donate-food");
+    expect(within(band).getByRole("link", { name: "Doniraj hranu" })).toHaveAttribute("href", "/donate-food");
     expect(within(band).getByRole("link", { name: "Budi sponzor" })).toHaveAttribute("href", "/sponsor");
     expect(how.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await screen.findAllByTestId("home-store-row")).toHaveLength(2);

@@ -152,7 +152,7 @@ describe("MobileDrawer", () => {
     expect(i18n.language).toBe("en");
     expect(within(account).getByRole("button", { name: "Language: English" })).toBeInTheDocument();
     // My profile is reachable too (the drawer closes on the link).
-    await userEvent.click(within(account).getByRole("link", { name: "My Profile" }));
+    await userEvent.click(within(account).getByRole("link", { name: "My profile" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/my-profile");
   });
 

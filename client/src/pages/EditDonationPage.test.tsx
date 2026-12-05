@@ -37,13 +37,13 @@ describe("EditDonationPage", () => {
     expect(within(screen.getByRole("navigation", { name: /./ })).getByText("Pileći rižoto", { selector: "[aria-current]" })).toBeInTheDocument();
 
     expect(screen.getByRole("radio", { name: new RegExp(t("donations.types.SPONSORED")) })).toBeChecked();
-    expect(screen.getByLabelText(t("donations.form.donationPrice"), { exact: false })).toHaveValue(1.5);
+    expect(screen.getByLabelText(t("donations.form.donationPrice"), { exact: false })).toHaveValue("1,5");
     expect(screen.getByRole("button", { name: t("donations.categories.Meals") })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: t("donations.allergens.milk") })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: t("donations.temperatures.HOT") })).toHaveAttribute("aria-pressed", "true");
     // Nine days away is none of the shortcuts, so the date field is open with the date.
     expect(screen.getByRole("button", { name: t("donations.form.otherDate") })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByLabelText(t("donations.form.customDate"), { exact: false })).toBeInTheDocument();
+    expect(screen.getByLabelText(t("donations.form.customDate"), { exact: false, selector: "input" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("productImage.remove") })).toBeInTheDocument();
   });
 
