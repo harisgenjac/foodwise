@@ -32,6 +32,8 @@ describe("StoreDashboardPage", () => {
     expect(screen.getByRole("link", { name: "Narudžbe" })).toHaveAttribute("href", "/orders");
     expect(screen.getByRole("img", { name: "Prodavač drži gajbu punu povrća" })).toBeInTheDocument();
     expect(screen.queryByTestId("home-chef")).not.toBeInTheDocument();
+    // The store can pause new orders right in the hero.
+    expect(within(screen.getByTestId("home-hero")).getByRole("switch", { name: t("storeHome.hero.receiving") })).toBeInTheDocument();
 
     // The store's own numbers, formatted for Bosnian; the third is "Vraćeno u kasu" (back in the till).
     await waitFor(() => expect(statValues()).toEqual(["412,6 kg", "1.031,5 kg", "2.318,40 KM"]));
@@ -208,6 +210,7 @@ describe("RestaurantDashboardPage", () => {
     expect(screen.getByRole("link", { name: t("restaurantHome.hero.shopNow") })).toHaveAttribute("href", "/search");
     expect(screen.getByRole("button", { name: t("restaurantHome.hero.trackDelivery") })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: t("restaurantHome.hero.chef") })).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: t("storeHome.hero.receiving") })).not.toBeInTheDocument();
 
     // The restaurant's own numbers, formatted for Bosnian.
     await waitFor(() => expect(statValues()).toEqual(["873,9 kg", "2.184,9 kg", "1.246,50 KM"]));

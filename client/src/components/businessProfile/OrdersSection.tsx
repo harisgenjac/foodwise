@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, PauseCircle, PlayCircle } from "lucide-react";
+import { Clock } from "lucide-react";
 import PauseOrdersModal from "../profile/PauseOrdersModal.js";
 import { Chip, SectionError, Switch } from "./ui.js";
 import { formatPauseEnd, isPaused, pauseUntil, PREPARATION_MINUTES } from "../../utils/orderPause.js";
+import { DELIVERY_PROVIDER_NAME } from "../../utils/brand.js";
 import type { OrderDraft } from "./draft.js";
 
 interface OrdersSectionProps {
@@ -15,7 +16,7 @@ interface OrdersSectionProps {
 const row = "flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between";
 
 // "Narudžbe i dostava" (stores): receiving orders with the pause (its length is chosen in the
-// existing dialog), "Nudim dostavu" and "Vrijeme pripreme". Like the rest of the page, the choices
+// existing dialog), "Moguća dostava by Droply" and "Vrijeme pripreme". Like the rest of the page, the choices
 // are only applied when the page is saved.
 function OrdersSection({ value, onChange, error }: OrdersSectionProps) {
   const { t } = useTranslation();
@@ -28,28 +29,18 @@ function OrdersSection({ value, onChange, error }: OrdersSectionProps) {
       <SectionError message={error} />
       <div className="divide-y divide-neutral-100">
         <div className={`${row} pt-0`} data-testid="order-pause">
-          <div className="flex min-w-0 items-start gap-3">
-            <span
-              aria-hidden="true"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                paused ? "bg-warning-100 text-warning-700" : "bg-brand-50 text-brand-800"
-              }`}
-            >
-              {paused ? <PauseCircle className="h-5 w-5" /> : <PlayCircle className="h-5 w-5" />}
-            </span>
-            <div className="min-w-0">
-              <p className="flex flex-wrap items-center gap-2 font-bold text-neutral-900">
-                {t("profile.orders.receiving")}
-                {paused ? (
-                  <Chip tone="warning">{t("profile.orders.pausedChip", { until })}</Chip>
-                ) : (
-                  <Chip tone="success">{t("profile.orders.active")}</Chip>
-                )}
-              </p>
-              <p className="text-sm text-neutral-600">
-                {paused ? t("orderPause.pausedText", { until }) : t("orderPause.receivingText")}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-2 font-bold text-neutral-900">
+              {t("profile.orders.receiving")}
+              {paused ? (
+                <Chip tone="warning">{t("profile.orders.pausedChip", { until })}</Chip>
+              ) : (
+                <Chip tone="success">{t("profile.orders.active")}</Chip>
+              )}
+            </p>
+            <p className="text-sm text-neutral-600">
+              {paused ? t("orderPause.pausedText", { until }) : t("orderPause.receivingText")}
+            </p>
           </div>
           <button
             type="button"
@@ -63,7 +54,7 @@ function OrdersSection({ value, onChange, error }: OrdersSectionProps) {
         <div className={row}>
           <div>
             <p id="delivery-label" className="font-bold text-neutral-900">
-              {t("orderSettings.delivery")}
+              {t("orderSettings.delivery", { provider: DELIVERY_PROVIDER_NAME })}
             </p>
             <p className="text-sm text-neutral-600">
               {value.delivery_enabled ? t("orderSettings.deliveryOnHint") : t("orderSettings.deliveryOffHint")}
@@ -72,7 +63,7 @@ function OrdersSection({ value, onChange, error }: OrdersSectionProps) {
           <Switch
             checked={value.delivery_enabled}
             onChange={(delivery_enabled) => onChange({ ...value, delivery_enabled })}
-            label={t("orderSettings.delivery")}
+            label={t("orderSettings.delivery", { provider: DELIVERY_PROVIDER_NAME })}
             testId="delivery-switch"
           />
         </div>

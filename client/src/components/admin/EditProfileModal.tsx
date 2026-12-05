@@ -17,6 +17,7 @@ import LocationPicker from "../profile/LocationPicker.js";
 import { useCities } from "../../hooks/useCities.js";
 import type { GeoPoint, User } from "../../types/index.js";
 import { formatPauseEnd, isPaused, PREPARATION_MINUTES } from "../../utils/orderPause.js";
+import { DELIVERY_PROVIDER_NAME } from "../../utils/brand.js";
 
 interface EditProfileModalProps {
   user: User;
@@ -201,7 +202,7 @@ function EditProfileModal({ user, name, onClose, onSaved }: EditProfileModalProp
                     onChange={(e) => setDeliveryEnabled(e.target.checked)}
                     className="mt-0.5 h-4 w-4 accent-brand-800"
                   />
-                  {t("orderSettings.delivery")}
+                  {t("orderSettings.delivery", { provider: DELIVERY_PROVIDER_NAME })}
                 </label>
                 <label className="flex cursor-pointer items-start gap-2 text-sm text-neutral-700">
                   <input

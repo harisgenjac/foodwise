@@ -139,13 +139,16 @@ interface HomeHeroProps {
   stats: HeroStat[];
   statsLabel: string;
   statsFailed?: boolean;
+  // Optional control in the hero's top right corner from md up (the store's "Primam narudžbe"),
+  // under the buttons on phones.
+  corner?: ReactNode;
 }
 
 // The top of the restaurant and store home pages (design/restaurant-home/home.dc.html,
 // design/store-home/store.dc.html): a dark green band with faint food drawings, the brand as the
 // page's h1 ("vrijedi" in lime), the role's text and pill buttons, its illustration with a speech
 // bubble on the right, the stats at the bottom, and a soft curve into the beige section band.
-function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, statsFailed = false }: HomeHeroProps) {
+function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, statsFailed = false, corner }: HomeHeroProps) {
   const titleId = useId();
   const [firstWord, ...rest] = BRAND_NAME.split(" ");
 
@@ -171,6 +174,13 @@ function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, stat
             ))}
           </div>
         </div>
+
+        {/* One element: under the buttons on phones, in the top right corner from md up. */}
+        {corner && (
+          <div className="relative z-[2] basis-full px-6 pb-2 sm:px-10 md:absolute md:top-5 md:right-5 md:basis-auto md:p-0">
+            {corner}
+          </div>
+        )}
 
         <div className="relative flex min-h-[300px] flex-[1_1_380px] items-end justify-center px-6 sm:min-h-[360px] sm:px-0">
           <SpeechBubble messages={bubble} />

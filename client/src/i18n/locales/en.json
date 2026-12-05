@@ -2617,7 +2617,7 @@
   },
   "orderSettings": {
     "title": "Orders and delivery",
-    "delivery": "I offer delivery",
+    "delivery": "Delivery available by {{provider}}",
     "deliveryOnHint": "Restaurants can choose delivery or pickup.",
     "deliveryOffHint": "Restaurants can only pick the order up at the store.",
     "preparation": "Preparation time",
@@ -2725,7 +2725,9 @@
         "This crate goes to a restaurant, not the bin.",
         "Sold before the date, saved from the bin.",
         "Every kilogram counts!"
-      ]
+      ],
+      "receiving": "Taking orders",
+      "receivingError": "The change was not saved. Please try again."
     },
     "stats": {
       "foodSavedTip": "All the food restaurants picked up from you instead of throwing it away. Litres are counted as kilograms; items sold by the piece are not included.",

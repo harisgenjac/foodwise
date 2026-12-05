@@ -12,6 +12,7 @@ import HomeHowItWorks, {
 import HomeDonateBand from "../components/dashboard/HomeDonateBand.js";
 import LocationReminder from "../components/profile/LocationReminder.js";
 import TodayCards from "../components/storeHome/TodayCards.js";
+import OrderReceivingSwitch from "../components/storeHome/OrderReceivingSwitch.js";
 import StoreHomeOrders from "../components/storeHome/StoreHomeOrders.js";
 import StoreHomeProducts from "../components/storeHome/StoreHomeProducts.js";
 import { useLiveOrderRefresh } from "../context/LiveEventsContext.js";
@@ -110,6 +111,7 @@ function StoreDashboardPage() {
           stats={stats}
           statsLabel={t("home.stats.label")}
           statsFailed={impactFailed}
+          corner={<OrderReceivingSwitch />}
         />
 
         <div className="-mx-4 bg-sand px-4 pt-8 pb-14 sm:-mx-6 sm:px-6">
