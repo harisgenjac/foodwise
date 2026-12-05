@@ -4,15 +4,14 @@ import toast from "react-hot-toast";
 import api, { apiErrorMessage } from "../../api/axios.js";
 import { discountPercent, formatKm } from "../dashboard/OfferCard.js";
 import HintTip from "../common/HintTip.js";
+import DecimalInput from "../form/DecimalInput.js";
 import { formatPriceNumber } from "../../utils/format.js";
+import { parseDecimal } from "../../utils/numbers.js";
 import type { StoreHomeProduct } from "../../types/index.js";
 
-// A typed price as a number: a comma or a point as the decimal sign; null when it is not a number.
-export const parsePrice = (text: string): number | null => {
-  const normalized = text.trim().replace(",", ".");
-  if (!/^\d+(\.\d{0,2})?$/.test(normalized)) return null;
-  return Number(normalized);
-};
+// A typed price as a number (a comma or a point as the decimal sign, at most 2 decimals); null when
+// it is not one.
+export const parsePrice = (text: string): number | null => parseDecimal(text, 2);
 
 type Check = { valid: true; price: number } | { valid: false; error: string | null };
 
@@ -100,13 +99,11 @@ function PriceEditor({ product, onSaved }: PriceEditorProps) {
             error ? "border-danger-600" : "border-neutral-200"
           }`}
         >
-          <input
+          <DecimalInput
             id={inputId}
-            type="text"
-            inputMode="decimal"
             value={text}
-            onChange={(event) => {
-              setText(event.target.value);
+            onChange={(value) => {
+              setText(value);
               setServerError(null);
               setSaved(false);
             }}

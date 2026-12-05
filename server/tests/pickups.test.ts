@@ -85,6 +85,8 @@ describe("Pickups", () => {
       const upcoming = await insertItem(product.id, RESTAURANT_A, { days: 2 });
       const completed = await insertItem(product.id, RESTAURANT_A, { status: "Completed", days: -1 });
       await insertItem(product.id, RESTAURANT_A, { status: "Pending", days: 0 });
+      // An earlier day's accepted order still open (a delivery whose courier never came) is not Today.
+      await insertItem(product.id, RESTAURANT_A, { days: -1 });
 
       const today = await store.get("/api/orders/pickups?scope=today");
       expect(today.status).toBe(200);

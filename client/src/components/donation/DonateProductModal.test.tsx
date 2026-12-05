@@ -21,7 +21,7 @@ describe("DonateProductModal", () => {
     apiMock.post.mockResolvedValue({ data: {} });
     const { onClose, onDonated } = renderModal(makeProduct({ id: 4, available_quantity: "6" }));
 
-    expect(quantityInput()).toHaveValue(6);
+    expect(quantityInput()).toHaveValue("6");
     await userEvent.click(confirmButton());
 
     expect(apiMock.post).toHaveBeenCalledWith("/donations/from-product/4", {
@@ -80,7 +80,7 @@ describe("DonateProductModal", () => {
     await userEvent.clear(quantityInput());
     await userEvent.type(quantityInput(), "2");
     await userEvent.type(screen.getByLabelText(t("donations.form.donationPrice"), { exact: false }), "4");
-    expect(screen.getByText(t("donations.form.donorPays", { price: "4", percent: 60 }))).toBeInTheDocument();
+    expect(screen.getByText(t("donations.form.donorPays", { price: "4,00", percent: 60 }))).toBeInTheDocument();
     await userEvent.click(confirmButton());
 
     expect(apiMock.post).toHaveBeenCalledWith("/donations/from-product/4", {

@@ -15,8 +15,12 @@ const NEXT_STEPS: Partial<Record<DeliveryStatus, CourierStep[]>> = {
   PICKED_UP: ["delivered"],
 };
 
-// The delivery service's failure codes (CANCELLED_BY_SERVICE is also the "Služba otkazala" step).
-const FAILURE_CODES: DeliveryFailureCode[] = ["NO_COURIER", "OUT_OF_ZONE", "CANCELLED_BY_SERVICE", "RECIPIENT_CLOSED", "OTHER"];
+// The delivery service's failure codes that fit the stage (CANCELLED_BY_SERVICE is also the "Služba
+// otkazala" step): before the pickup no courier, the zone or the service; once the courier has the
+// goods only the closed restaurant or another reason, so a failure after the pickup never says that
+// no courier was available.
+const FAILURE_CODES_BEFORE: DeliveryFailureCode[] = ["NO_COURIER", "OUT_OF_ZONE", "CANCELLED_BY_SERVICE", "OTHER"];
+const FAILURE_CODES_AFTER: DeliveryFailureCode[] = ["RECIPIENT_CLOSED", "OTHER"];
 
 const BUTTON =
   "cursor-pointer rounded-lg border border-info-200 bg-white px-3 py-1.5 text-sm font-medium text-info-800 transition-colors hover:bg-info-100 disabled:cursor-not-allowed disabled:opacity-60";
@@ -58,6 +62,8 @@ function MockCourierPanel({ orderId, delivery, onDone }: MockCourierPanelProps) 
   };
 
   const pickedUp = delivery.status === "PICKED_UP";
+  const failureCodes = pickedUp ? FAILURE_CODES_AFTER : FAILURE_CODES_BEFORE;
+  const chosenCode = failureCodes.includes(failureCode) ? failureCode : failureCodes[0]!;
 
   return (
     <section data-testid="mock-courier" className="space-y-3 rounded-2xl border border-dashed border-info-300 bg-info-50 p-4">
@@ -103,11 +109,11 @@ function MockCourierPanel({ orderId, delivery, onDone }: MockCourierPanelProps) 
             <label className="flex min-w-0 max-w-full items-center gap-1.5 text-sm text-info-800">
               {t("orders.mockCourier.failureCode")}
               <select
-                value={failureCode}
+                value={chosenCode}
                 onChange={(event) => setFailureCode(event.target.value as DeliveryFailureCode)}
                 className="min-w-0 max-w-full rounded-lg border border-info-200 bg-white px-2 py-1.5 text-sm text-neutral-900"
               >
-                {FAILURE_CODES.map((code) => (
+                {failureCodes.map((code) => (
                   <option key={code} value={code}>
                     {t(`orders.delivery.failure.${code}`)}
                   </option>
@@ -117,7 +123,7 @@ function MockCourierPanel({ orderId, delivery, onDone }: MockCourierPanelProps) 
             <button
               type="button"
               disabled={busy}
-              onClick={() => simulate({ event: "failed", failure_code: failureCode })}
+              onClick={() => simulate({ event: "failed", failure_code: chosenCode })}
               className={BUTTON}
             >
               {t(pickedUp ? "orders.mockCourier.failAfter" : "orders.mockCourier.failBefore")}

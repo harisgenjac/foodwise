@@ -678,9 +678,6 @@
     "inMinutes": "in {{minutes}} min",
     "inHours": "in {{hours}} h",
     "inHoursMinutes": "in {{hours}} h {{minutes}} min",
-    "agoMinutes": "{{minutes}} min ago",
-    "agoHours": "{{hours}} h ago",
-    "agoHoursMinutes": "{{hours}} h {{minutes}} min ago",
     "method": {
       "pickup": "Pickup",
       "delivery": "Delivery"
@@ -719,7 +716,8 @@
       "statuses": {
         "pickedUp": "Picked up",
         "courierPickedUp": "With the courier",
-        "delivered": "Delivered"
+        "delivered": "Delivered",
+        "deliveryFailed": "Delivery failed"
       },
       "empty": "Nothing handed over yet",
       "emptyText": "Handed-over orders and the ones a courier collects appear here.",
@@ -2374,7 +2372,8 @@
       "noRatings": "The courier has not been rated yet.",
       "notFound": "Delivery not found",
       "notFoundSubtitle": "The link is wrong or the delivery is not one of your orders."
-    }
+    },
+    "statusDeliveryFailed": "Delivery failed"
   },
   "cart": {
     "title": "Cart",

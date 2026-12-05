@@ -14,7 +14,7 @@ import { usePagedLimit } from "../../hooks/usePagedLimit.js";
 import { useLiveOrderRefresh } from "../../context/LiveEventsContext.js";
 import { CARD_PAGE_SIZE } from "../../utils/pagination.js";
 import { toDateInput } from "../../utils/expiry.js";
-import { formatOrderCode } from "../../utils/orders.js";
+import { DELIVERY_FAILED_STYLE, formatOrderCode } from "../../utils/orders.js";
 import { formatDotDateTime, handoverStatus, productsSummary, type HandoverStatus } from "../../utils/handover.js";
 import type { Order } from "../../types/index.js";
 
@@ -22,6 +22,7 @@ const STATUS_STYLES: Record<HandoverStatus, string> = {
   pickedUp: "bg-neutral-100 text-neutral-700",
   courierPickedUp: "bg-info-100 text-info-800",
   delivered: "bg-neutral-100 text-neutral-700",
+  deliveryFailed: DELIVERY_FAILED_STYLE,
 };
 
 // Predaja's "Predano" tab (design/handover/handover-history): what left the shop, newest first

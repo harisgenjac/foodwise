@@ -61,7 +61,7 @@ describe("OrderDecisionModal", () => {
     await userEvent.selectOptions(reasonOf("Piletina"), t("orders.reasonLabels.NOT_ENOUGH_STOCK"));
     await userEvent.click(within(line("Piletina")).getByRole("checkbox", { name: t("orders.decision.recordSale") }));
     // Prefilled with the difference.
-    expect(within(line("Piletina")).getByLabelText(t("orders.decision.saleQuantity"))).toHaveValue(5);
+    expect(within(line("Piletina")).getByLabelText(t("orders.decision.saleQuantity"))).toHaveValue("5");
 
     await choose("Mlijeko", "REJECT");
     await userEvent.selectOptions(reasonOf("Mlijeko"), t("orders.reasonLabels.OTHER"));
@@ -80,6 +80,29 @@ describe("OrderDecisionModal", () => {
       items: [
         { item_id: 41, action: "ACCEPT_LESS", quantity: 15, reason: "NOT_ENOUGH_STOCK", record_shop_sale: 5 },
         { item_id: 42, action: "REJECT", reason: "OTHER", note: "Ambalaža oštećena" },
+      ],
+    });
+  });
+
+  it("takes a decimal comma in Prihvati manje and counts the new total with it", async () => {
+    apiMock.post.mockResolvedValue({ data: { message: "Order decision saved." } });
+    renderModal();
+
+    await choose("Piletina", "ACCEPT_LESS");
+    const field = within(line("Piletina")).getByLabelText(t("orders.decision.acceptedQuantity", { product: "Piletina" }));
+    await userEvent.type(field, "12,5");
+    expect(field).toHaveValue("12,5");
+    await userEvent.selectOptions(reasonOf("Piletina"), t("orders.reasonLabels.NOT_ENOUGH_STOCK"));
+    // 12.5 kg × 3.50 + 14.00
+    expect(screen.getByTestId("decision-total")).toHaveTextContent(
+      t("orders.decision.newTotal", { total: "57,75 KM", ordered: "84,00 KM" }),
+    );
+    await userEvent.click(button("orders.decision.confirmDecision"));
+    await userEvent.click(button("orders.decision.save"));
+    expect(apiMock.post).toHaveBeenCalledWith("/orders/8/decision", {
+      items: [
+        { item_id: 41, action: "ACCEPT_LESS", quantity: 12.5, reason: "NOT_ENOUGH_STOCK" },
+        { item_id: 42, action: "ACCEPT" },
       ],
     });
   });
@@ -199,7 +222,7 @@ describe("OrderDecisionModal after a sale in the shop", () => {
       "aria-checked",
       "true",
     );
-    expect(within(line("Jabuke")).getByLabelText(t("orders.decision.acceptedQuantity", { product: "Jabuke" }))).toHaveValue(2);
+    expect(within(line("Jabuke")).getByLabelText(t("orders.decision.acceptedQuantity", { product: "Jabuke" }))).toHaveValue("2");
     expect(reasonOf("Jabuke")).toHaveValue("NOT_ENOUGH_STOCK");
 
     await userEvent.click(button("orders.decision.confirmDecision"));

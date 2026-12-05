@@ -5,7 +5,7 @@ import { ShoppingBag, Store, Wallet } from "lucide-react";
 import { ScooterIcon } from "../dashboard/HomeIllustrations.js";
 import { formatKm } from "../dashboard/OfferCard.js";
 import { formatClock } from "../../utils/delivery.js";
-import { deliveryFailedBeforePickup } from "../../utils/orders.js";
+import { chargedTotal, deliveryFailedBeforePickup } from "../../utils/orders.js";
 import { deliveryArrival, deliveryFailed, deliveryFailureText } from "../../utils/orderSteps.js";
 import { cardDayTime, courierComing, courierTiming, durationText } from "../../utils/orderPage.js";
 import { hoursText } from "../../utils/schedule.js";
@@ -112,7 +112,7 @@ function moneyTile(order: OrderDetails, t: TFunction, language: string): Tile {
   else if (isDelivery && order.status === "Pending" && order.delivery_fee_estimate) {
     sub = c("itemsPlusFee", { items: sub, fee: km(order.delivery_fee_estimate) });
   }
-  return tile(c("total"), km(order.total), sub);
+  return tile(c("total"), km(chargedTotal(order)), sub);
 }
 
 interface OrderSummaryCardsProps {

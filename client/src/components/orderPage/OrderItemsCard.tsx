@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ProductImage from "../product/ProductImage.js";
 import { formatKm } from "../dashboard/OfferCard.js";
-import { changeReasonText, formatAmount, isDropped, isReduced, lineTotal, orderedLineTotal } from "../../utils/orders.js";
+import { changeReasonText, chargedTotal, formatAmount, isDropped, isReduced, lineTotal, orderedLineTotal, totalChanged } from "../../utils/orders.js";
 import { storeTone } from "../../utils/storeTone.js";
 import { CARD_LINK, PAGE_CARD } from "./styles.js";
 import type { OrderDetails, OrderItem } from "../../types/index.js";
@@ -33,7 +33,7 @@ function OrderItemsCard({ order }: { order: OrderDetails }) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const km = (value: number | string) => formatKm(Number(value), i18n.language);
-  const changed = Math.round(Number(order.total) * 100) !== Math.round(Number(order.ordered_total) * 100);
+  const changed = totalChanged(order);
 
   const note = (item: OrderItem) => {
     const reason = changeReasonText(item, t);
@@ -110,7 +110,7 @@ function OrderItemsCard({ order }: { order: OrderDetails }) {
             </span>
           )}
           <span data-testid="items-total" className="text-[22px] font-extrabold whitespace-nowrap text-neutral-900">
-            {km(order.total)}
+            {km(chargedTotal(order))}
           </span>
         </span>
       </div>

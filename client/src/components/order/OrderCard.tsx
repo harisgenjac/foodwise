@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
 import OrderImage from "./OrderImage.js";
 import OrderItemThumbnails from "./OrderItemThumbnails.js";
-import { formatMoney, formatOrderCode, formatOrderDateTime, itemsSummary, ORDER_STATUS_STYLES, orderStatusLabel } from "../../utils/orders.js";
+import { formatMoney, formatOrderCode, formatOrderDateTime, itemsSummary, orderPill } from "../../utils/orders.js";
 import AnswerDeadline from "./AnswerDeadline.js";
 import { deliveryModeText } from "../../utils/delivery.js";
 import type { Order } from "../../types/index.js";
@@ -37,8 +37,8 @@ function OrderCard({ order, partyLabel, actions, viewer = "RESTAURANT" }: OrderC
           imageClassName="transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
-          <span className={`rounded-full px-2 py-1 text-xs font-semibold ${ORDER_STATUS_STYLES[order.status]}`}>
-            {orderStatusLabel(t, order.status, order.fulfilment_method)}
+          <span className={`rounded-full px-2 py-1 text-xs font-semibold ${orderPill(t, order).className}`}>
+            {orderPill(t, order).label}
           </span>
           {order.is_partial && (
             <span className="rounded-full bg-warning-50 px-2 py-1 text-xs font-semibold text-warning-700">

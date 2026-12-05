@@ -6,6 +6,7 @@ import { ArrowLeft, Check, ClipboardCheck, TriangleAlert, X, XCircle } from "luc
 import api, { apiErrorMessage } from "../../api/axios.js";
 import Modal, { ModalBody, ModalFooter } from "../product/Modal.js";
 import { CARD_INPUT } from "../form/cardFormStyles.js";
+import DecimalInput from "../form/DecimalInput.js";
 import {
   CHECKBOX,
   DIALOG_BODY,
@@ -346,15 +347,11 @@ function OrderDecisionModal({
       </label>
       {checked && (
         <div className="flex items-center gap-2 pl-7">
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="any"
-            placeholder="0,00"
+          <DecimalInput
+            placeholder="0"
             aria-label={t("orders.decision.saleQuantity")}
             value={quantity}
-            onChange={(e) => onQuantity(e.target.value)}
+            onChange={onQuantity}
             className={`${CARD_INPUT} w-28`}
           />
           <span className="text-sm text-neutral-500">{t(`units.${unit}`, { defaultValue: unit })}</span>
@@ -421,15 +418,11 @@ function OrderDecisionModal({
             {line.action === "ACCEPT_LESS" && (
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="any"
+                  <DecimalInput
                     aria-label={t("orders.decision.acceptedQuantity", { product: item.product_name })}
                     placeholder={t("orders.decision.lessThan", { amount: formatAmount(item.quantity, item.unit) })}
                     value={line.quantity}
-                    onChange={(e) => setLine(item, { quantity: e.target.value })}
+                    onChange={(quantity) => setLine(item, { quantity })}
                     className={`${CARD_INPUT} w-40`}
                   />
                   <span className="text-sm text-neutral-500">{t(`units.${item.unit}`, { defaultValue: item.unit })}</span>

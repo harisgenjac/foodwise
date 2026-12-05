@@ -328,6 +328,10 @@ describe("OrderDetailsPage for a restaurant: the hero", () => {
     expect(await screen.findByRole("heading", { level: 1, name: t("orderPage.headline.cancelled.RESTAURANT") })).toBeInTheDocument();
     expect(stepStates()).toEqual(["done", "failed"]);
     expect(within(steps()[1]!).getByTestId("step-label")).toHaveTextContent(t("myOrders.steps.cancelled"));
+    // Nothing is charged: Ukupno 0,00 KM with the sent total struck through (the lines keep theirs).
+    expect(screen.getByTestId("items-total")).toHaveTextContent("0,00 KM");
+    expect(screen.getByTestId("old-total")).toHaveTextContent("10,00 KM");
+    expect(card("money-card")).toHaveTextContent("0,00 KM");
   });
 
   it("has step info only on the steps reached, on focus and hover", async () => {

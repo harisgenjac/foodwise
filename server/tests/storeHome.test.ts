@@ -72,6 +72,18 @@ describe("GET /api/stats/store-home", () => {
     await makeDelivery(onTheWay.orderId, TODAY_PASSED);
     await pool.query("UPDATE orders SET status = 'InDelivery' WHERE id = $1", [onTheWay.orderId]);
     for (const status of ["Completed", "Rejected", "Cancelled"]) await order(status, TODAY_PASSED);
+    // Nor in Za predaju (as on Predaja's Danas): yesterday's delivery marked ready whose courier
+    // never came, and today's ready delivery whose courier booking failed.
+    const stale = await order("Confirmed", YESTERDAY);
+    await makeDelivery(stale.orderId, YESTERDAY);
+    await markReady(stale.orderId);
+    const failed = await order("Confirmed", TODAY_AHEAD);
+    await makeDelivery(failed.orderId, TODAY_AHEAD);
+    await markReady(failed.orderId);
+    await pool.query(
+      `INSERT INTO deliveries (order_id, provider, status, ready_at, failure_reason) VALUES ($1, 'mock', 'FAILED', NOW(), 'NO_COURIER')`,
+      [failed.orderId],
+    );
 
     const { today } = await home();
     expect(today).toMatchObject({ pending: 2, to_prepare: 3, hand_over_pickup: 1, hand_over_courier: 1 });

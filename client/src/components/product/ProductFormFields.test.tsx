@@ -103,10 +103,12 @@ describe("ProductFormFields", () => {
     expect(screen.getByLabelText(t("product.discountedPrice"))).toHaveAttribute("placeholder", "0,00");
 
     await userEvent.type(screen.getByLabelText(t("product.discountedPrice")), "9,5");
-    // Each keystroke on the empty (controlled) field: the comma is reported as a point.
-    expect(onChange).toHaveBeenCalledWith("discounted_price", ".");
+    // Each keystroke on the empty (controlled) field: a lone comma is reported as "0.".
+    expect(onChange).toHaveBeenCalledWith("discounted_price", "0.");
+    // A letter is not taken: the field keeps its value.
+    onChange.mockClear();
     await userEvent.type(screen.getByLabelText(t("product.discountedPrice")), "x");
-    expect(onChange).toHaveBeenLastCalledWith("discounted_price", "");
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("shows the expiry date as dd.mm.yyyy. and takes a typed one", async () => {

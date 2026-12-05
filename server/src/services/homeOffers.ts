@@ -1,7 +1,7 @@
 import pool from "../config/db.js";
 import type { Pool, PoolClient } from "pg";
 import { companyName, storeLogo } from "../utils/branding.js";
-import { businessDistance, pinDistance } from "../utils/location.js";
+import { businessDistance } from "../utils/location.js";
 import { availableQuantity, onOffer } from "./stock.js";
 import { pauseColumns } from "../utils/orderSettings.js";
 import { openStateAt, type Schedule } from "../utils/schedule.js";
@@ -43,7 +43,7 @@ export const getHomeOffers = async (restaurantId: number, db: Pool | PoolClient 
      )
      SELECT users.id, users.business_name, ${storeLogo("users")} AS logo_url,
             ${companyName("users")} AS company_name, cities.name AS city,
-            (${pinDistance("me", "users")})::float AS distance_km, offers.offer_count,
+            ROUND((${businessDistance("me", "users")})::numeric, 1)::float AS distance_km, offers.offer_count,
             ${pauseColumns("users")}, users.opening_schedule,
             EXISTS (
               SELECT 1 FROM favorites WHERE favorites.restaurant_id = $1 AND favorites.store_id = users.id

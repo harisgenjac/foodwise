@@ -74,6 +74,19 @@ describe("Nearby offers (radius and distance)", () => {
     );
   });
 
+  it("uses the two map pins when both have one, the same on Pretraga, Prodavnice and the home page", async () => {
+    // The restaurant and the Visoko store about 0.8 km apart in the same city (not 0 km).
+    await pool.query("UPDATE users SET latitude = 43.9890, longitude = 18.1780 WHERE email = $1", [RESTAURANT]);
+    await pool.query("UPDATE users SET latitude = 43.9962, longitude = 18.1780 WHERE email = $1", [STORES[0]!.email]);
+    const row = (await products({ radius: "all" })).body.products.find((product: Row) => productCity[product.id] === "Visoko") as Row;
+    const store = (await stores({ radius: "all" })).body.stores.find((entry: Row) => entry.city === "Visoko") as Row;
+    expect(row.distance_km).toBe(0.8);
+    expect(store.distance_km).toBe(0.8);
+    const home = await restaurant.get("/api/products/home");
+    const homeStore = (home.body.stores as Row[]).find((entry) => entry.city === "Visoko");
+    expect(homeStore?.distance_km).toBe(0.8);
+  });
+
   it("uses a 10 km radius by default and counts what lies beyond it", async () => {
     const response = await products();
     expect(productCities(response.body.products)).toEqual(["Visoko", "Breza"]);

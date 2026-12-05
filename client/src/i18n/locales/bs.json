@@ -693,9 +693,6 @@
     "inMinutes": "za {{minutes}} min",
     "inHours": "za {{hours}} h",
     "inHoursMinutes": "za {{hours}} h {{minutes}} min",
-    "agoMinutes": "prije {{minutes}} min",
-    "agoHours": "prije {{hours}} h",
-    "agoHoursMinutes": "prije {{hours}} h {{minutes}} min",
     "method": {
       "pickup": "Preuzimanje",
       "delivery": "Dostava"
@@ -734,7 +731,8 @@
       "statuses": {
         "pickedUp": "Preuzeto",
         "courierPickedUp": "Kurir preuzeo",
-        "delivered": "Dostavljeno"
+        "delivered": "Dostavljeno",
+        "deliveryFailed": "Dostava nije uspjela"
       },
       "empty": "Još ništa nije predano",
       "emptyText": "Predane narudžbe i one koje preuzme kurir pojavit će se ovdje.",
@@ -2420,7 +2418,8 @@
       "noRatings": "Kurir još nije ocijenjen.",
       "notFound": "Dostava nije pronađena",
       "notFoundSubtitle": "Link je pogrešan ili dostava ne pripada vašim narudžbama."
-    }
+    },
+    "statusDeliveryFailed": "Dostava nije uspjela"
   },
   "cart": {
     "title": "Korpa",

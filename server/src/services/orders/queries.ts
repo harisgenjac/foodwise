@@ -167,12 +167,14 @@ const mineFilters = (query: Request["query"], restaurantId: number, includeStatu
 export const listMineOrders = async (restaurantId: number, query: Request["query"]) => {
   const page = parsePage(query, CARD_PAGE_SIZE);
   const filters = mineFilters(query, restaurantId, true);
-  const scope = optionalParam(query.scope, { active: "active", all: "all" });
+  const scope = optionalParam(query.scope, { active: "active", history: "history", all: "all" });
   const sort = optionalParam(query.sort, MINE_SORTS);
   if (!page || !filters || scope === null || sort === null) return null;
   let { from } = filters;
-  // "active" is what still needs the restaurant's attention.
+  // "active" is what still needs the restaurant's attention (My orders' Aktivne), "history" the
+  // closed orders (Historija); "all" every order (a store page's Moje narudžbe).
   if (scope === "active") from += ` AND orders.status IN ('Pending', 'Confirmed', 'InDelivery')`;
+  if (scope === "history") from += ` AND orders.status IN ('Completed', 'Rejected', 'Cancelled')`;
   const { rows, total } = await listPage(
     // party_logo_url: the other side's logo (a branch without one shows its company's);
     // party_address: the store's address, for the pickup step.
@@ -211,7 +213,12 @@ export const summarizeMineOrders = async (restaurantId: number, query: Request["
     Rejected: parseInt(row.rejected, 10),
     Cancelled: parseInt(row.cancelled, 10),
   };
-  return { total: parseInt(row.total, 10), active: counts.Pending + counts.Confirmed + counts.InDelivery, counts };
+  return {
+    total: parseInt(row.total, 10),
+    active: counts.Pending + counts.Confirmed + counts.InDelivery,
+    history: counts.Completed + counts.Rejected + counts.Cancelled,
+    counts,
+  };
 };
 
 // The orders of a store (GET /orders/store), Pending first: filters by status, name (a product or
@@ -324,12 +331,14 @@ const PICKUP_SCOPES =["today", "upcoming", "completed"];
 
 // The store's pickups page: its orders through orders.store_id; `parties` is the restaurant on the
 // other side of the handover. An InDelivery order (the courier has the goods) is history at once.
-const PICKUP_TODAY = "orders.status = 'Confirmed' AND orders.pickup_at::date <= CURRENT_DATE";
+// Danas: today's accepted orders (by the ready time, like Priprema), never an earlier day's.
+const PICKUP_TODAY = `orders.status = 'Confirmed' AND ${READY_TIME}::date = CURRENT_DATE`;
 const PICKUP_COMPLETED = "orders.status IN ('InDelivery', 'Completed')";
 
 // Today, upcoming, or picked up (the only paged scope: an open order must never hide on a later
-// page). Today also keeps an accepted delivery order from an earlier day (its delivery failed and
-// waits for the restaurant's choice); a missed pickup is cancelled at midnight
+// page). Today is today only: an accepted delivery order still open from an earlier day (its
+// courier never came, or its delivery failed and waits for the restaurant's choice) stays on
+// Narudžbe and its order page; a missed pickup is cancelled at midnight
 // (jobs/cancelMissedPickups.ts). Null for an invalid filter.
 export const listPickupOrders = async (storeId: number, query: Request["query"]) => {
   const { scope, name } = query;
@@ -440,8 +449,9 @@ export const listPackingList = async (storeId: number) => {
 // whether the store marked it ready in Priprema (orders.prepared_at):
 // - to_prepare: in today's Priprema and not ready yet (also when its ready time passed; the
 //   earliest ready time as first_ready_at);
-// - to_hand_over: marked ready and not handed over, split by method (a delivery order leaves this
-//   once the courier has it: InDelivery).
+// - to_hand_over: today's orders marked ready and not handed over, split by method, the same as
+//   Predaja's Danas (a delivery order leaves this once the courier has it: InDelivery, or when its
+//   delivery fails).
 // `pending` waits for the store's answer; first_deadline is the closest automatic rejection.
 export const countStoreToday = async (storeId: number) => {
   const result = await pool.query(
@@ -468,7 +478,12 @@ export const countStoreToday = async (storeId: number) => {
 };
 
 const TO_PREPARE = `(orders.status = 'Confirmed' AND ${READY_TIME}::date = CURRENT_DATE AND orders.prepared_at IS NULL)`;
-const TO_HAND_OVER = `(orders.status = 'Confirmed' AND orders.prepared_at IS NOT NULL)`;
+// The same orders as Predaja's Danas: ready today, marked ready, still at the store, and not a
+// delivery that failed before the courier came (the restaurant decides what happens next).
+const TO_HAND_OVER = `(orders.status = 'Confirmed' AND orders.prepared_at IS NOT NULL AND ${READY_TIME}::date = CURRENT_DATE
+  AND NOT EXISTS (
+    SELECT 1 FROM deliveries WHERE deliveries.order_id = orders.id AND deliveries.status IN ('FAILED', 'CANCELLED')
+  ))`;
 
 // The store's most urgent orders waiting for its answer: the closest automatic rejection first
 // (every Pending order has one), then the oldest. List rows with all their items and the restaurant.

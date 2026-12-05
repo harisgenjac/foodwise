@@ -20,6 +20,32 @@ export const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
 export const orderStatusLabel = (t: TFunction, status: OrderStatus, fulfilment?: FulfilmentMethod) =>
   status === "Completed" && fulfilment === "DELIVERY" ? t("orders.statusDelivered") : t(`orderStatus.${status}`);
 
+// An open delivery order whose delivery failed or was cancelled, before the courier had the goods
+// (still Confirmed) or after (still InDelivery). The stored status stays; only the pill says so.
+export const openDeliveryFailed = (order: Pick<Order, "status" | "fulfilment_method" | "delivery">) =>
+  (order.status === "Confirmed" || order.status === "InDelivery") &&
+  order.fulfilment_method === "DELIVERY" &&
+  (order.delivery?.status === "FAILED" || order.delivery?.status === "CANCELLED");
+
+export const DELIVERY_FAILED_STYLE = "bg-danger-50 text-danger-700";
+
+// The order's status pill on both sides, in lists and on the order pages: a failed delivery reads
+// "Dostava nije uspjela" in red (until the restaurant or an admin closes the order).
+export const orderPill = (t: TFunction, order: Pick<Order, "status" | "fulfilment_method" | "delivery">) =>
+  openDeliveryFailed(order)
+    ? { label: t("orders.statusDeliveryFailed"), className: DELIVERY_FAILED_STYLE }
+    : { label: orderStatusLabel(t, order.status, order.fulfilment_method), className: ORDER_STATUS_STYLES[order.status] };
+
+// What the order costs now: nothing once it was rejected or cancelled (its lines keep their amounts
+// for the history), else the current total (the accepted one after the decision).
+export const chargedTotal = (order: Pick<Order, "status" | "total">) =>
+  order.status === "Rejected" || order.status === "Cancelled" ? "0.00" : order.total;
+
+// The total differs from what was sent (a reduction, a rejection or a cancel): the sent one is then
+// shown struck through.
+export const totalChanged = (order: Pick<Order, "status" | "total" | "ordered_total">) =>
+  Math.round(Number(chargedTotal(order)) * 100) !== Math.round(Number(order.ordered_total) * 100);
+
 export const CHANGE_REASONS: ChangeReason[] = ["NOT_ENOUGH_STOCK", "QUALITY", "OTHER"];
 
 // A note may be at most this long (orders.change_note).
@@ -90,14 +116,17 @@ export const deliveryFailedBeforePickup = (order: Pick<Order, "status" | "fulfil
 // The orders.delivery.failure.<key> that says why a delivery failed or was cancelled:
 // - an admin's cancel;
 // - the delivery service's code (failure_code: NO_COURIER, OUT_OF_ZONE, CANCELLED_BY_SERVICE,
-//   RECIPIENT_CLOSED, OTHER), except a failure after the pickup without a specific reason, which
-//   says the courier had the goods;
+//   RECIPIENT_CLOSED, OTHER), except a failure after the pickup with a reason that only fits before
+//   it (none, OTHER, NO_COURIER, OUT_OF_ZONE), which says the courier had the goods and could not
+//   deliver them;
 // - a delivery without a code (one that could not be booked, or from before the codes): our own
 //   reason in failure_reason, else the general texts.
 export const deliveryFailureKey = (delivery: OrderDelivery) => {
   if (delivery.status === "CANCELLED" && delivery.failure_reason === "CANCELLED_BY_ADMIN") return "admin";
   const code = delivery.failure_code ?? null;
-  if (delivery.picked_up_at && (code === null || code === "OTHER")) return "afterPickup";
+  if (delivery.picked_up_at && (code === null || code === "OTHER" || code === "NO_COURIER" || code === "OUT_OF_ZONE")) {
+    return "afterPickup";
+  }
   if (code !== null) return code;
   if (delivery.status === "CANCELLED") return "cancelled";
   if (delivery.failure_reason === "OUT_OF_ZONE") return "OUT_OF_ZONE";

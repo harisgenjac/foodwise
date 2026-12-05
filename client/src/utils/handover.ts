@@ -1,7 +1,8 @@
 import type { TFunction } from "i18next";
 import type { Order } from "../types/index.js";
-import { deliveryFailedBeforePickup, formatAmount } from "./orders.js";
+import { deliveryFailedBeforePickup, formatAmount, openDeliveryFailed } from "./orders.js";
 import { preparedLines } from "./preparation.js";
+import { formatDate } from "./format.js";
 
 // Predaja (design/handover/): helpers for the store's handover of today's ready orders.
 
@@ -32,25 +33,26 @@ export const arrivalTime = (order: Pick<Order, "fulfilment_method" | "pickup_at"
 export const byArrival = <T extends Pick<Order, "id" | "fulfilment_method" | "pickup_at" | "delivery">>(a: T, b: T) =>
   new Date(arrivalTime(a)).getTime() - new Date(arrivalTime(b)).getTime() || a.id - b.id;
 
-// "za 3 h 47 min", "za 12 min", "sada", or "prije 20 min" once the time passed (there is no late
-// state: a missed pickup is cancelled at midnight).
+// Under the row's time: "za 3 h 47 min", "za 12 min", "sada", and once the time passed its date
+// ("05.12.2026.", next to the time above it) instead of a count back (there is no late state: a
+// missed pickup is cancelled at midnight).
 export const relativeTimeText = (time: string, now: number, t: TFunction) => {
   const minutes = Math.round((new Date(time).getTime() - now) / 60_000);
   if (minutes === 0) return t("handover.now");
-  const past = minutes < 0;
-  const total = Math.abs(minutes);
-  const hours = Math.floor(total / 60);
-  const rest = total % 60;
-  const prefix = past ? "handover.ago" : "handover.in";
-  if (hours === 0) return t(`${prefix}Minutes`, { minutes: rest });
-  return rest === 0 ? t(`${prefix}Hours`, { hours }) : t(`${prefix}HoursMinutes`, { hours, minutes: rest });
+  if (minutes < 0) return formatDate(time);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return t("handover.inMinutes", { minutes: rest });
+  return rest === 0 ? t("handover.inHours", { hours }) : t("handover.inHoursMinutes", { hours, minutes: rest });
 };
 
-export type HandoverStatus = "pickedUp" | "courierPickedUp" | "delivered";
+export type HandoverStatus = "pickedUp" | "courierPickedUp" | "delivered" | "deliveryFailed";
 
-// Predano: the restaurant picked it up, the courier has it, or the courier delivered it.
-export const handoverStatus = (order: Pick<Order, "status" | "fulfilment_method">): HandoverStatus => {
+// Predano: the restaurant picked it up, the courier has it, the courier delivered it, or the courier
+// had it and could not deliver it.
+export const handoverStatus = (order: Pick<Order, "status" | "fulfilment_method" | "delivery">): HandoverStatus => {
   if (!isDelivery(order)) return "pickedUp";
+  if (openDeliveryFailed(order)) return "deliveryFailed";
   return order.status === "Completed" ? "delivered" : "courierPickedUp";
 };
 

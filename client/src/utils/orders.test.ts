@@ -1,6 +1,7 @@
 import i18n from "../i18n/config.js";
 import type { OrderDelivery } from "../types/index.js";
-import { deliveryFailureKey } from "./orders.js";
+import { deliveryFailureKey, orderPill } from "./orders.js";
+import { makeOrder } from "../test/utils.js";
 
 const delivery = (overrides: Partial<OrderDelivery> = {}): OrderDelivery => ({
   status: "FAILED",
@@ -15,6 +16,32 @@ const delivery = (overrides: Partial<OrderDelivery> = {}): OrderDelivery => ({
   failure_reason: null,
   picked_up_at: null,
   ...overrides,
+});
+
+describe("orderPill", () => {
+  const t = i18n.getFixedT("bs");
+  const failedPill = { label: "Dostava nije uspjela", className: "bg-danger-50 text-danger-700" };
+
+  it("says the delivery failed, before the pickup (Confirmed) and after it (InDelivery)", () => {
+    const before = makeOrder({ status: "Confirmed", fulfilment_method: "DELIVERY", delivery: delivery() });
+    const after = makeOrder({
+      status: "InDelivery",
+      fulfilment_method: "DELIVERY",
+      delivery: delivery({ picked_up_at: "2030-01-01T10:00:00Z", failure_code: "RECIPIENT_CLOSED" }),
+    });
+    const cancelled = makeOrder({ status: "Confirmed", fulfilment_method: "DELIVERY", delivery: delivery({ status: "CANCELLED" }) });
+    expect(orderPill(t, before)).toEqual(failedPill);
+    expect(orderPill(t, after)).toEqual(failedPill);
+    expect(orderPill(t, cancelled)).toEqual(failedPill);
+  });
+
+  it("keeps the stored status otherwise, also once the order is closed", () => {
+    const live = makeOrder({ status: "InDelivery", fulfilment_method: "DELIVERY", delivery: delivery({ status: "PICKED_UP" }) });
+    expect(orderPill(t, live).label).toBe(t("orderStatus.InDelivery"));
+    const closed = makeOrder({ status: "Cancelled", fulfilment_method: "DELIVERY", delivery: delivery() });
+    expect(orderPill(t, closed).label).toBe(t("orderStatus.Cancelled"));
+    expect(orderPill(t, makeOrder({ status: "Confirmed" })).label).toBe(t("orderStatus.Confirmed"));
+  });
 });
 
 describe("deliveryFailureKey", () => {
@@ -32,6 +59,9 @@ describe("deliveryFailureKey", () => {
     expect(deliveryFailureKey(delivery({ ...pickedUp, failure_code: "RECIPIENT_CLOSED" }))).toBe("RECIPIENT_CLOSED");
     expect(deliveryFailureKey(delivery({ ...pickedUp, failure_code: "OTHER" }))).toBe("afterPickup");
     expect(deliveryFailureKey(delivery(pickedUp))).toBe("afterPickup");
+    // A reason that only fits before the pickup never says no courier was available once one had the goods.
+    expect(deliveryFailureKey(delivery({ ...pickedUp, failure_code: "NO_COURIER" }))).toBe("afterPickup");
+    expect(deliveryFailureKey(delivery({ ...pickedUp, failure_code: "OUT_OF_ZONE" }))).toBe("afterPickup");
   });
 
   it("keeps our own reasons: an admin's cancel and a delivery that could not be booked", () => {

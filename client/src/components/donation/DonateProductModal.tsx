@@ -15,6 +15,7 @@ import { isBlank, REQUIRED } from "../../utils/validation.js";
 import ProductImage from "../product/ProductImage.js";
 import { donationDiscountPercent } from "../../utils/donations.js";
 import type { DonationType, Product } from "../../types/index.js";
+import DecimalInput from "../form/DecimalInput.js";
 
 interface DonateProductModalProps {
   product: Product;
@@ -58,7 +59,11 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
   }, [product]);
 
   const { formRef, errorFor, blur, validate } = useFormValidation({
-    quantity: isBlank(quantity) ? REQUIRED : undefined,
+    quantity: isBlank(quantity)
+      ? REQUIRED
+      : Number(quantity) > 0 && (available === null || Number(quantity) <= available)
+        ? undefined
+        : "cart.quantityRange",
     donationPrice: donationType === "SPONSORED" && isBlank(donationPrice) ? REQUIRED : undefined,
   });
 
@@ -145,14 +150,9 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
                   required
                   error={errorFor("quantity")}
                 >
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0.01"
-                    step="any"
-                    max={available}
+                  <DecimalInput
                     value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
+                    onChange={setQuantity}
                     onBlur={blur("quantity")}
                     className={`${inputStyle} pr-14`}
                   />
@@ -166,14 +166,10 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
                       required
                       error={errorFor("donationPrice")}
                     >
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        step="0.01"
+                      <DecimalInput
                         placeholder="0,00"
                         value={donationPrice}
-                        onChange={(e) => setDonationPrice(e.target.value)}
+                        onChange={setDonationPrice}
                         onBlur={blur("donationPrice")}
                         className={`${inputStyle} pr-12`}
                       />
@@ -181,7 +177,7 @@ function DonateProductModal({ product, onClose, onDonated }: DonateProductModalP
                     {donationPrice && (
                       <p className="text-sm font-medium text-info-700">
                         {discountPercent !== null
-                          ? t("donations.form.donorPays", { price: donationPrice, percent: discountPercent })
+                          ? t("donations.form.donorPays", { price: formatPriceNumber(donationPrice), percent: discountPercent })
                           : t("donations.form.priceInvalid")}
                       </p>
                     )}

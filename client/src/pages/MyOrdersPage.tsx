@@ -25,14 +25,16 @@ type Method = "" | "pickup" | "delivery";
 
 const DRAWER_ID = "my-orders-filters";
 const METHODS: Method[] = ["", "pickup", "delivery"];
-// The statuses an order on Active can have (InDelivery: the courier has the goods); History has all.
+// The statuses an order on Active can have (InDelivery: the courier has the goods), and the closed
+// ones History shows (Completed: picked up or delivered).
 const ACTIVE_STATUSES: OrderStatus[] = ["Pending", "Confirmed", "InDelivery"];
-const HISTORY_STATUSES: OrderStatus[] = [...ACTIVE_STATUSES, "Completed", "Rejected", "Cancelled"];
+const HISTORY_STATUSES: OrderStatus[] = ["Completed", "Rejected", "Cancelled"];
 
-// The tab counts: every order (History) and every active one (Active), without filters.
+// The tab counts: every active order (Active) and every closed one (History), without filters.
 interface OrderSummary {
   total: number;
   active: number;
+  history: number;
 }
 
 // My orders of a restaurant (design/my-orders/): the header with the Aktivne / Historija tabs (the
@@ -58,7 +60,7 @@ function MyOrdersPage() {
   const isHistory = tab === "history";
   const today = toDateInput(new Date());
   const filters = { q: search.trim(), method, status };
-  const query = isHistory ? { scope: "all", sort: "newest", ...filters, from: dateFrom, to: dateTo } : { scope: "active", sort, ...filters };
+  const query = isHistory ? { scope: "history", sort: "newest", ...filters, from: dateFrom, to: dateTo } : { scope: "active", sort, ...filters };
   // Active loads 12 cards at a time, History 20 rows; a tab, sort or filter change starts again
   // from the first page, a reload keeps the limit.
   const { limit, loadMore } = usePagedLimit(isHistory ? HISTORY_PAGE_SIZE : CARD_PAGE_SIZE, JSON.stringify(query));
@@ -153,7 +155,7 @@ function MyOrdersPage() {
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: "active", label: t("orders.tabs.active"), count: summary?.active },
-    { key: "history", label: t("orders.tabs.history"), count: summary?.total },
+    { key: "history", label: t("orders.tabs.history"), count: summary?.history },
   ];
 
   let list;
