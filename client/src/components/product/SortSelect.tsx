@@ -1,10 +1,3 @@
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { ArrowUpDown } from "lucide-react";
-import { FilterField } from "./FilterBar.js";
-import { CountPill } from "./ProductPageHeader.js";
-import { inputStyle } from "../form/FormField.js";
-
 interface SortOption<T extends string = string> {
   value: T;
   // i18n key of the label.
@@ -39,51 +32,3 @@ export const MY_ORDERS_SORT_OPTIONS = [
 ] as const satisfies readonly SortOption[];
 
 export type MyOrdersSort = (typeof MY_ORDERS_SORT_OPTIONS)[number]["value"];
-
-interface SortSelectProps<T extends string> {
-  value: T;
-  onChange: (value: T) => void;
-  options: readonly SortOption<T>[];
-}
-
-// A "Sort by" select; its label names it for screen readers and tests.
-function SortSelect<T extends string>({ value, onChange, options }: SortSelectProps<T>) {
-  const { t } = useTranslation();
-
-  return (
-    <label className="flex items-center gap-2 text-sm text-neutral-500">
-      <span className="shrink-0">{t("filters.sortBy")}</span>
-      <FilterField icon={ArrowUpDown}>
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value as T)}
-          className={`${inputStyle} select-chevron sm:w-56`}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {t(option.label)}
-            </option>
-          ))}
-        </select>
-      </FilterField>
-    </label>
-  );
-}
-
-interface ResultsBarProps {
-  count: string;
-  children: ReactNode;
-}
-
-// The row above a product grid: the count on the left, controls (the sort) on the right;
-// stacked on phones.
-export function ResultsBar({ count, children }: ResultsBarProps) {
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <CountPill>{count}</CountPill>
-      {children}
-    </div>
-  );
-}
-
-export default SortSelect;
