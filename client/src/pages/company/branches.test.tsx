@@ -28,6 +28,9 @@ const visoko: Branch = {
   active_products: 4,
   pending_orders: 1,
   created_at: "2026-10-01T10:00:00.000Z",
+  plan_name: "Standard",
+  credits_total: 50,
+  credits_used: 6,
 };
 
 const details = (overrides: Partial<BranchDetails["branch"]> = {}): BranchDetails => ({
@@ -72,35 +75,62 @@ describe("CompanyBranchesPage", () => {
       get: { "/company/branches": respond },
     });
 
-  it("lists the branches with status and counts, linking to each", async () => {
-    const closed = { ...visoko, id: 22, business_name: "Bingo Kakanj", status: "deactivated" as const };
+  it("lists the branches as cards with status, address, login, plan, counts and credits", async () => {
+    const closed = { ...visoko, id: 22, business_name: "Bingo Kakanj", status: "deactivated" as const, plan_name: null };
     renderPage(() => ({ branches: [visoko, closed], total: 2 }));
 
-    const card = (await screen.findByText("Bingo Visoko")).closest("a")!;
-    expect(card).toHaveAttribute("href", "/company/branches/21");
-    expect(within(card).getByText(t("company.branchStatus.active"))).toBeInTheDocument();
-    expect(within(card).getByText(t("company.branches.activeProducts", { count: 4 }))).toBeInTheDocument();
-    expect(within(screen.getByText("Bingo Kakanj").closest("a")!).getByText(t("company.branchStatus.deactivated"))).toBeInTheDocument();
+    const card = within(await screen.findByTestId("branch-card-21"));
+    expect(card.getByRole("heading", { name: "Bingo Visoko" })).toBeInTheDocument();
+    expect(card.getByText(t("company.branchStatus.active"))).toBeInTheDocument();
+    expect(card.getByText("Alije Izetbegovića 22, Visoko")).toBeInTheDocument();
+    expect(card.getByText("bingo.visoko@test.com")).toBeInTheDocument();
+    expect(card.getAllByRole("term").map((term) => term.textContent)).toEqual([
+      t("company.overview.columnPlan"),
+      t("company.overview.columnOffers"),
+      t("company.overview.columnPending"),
+      t("company.overview.columnCredits"),
+    ]);
+    expect(card.getAllByRole("definition").map((value) => value.textContent)).toEqual(["Standard", "4", "1", "6 / 50"]);
+    expect(card.getByRole("link", { name: t("company.branches.openBranch", { name: "Bingo Visoko" }) })).toHaveAttribute(
+      "href",
+      "/company/branches/21",
+    );
+    const kakanj = within(screen.getByTestId("branch-card-22"));
+    expect(kakanj.getByText(t("company.branchStatus.deactivated"))).toBeInTheDocument();
+    expect(kakanj.getByText(t("company.credits.noPlan"))).toBeInTheDocument();
+    expect(screen.getByTestId("branches-count")).toHaveTextContent(t("company.branches.count", { count: 2 }));
     expect(screen.getByRole("link", { name: t("company.branches.newBranch") })).toHaveAttribute("href", "/company/branches/new");
   });
 
-  it("sends the search, city and status filters", async () => {
+  it("filters by name in the bar, and by city and status in the drawer, with removable chips", async () => {
     const respond = vi.fn(() => ({ branches: [visoko], total: 1 }));
     renderPage(respond);
-    await screen.findByText("Bingo Visoko");
+    await screen.findByTestId("branch-card-21");
 
-    await userEvent.type(screen.getByLabelText(t("company.branches.search")), "vis");
+    await userEvent.type(screen.getByRole("searchbox", { name: t("company.branches.search") }), "vis");
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ q: "vis" })));
-    await userEvent.selectOptions(screen.getByLabelText(t("company.branches.statusFilter")), "deactivated");
+
+    const filtersButton = screen.getByRole("button", { name: t("listFilters.button") });
+    await userEvent.click(filtersButton);
+    const drawer = within(screen.getByRole("dialog", { name: t("listFilters.title") }));
+    await userEvent.click(drawer.getByRole("button", { name: t("company.branchStatus.deactivated") }));
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ status: "deactivated" })));
-    await screen.findByRole("option", { name: "Zenica" });
-    await userEvent.selectOptions(screen.getByLabelText(t("cities.label")), "Zenica");
+    await drawer.findByRole("option", { name: "Zenica" });
+    await userEvent.selectOptions(drawer.getByLabelText(t("listFilters.city")), "Zenica");
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ city_id: "3" })));
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getAllByTestId("active-filter").map((chip) => chip.textContent)).toEqual(["Zenica", t("company.branchStatus.deactivated")]);
+    await userEvent.click(screen.getByRole("button", { name: t("listFilters.remove", { filter: t("company.branches.statusFilter") }) }));
+    await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ status: "" })));
+    await userEvent.click(screen.getByRole("button", { name: t("listFilters.clear") }));
+    await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ q: "", city_id: "" })));
   });
 
-  it("shows an empty state with the create link", async () => {
+  it("shows an empty card with the create link", async () => {
     renderPage(() => ({ branches: [], total: 0 }));
-    expect(await screen.findByText(t("company.branches.emptyTitle"))).toBeInTheDocument();
+    expect(await screen.findByTestId("branches-empty")).toHaveTextContent(t("company.branches.emptyTitle"));
+    expect(screen.getAllByRole("link", { name: t("company.branches.newBranch") })).toHaveLength(2);
   });
 });
 

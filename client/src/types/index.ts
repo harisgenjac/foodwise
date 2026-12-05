@@ -516,6 +516,10 @@ export interface Branch {
   active_products: number;
   pending_orders: number;
   created_at: string;
+  // This credit month's plan (null without one) and credits.
+  plan_name: string | null;
+  credits_total: number;
+  credits_used: number;
 }
 
 // GET /company/branches/:id: the profile (logo and description resolved) and this month's numbers.

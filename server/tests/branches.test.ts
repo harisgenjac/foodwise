@@ -288,6 +288,9 @@ describe("Branches", () => {
         active_products: 1,
         pending_orders: 1,
       });
+      // This credit month's plan and credits of each branch (Tuzla has the helper's Pro plan).
+      const tuzla = list.body.branches.find((row: { business_name: string }) => row.business_name === "Branches Tuzla");
+      expect(tuzla).toMatchObject({ plan_name: "Pro", credits_total: 1000, credits_used: 0 });
       expect((await hq.get("/api/company/branches?q=tuzla")).body.total).toBe(1);
       expect((await hq.get(`/api/company/branches?city_id=${await cityId("Kladanj")}`)).body.total).toBe(1);
       await hq.post(`/api/company/branches/${branchId}/deactivate`);

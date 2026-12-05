@@ -22,6 +22,8 @@ import {
   updateBranch,
 } from "../services/branches.js";
 import { listStoreProducts } from "./products.controller.js";
+import { BALANCE_SQL, balanceJoins } from "../services/creditService.js";
+import { creditMonth } from "../utils/creditTime.js";
 import { listStoreOrders } from "../services/orders/queries.js";
 
 // The headquarters (COMPANY) manages its company's branches. Every branch route answers 404 for a
@@ -67,6 +69,8 @@ export const withBranch = async (
   }
 };
 
+// GET /company/branches: the company's branches by name (search, status and city filters, paged), each
+// with its active offers, pending orders and this credit month's plan and credits (used / total).
 export const getBranches = async (req: Request, res: Response) => {
   const { q, status, city_id } = req.query;
   const page = parsePage(req.query, CARD_PAGE_SIZE);
@@ -75,9 +79,9 @@ export const getBranches = async (req: Request, res: Response) => {
   }
   try {
     const companyId = await callerCompanyId(req);
-    let from = `FROM users LEFT JOIN cities ON cities.id = users.city_id
+    let from = `FROM users ${balanceJoins("$2")} LEFT JOIN cities ON cities.id = users.city_id
       WHERE users.company_id = $1 AND users.role = 'STORE'`;
-    const values: (string | number)[] = [companyId];
+    const values: (string | number)[] = [companyId, creditMonth(new Date())];
     if (q) {
       values.push(`%${q}%`);
       from += ` AND users.business_name ILIKE $${values.length}`;
@@ -96,7 +100,8 @@ export const getBranches = async (req: Request, res: Response) => {
     }
     const { rows, total } = await listPage(
       `users.id, users.business_name, cities.name AS city, users.address, users.email,
-       ${BRANCH_STATUS} AS status, ${ACTIVE_PRODUCTS}, ${PENDING_ORDERS}, users.created_at`,
+       ${BRANCH_STATUS} AS status, ${ACTIVE_PRODUCTS}, ${PENDING_ORDERS}, users.created_at,
+       ${BALANCE_SQL.planName} AS plan_name, ${BALANCE_SQL.total} AS credits_total, ${BALANCE_SQL.used} AS credits_used`,
       from,
       "users.business_name ASC, users.id DESC",
       values,

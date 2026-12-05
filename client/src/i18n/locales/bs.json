@@ -1863,7 +1863,7 @@
       "count_other": "{{count}} poslovnica",
       "search": "Naziv poslovnice",
       "statusFilter": "Status",
-      "allStatuses": "-- Svi statusi --",
+      "allStatuses": "Svi statusi",
       "emptyTitle": "Još nemate poslovnica",
       "emptySubtitle": "Dodajte prvu poslovnicu i proslijedite joj pristupne podatke.",
       "noResultsTitle": "Nijedna poslovnica ne odgovara filterima",
@@ -1871,10 +1871,8 @@
       "activeProducts_one": "{{count}} aktivna ponuda",
       "activeProducts_few": "{{count}} aktivne ponude",
       "activeProducts_other": "{{count}} aktivnih ponuda",
-      "pendingOrders_one": "{{count}} narudžba na čekanju",
-      "pendingOrders_few": "{{count}} narudžbe na čekanju",
-      "pendingOrders_other": "{{count}} narudžbi na čekanju",
-      "open": "Otvori"
+      "open": "Otvori",
+      "openBranch": "Otvori {{name}}"
     },
     "createBranch": {
       "title": "Nova poslovnica",

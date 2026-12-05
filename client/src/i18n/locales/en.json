@@ -1823,16 +1823,15 @@
       "count_other": "{{count}} branches",
       "search": "Branch name",
       "statusFilter": "Status",
-      "allStatuses": "-- All statuses --",
+      "allStatuses": "All statuses",
       "emptyTitle": "You have no branches yet",
       "emptySubtitle": "Add your first branch and pass its login on.",
       "noResultsTitle": "No branches match these filters",
       "noResultsSubtitle": "Change the search or clear the filters.",
       "activeProducts_one": "{{count}} active offer",
       "activeProducts_other": "{{count}} active offers",
-      "pendingOrders_one": "{{count}} pending order",
-      "pendingOrders_other": "{{count}} pending orders",
-      "open": "Open"
+      "open": "Open",
+      "openBranch": "Open {{name}}"
     },
     "createBranch": {
       "title": "New branch",
