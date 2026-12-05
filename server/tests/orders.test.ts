@@ -332,6 +332,7 @@ describe("order lists and details", () => {
     expect(summary.body.summary).toEqual({
       total: 2,
       active: 1,
+      history: 1,
       counts: { Pending: 1, Confirmed: 0, InDelivery: 0, Completed: 0, Rejected: 0, Cancelled: 1 },
     });
   });
