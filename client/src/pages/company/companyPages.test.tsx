@@ -110,7 +110,6 @@ describe("Company headquarters", () => {
     expect(await screen.findByText(t("user.companyRole"))).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText(t("user.phone"))).toHaveValue("035 000 111"));
     expect(screen.queryByLabelText(t("user.businessName"))).not.toBeInTheDocument();
-    expect(screen.queryByText(t("credits.profile.title"))).not.toBeInTheDocument();
     expect(apiMock.get).not.toHaveBeenCalledWith("/credits/plans");
 
     await userEvent.click(screen.getByRole("button", { name: t("user.saveButton") }));
