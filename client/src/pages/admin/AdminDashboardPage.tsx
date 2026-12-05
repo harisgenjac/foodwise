@@ -15,11 +15,12 @@ import {
   WalletCards,
 } from "lucide-react";
 import api from "../../api/axios.js";
-import ProductPageHeader from "../../components/product/ProductPageHeader.js";
+import PageHeader from "../../components/common/PageHeader.js";
+import StatCard from "../../components/dashboard/StatCard.js";
+import { BUTTON_PRIMARY } from "../../components/common/buttonStyles.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import LoadErrorState from "../../components/product/LoadErrorState.js";
 import OverviewPanel from "../../components/admin/overview/OverviewPanel.js";
-import KpiStrip from "../../components/admin/overview/KpiStrip.js";
 import DistributionBar from "../../components/admin/overview/DistributionBar.js";
 import AttentionList from "../../components/admin/overview/AttentionList.js";
 import { formatCreditMonth, usagePercent } from "../../utils/credits.js";
@@ -75,12 +76,18 @@ function AdminDashboardPage() {
   const viewAll = t("admin.dashboard.viewAll");
 
   const header = (
-    <ProductPageHeader
-      title={t("admin.dashboard.title")}
-      subtitle={t("admin.dashboard.subtitle")}
-      icon={ShieldCheck}
-      action={{ to: "/admin/users/new", label: t("admin.dashboard.newUser"), icon: UserPlus }}
-    />
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <PageHeader
+        icon={ShieldCheck}
+        title={t("admin.dashboard.title")}
+        subtitle={t("admin.dashboard.subtitle")}
+        className="min-w-0 flex-[1_1_420px]"
+      />
+      <Link to="/admin/users/new" className={BUTTON_PRIMARY}>
+        <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" />
+        {t("admin.dashboard.newUser")}
+      </Link>
+    </div>
   );
 
   if (error || !stats) {
@@ -97,42 +104,52 @@ function AdminDashboardPage() {
   const month = formatCreditMonth(credits.period_start, monthNames);
   const sum = (values: Record<string, number>) => Object.values(values).reduce((total, value) => total + value, 0);
   const subscribedPercent = usagePercent(credits.active_subscriptions, businesses);
-  const savedFood = formatSavedFood(stats.saved, t("dashboard.piecesShort"));
+  const savedFood = formatSavedFood(stats.saved, t("dashboard.piecesShort"), i18n.language);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
       {header}
 
-      <KpiStrip
-        items={[
-          {
-            icon: Store,
-            label: t("admin.dashboard.kpiBusinesses"),
-            value: number(businesses),
-            detail: t("admin.dashboard.kpiBusinessesDetail", { stores: users.stores, restaurants: users.restaurants }),
-          },
-          {
-            icon: WalletCards,
-            label: t("admin.dashboard.kpiSubscriptions", { month }),
-            value: `${credits.active_subscriptions} / ${businesses}`,
-            progress: subscribedPercent,
-            detail: t("admin.dashboard.kpiSubscriptionsDetail", { percent: Math.round(subscribedPercent) }),
-          },
-          {
-            icon: Coins,
-            label: t("admin.dashboard.kpiCreditsUsed"),
-            value: number(credits.credits_used),
-            detail: t("admin.dashboard.kpiCreditsUsedDetail", { month }),
-          },
-          {
-            icon: Leaf,
-            label: t("admin.dashboard.kpiFoodSaved"),
-            // Same rules as the store card: the first non-zero unit is the number, the others are chips.
-            value: savedFood[0] ?? "0 kg",
-            units: savedFood.slice(1),
-          },
-        ]}
-      />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard variant="kpi" icon={Store} label={t("admin.dashboard.kpiBusinesses")} value={number(businesses)}>
+          <p className="text-[13px] text-neutral-600">
+            {t("admin.dashboard.kpiBusinessesDetail", { stores: users.stores, restaurants: users.restaurants })}
+          </p>
+        </StatCard>
+        <StatCard
+          variant="kpi"
+          icon={WalletCards}
+          label={t("admin.dashboard.kpiSubscriptions", { month })}
+          value={`${credits.active_subscriptions} / ${businesses}`}
+          tone="success"
+        >
+          <div
+            role="progressbar"
+            aria-valuenow={Math.round(subscribedPercent)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={t("admin.dashboard.kpiSubscriptions", { month })}
+            className="mt-1 h-2 overflow-hidden rounded-full bg-neutral-100"
+          >
+            <div className="h-full rounded-full bg-brand-800" style={{ width: `${subscribedPercent}%` }} />
+          </div>
+          <p className="text-[13px] text-neutral-600">
+            {t("admin.dashboard.kpiSubscriptionsDetail", { percent: Math.round(subscribedPercent) })}
+          </p>
+        </StatCard>
+        <StatCard variant="kpi" icon={Coins} label={t("admin.dashboard.kpiCreditsUsed")} value={number(credits.credits_used)} tone="accent">
+          <p className="text-[13px] text-neutral-600">{t("admin.dashboard.kpiCreditsUsedDetail", { month })}</p>
+        </StatCard>
+        {/* Same rules as the store card: the first non-zero unit is the number, the others are chips. */}
+        <StatCard
+          variant="kpi"
+          icon={Leaf}
+          label={t("admin.dashboard.kpiFoodSaved")}
+          value={savedFood[0] ?? "0 kg"}
+          units={savedFood.slice(1)}
+          tone="success"
+        />
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Only requests wait for the admin; anything else is handled from its list when needed. */}
@@ -177,17 +194,20 @@ function AdminDashboardPage() {
                   [t("admin.dashboard.pendingCreditRequests"), credits.pending_requests],
                 ] as [string, number, string?][]
               ).map(([label, value, to]) => (
-                <div key={label} className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-2 last:border-0">
+                <div key={label} className="flex min-h-11 items-center justify-between gap-3 border-b border-neutral-100 last:border-0">
                   <dt className="text-neutral-600">
                     {to ? (
-                      <Link to={to} className="hover:text-brand-900 hover:underline">
+                      <Link
+                        to={to}
+                        className="inline-flex min-h-11 items-center rounded-sm font-semibold text-brand-800 hover:text-brand-900 hover:underline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+                      >
                         {label}
                       </Link>
                     ) : (
                       label
                     )}
                   </dt>
-                  <dd className="font-semibold tabular-nums text-neutral-900">{value}</dd>
+                  <dd className="font-bold tabular-nums text-neutral-900">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -250,8 +270,8 @@ function AdminDashboardPage() {
             [t("admin.dashboard.savings"), money(stats.saved.savings)],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs text-neutral-500">{label}</dt>
-              <dd className="mt-1 text-xl font-bold tracking-tight text-neutral-900">{value}</dd>
+              <dt className="text-[13px] font-semibold text-neutral-600">{label}</dt>
+              <dd className="mt-1 text-xl font-extrabold tracking-[-0.02em] text-neutral-900">{value}</dd>
             </div>
           ))}
         </dl>

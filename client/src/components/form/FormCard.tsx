@@ -8,12 +8,14 @@ interface FormCardProps {
   title: string;
   description?: string;
   testId?: string;
+  // Marks the title with the orange asterisk, for a card that is one required choice (role cards).
+  required?: boolean;
   children: ReactNode;
 }
 
 // One card of a redesigned form (design/add-product/): the 40 px green icon tile, the title (an h2)
 // and an optional line under it.
-export function FormCard({ icon: Icon, title, description, testId, children }: FormCardProps) {
+export function FormCard({ icon: Icon, title, description, testId, required = false, children }: FormCardProps) {
   return (
     <section data-testid={testId} className={`flex flex-col gap-4 px-4 py-5 sm:px-6 sm:py-[22px] ${CARD}`}>
       <div className="flex items-start gap-3">
@@ -21,7 +23,7 @@ export function FormCard({ icon: Icon, title, description, testId, children }: F
           <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </span>
         <div className={`min-w-0 ${description ? "" : "pt-2"}`}>
-          <h2 className="text-[17px] leading-tight font-extrabold text-neutral-900">{title}</h2>
+          <h2 className={`text-[17px] leading-tight font-extrabold text-neutral-900 ${required ? cardRequiredMark : ""}`}>{title}</h2>
           {description && <p className="mt-0.5 text-[13px] text-neutral-600">{description}</p>}
         </div>
       </div>

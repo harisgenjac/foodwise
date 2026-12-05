@@ -29,7 +29,10 @@ import api, { apiErrorMessage } from "../../api/axios.js";
 import { useAuth } from "../../context/AuthContext.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import Breadcrumbs, { BreadcrumbPlaceholder } from "../../components/Breadcrumbs.js";
-import EmptyState from "../../components/product/EmptyState.js";
+import EmptyCard from "../../components/common/EmptyCard.js";
+import PageHeader from "../../components/common/PageHeader.js";
+import { CARD } from "../../components/form/cardFormStyles.js";
+import { ROW_BUTTON_DANGER, ROW_BUTTON_PRIMARY, ROW_BUTTON_SECONDARY, STATUS_PILL } from "../../components/common/buttonStyles.js";
 import DetailItem from "../../components/product/DetailItem.js";
 import StatCard from "../../components/dashboard/StatCard.js";
 import UserCreditsPanel from "../../components/admin/UserCreditsPanel.js";
@@ -108,11 +111,11 @@ function AdminUserDetailsPage() {
     return (
       <div className="mx-auto max-w-5xl space-y-6 pb-16">
         <Breadcrumbs items={[section]} />
-        <EmptyState
+        <EmptyCard
           icon={UserRoundX}
           title={t("admin.userDetails.notFoundTitle")}
-          subtitle={t("admin.userDetails.notFoundSubtitle")}
-          action={{ to: "/admin/users", label: t("admin.userDetails.back") }}
+          text={t("admin.userDetails.notFoundSubtitle")}
+          link={{ to: "/admin/users", label: t("admin.userDetails.back") }}
         />
       </div>
     );
@@ -132,73 +135,79 @@ function AdminUserDetailsPage() {
   const canGetLink = !user.is_blocked && !user.company_is_blocked && !user.deactivated_at;
   const neverLoggedIn = !user.last_login_at;
 
-  const secondaryButton =
-    "inline-flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50";
+  const secondaryButton = ROW_BUTTON_SECONDARY;
+  // A section's title row, as the overview panels (a 36 px icon tile and the title).
+  const sectionTitle = "mb-4 flex items-center gap-2.5 text-lg font-extrabold text-neutral-900";
+  const sectionIcon = "flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-50 text-brand-800";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-16">
       <Breadcrumbs items={[section, { label: name }]} />
 
-      <section className="rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="truncate text-2xl font-bold tracking-tight text-neutral-900">{name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-500">
-              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ROLE_STYLES[user.role]}`}>
+      <section className={`${CARD} p-5 sm:p-6`}>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <PageHeader
+            icon={UserRound}
+            title={<span className="block break-words">{name}</span>}
+            className="min-w-0 flex-1"
+            subtitle={
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
+              <span className={`${STATUS_PILL} ${ROLE_STYLES[user.role]}`}>
                 {roles[user.role]}
               </span>
               {user.is_blocked ? (
-                <span className="rounded-full bg-danger-50 px-2.5 py-1 text-xs font-semibold text-danger-700">
+                <span className={`${STATUS_PILL} bg-danger-50 text-danger-700`}>
                   {t("admin.common.blocked")}
                 </span>
               ) : user.deactivated_at ? (
-                <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600">
+                <span className={`${STATUS_PILL} bg-neutral-100 text-neutral-600`}>
                   {t("company.branchStatus.deactivated")}
                 </span>
               ) : user.company_is_blocked ? (
-                <span className="rounded-full bg-danger-50 px-2.5 py-1 text-xs font-semibold text-danger-700">
+                <span className={`${STATUS_PILL} bg-danger-50 text-danger-700`}>
                   {t("admin.common.companyBlocked")}
                 </span>
               ) : getAccountSetup(user).missingFields.length > 0 ? (
-                <span className="rounded-full bg-warning-50 px-2.5 py-1 text-xs font-semibold text-warning-700">
+                <span className={`${STATUS_PILL} bg-warning-100 text-warning-800`}>
                   {t("admin.common.incompleteProfile")}
                 </span>
               ) : null}
               {neverLoggedIn && (
-                <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700">
+                <span className={`${STATUS_PILL} bg-neutral-100 text-neutral-700`}>
                   {t("admin.userDetails.neverLoggedIn")}
                 </span>
               )}
               {user.must_change_password && (
-                <span className="rounded-full bg-info-50 px-2.5 py-1 text-xs font-semibold text-info-700">
+                <span className={`${STATUS_PILL} bg-info-50 text-info-700`}>
                   {t("admin.common.pendingPassword")}
                 </span>
               )}
-              <span className="inline-flex items-center gap-1.5">
-                <Mail className="h-4 w-4" />
+              <span className="inline-flex min-w-0 items-center gap-1.5 break-all">
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {user.email}
               </span>
             </div>
-          </div>
+            }
+          />
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 lg:max-w-[420px] lg:justify-end">
             <button type="button" onClick={() => setDialog("profile")} className={secondaryButton}>
-              <PencilLine className="h-4 w-4" />
+              <PencilLine className="h-4 w-4" aria-hidden="true" />
               {t("admin.userDetails.editProfile")}
             </button>
             <button type="button" onClick={() => setDialog("password")} className={secondaryButton}>
-              <KeyRound className="h-4 w-4" />
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
               {t("admin.userDetails.setPassword")}
             </button>
             {canGetLink && (
               <button type="button" onClick={() => setDialog("resetLink")} className={secondaryButton}>
-                <Link2 className="h-4 w-4" />
+                <Link2 className="h-4 w-4" aria-hidden="true" />
                 {t("admin.userDetails.sendResetLink")}
               </button>
             )}
             {canGetLink && neverLoggedIn && (
               <button type="button" onClick={() => setDialog("invitation")} className={secondaryButton}>
-                <MailPlus className="h-4 w-4" />
+                <MailPlus className="h-4 w-4" aria-hidden="true" />
                 {t("admin.userDetails.resendInvitation")}
               </button>
             )}
@@ -206,9 +215,9 @@ function AdminUserDetailsPage() {
               <button
                 type="button"
                 onClick={() => setDialog("unblock")}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand-800 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
+                className={ROW_BUTTON_PRIMARY}
               >
-                <CircleCheck className="h-4 w-4" />
+                <CircleCheck className="h-4 w-4" aria-hidden="true" />
                 {t("admin.userDetails.unblock")}
               </button>
             ) : (
@@ -216,9 +225,9 @@ function AdminUserDetailsPage() {
                 <button
                   type="button"
                   onClick={() => setDialog("block")}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-danger-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-danger-700"
+                  className={ROW_BUTTON_DANGER}
                 >
-                  <Ban className="h-4 w-4" />
+                  <Ban className="h-4 w-4" aria-hidden="true" />
                   {t("admin.userDetails.block")}
                 </button>
               )
@@ -226,10 +235,10 @@ function AdminUserDetailsPage() {
           </div>
         </div>
 
-        {isOwnAccount && <p className="mt-4 text-sm text-neutral-500">{t("admin.userDetails.ownAccount")}</p>}
+        {isOwnAccount && <p className="mt-4 text-sm text-neutral-600">{t("admin.userDetails.ownAccount")}</p>}
 
         {user.is_blocked && (
-          <div className="mt-5 rounded-xl border border-danger-100 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+          <div className="mt-5 rounded-2xl border border-danger-100 bg-danger-50 px-4 py-3 text-sm text-danger-700">
             <p className="font-semibold">{t("admin.userDetails.blockedSection")}</p>
             <p className="mt-1">
               {t("admin.common.reasonLabel")}: {user.blocked_reason}
@@ -242,7 +251,7 @@ function AdminUserDetailsPage() {
           </div>
         )}
 
-        <dl className="mt-6 grid grid-cols-1 gap-4 rounded-xl bg-neutral-50 p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="mt-6 grid grid-cols-1 gap-4 rounded-2xl bg-[#FAFAF7] p-4 sm:grid-cols-2 lg:grid-cols-3">
           <DetailItem icon={UserRound} label={t("admin.userDetails.name")} value={fullName || "—"} />
           {/* A company headquarters login or a branch: its company, linked to the company page. */}
           {user.company_id && (
@@ -252,7 +261,7 @@ function AdminUserDetailsPage() {
               value={
                 <Link
                   to={`/admin/companies/${user.company_id}`}
-                  className="text-brand-800 hover:text-brand-900 hover:underline"
+                  className="font-bold text-brand-800 hover:text-brand-900 hover:underline"
                 >
                   {user.company_name}
                 </Link>
@@ -279,22 +288,20 @@ function AdminUserDetailsPage() {
       {isBusiness && (
         <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500">
-              {t("admin.userDetails.statsSection")}
-            </h2>
+            <h2 className="text-lg font-extrabold text-neutral-900">{t("admin.userDetails.statsSection")}</h2>
             <div className="flex flex-wrap gap-2">
               {user.role === "STORE" && (
                 <Link to={`/admin/products?store_id=${user.id}`} className={secondaryButton}>
-                  <Package className="h-4 w-4" />
+                  <Package className="h-4 w-4" aria-hidden="true" />
                   {t("admin.userDetails.viewProducts")}
                 </Link>
               )}
               <Link to={`/admin/orders?user_id=${user.id}`} className={secondaryButton}>
-                <ReceiptText className="h-4 w-4" />
+                <ReceiptText className="h-4 w-4" aria-hidden="true" />
                 {t("admin.userDetails.viewOrders")}
               </Link>
               <Link to={`/admin/donations?donor_id=${user.id}`} className={secondaryButton}>
-                <HeartHandshake className="h-4 w-4" />
+                <HeartHandshake className="h-4 w-4" aria-hidden="true" />
                 {t("admin.userDetails.viewDonations")}
               </Link>
             </div>
@@ -302,14 +309,14 @@ function AdminUserDetailsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {user.role === "STORE" && (
               <>
-                <StatCard icon={Package} label={t("admin.userDetails.products")} value={counts.products} />
-                <StatCard icon={PackageCheck} label={t("admin.userDetails.activeProducts")} value={counts.active_products} tone="success" />
+                <StatCard variant="kpi" icon={Package} label={t("admin.userDetails.products")} value={counts.products} />
+                <StatCard variant="kpi" icon={PackageCheck} label={t("admin.userDetails.activeProducts")} value={counts.active_products} tone="success" />
               </>
             )}
-            <StatCard icon={ReceiptText} label={t("admin.userDetails.orders")} value={counts.orders} />
-            <StatCard icon={Clock} label={t("admin.userDetails.pendingOrders")} value={counts.pending_orders} tone="warning" />
-            <StatCard icon={CircleCheck} label={t("admin.userDetails.completedOrders")} value={counts.completed_orders} tone="success" />
-            <StatCard icon={HeartHandshake} label={t("admin.userDetails.donations")} value={counts.donations} />
+            <StatCard variant="kpi" icon={ReceiptText} label={t("admin.userDetails.orders")} value={counts.orders} tone="accent" />
+            <StatCard variant="kpi" icon={Clock} label={t("admin.userDetails.pendingOrders")} value={counts.pending_orders} tone="warning" />
+            <StatCard variant="kpi" icon={CircleCheck} label={t("admin.userDetails.completedOrders")} value={counts.completed_orders} tone="success" />
+            <StatCard variant="kpi" icon={HeartHandshake} label={t("admin.userDetails.donations")} value={counts.donations} />
           </div>
         </section>
       )}
@@ -317,19 +324,21 @@ function AdminUserDetailsPage() {
       {/* Only stores pay credits. */}
       {user.role === "STORE" && <UserCreditsPanel userId={user.id} />}
 
-      <section className="rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-neutral-900">
-          <History className="h-4 w-4 text-brand-800" />
+      <section className={`${CARD} p-5 sm:p-6`}>
+        <h2 className={sectionTitle}>
+          <span className={sectionIcon}>
+            <History className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          </span>
           {t("admin.userDetails.historySection")}
         </h2>
         {actions.length === 0 ? (
-          <p className="text-sm text-neutral-500">{t("admin.userDetails.noHistory")}</p>
+          <p className="text-sm text-neutral-600">{t("admin.userDetails.noHistory")}</p>
         ) : (
           <ul className="divide-y divide-neutral-100">
             {actions.map((action) => (
               <li key={action.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-neutral-900">
+                  <p className="text-sm font-bold text-neutral-900">
                     {actionTypes[action.action] ?? action.action}
                     {(action.product_name || action.donation_name) && (
                       <span className="font-normal text-neutral-600">: {action.product_name || action.donation_name}</span>
@@ -337,11 +346,11 @@ function AdminUserDetailsPage() {
                   </p>
                   {action.reason && <p className="mt-0.5 text-sm text-neutral-600">{action.reason}</p>}
                 </div>
-                <p className="shrink-0 text-xs text-neutral-500 sm:text-right">
+                <p className="shrink-0 text-xs text-neutral-600 tabular-nums sm:text-right">
                   {formatDateTime(action.created_at)}
                   <br />
                   <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="h-3 w-3" />
+                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                     {action.admin_email}
                   </span>
                 </p>
@@ -352,19 +361,21 @@ function AdminUserDetailsPage() {
       </section>
 
       {/* What the user did to their own account (e.g. a password reset by email), apart from the admin log. */}
-      <section className="rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-neutral-900">
-          <UserRound className="h-4 w-4 text-brand-800" />
+      <section className={`${CARD} p-5 sm:p-6`}>
+        <h2 className={sectionTitle}>
+          <span className={sectionIcon}>
+            <UserRound className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          </span>
           {t("admin.userDetails.activitySection")}
         </h2>
         {events.length === 0 ? (
-          <p className="text-sm text-neutral-500">{t("admin.userDetails.noActivity")}</p>
+          <p className="text-sm text-neutral-600">{t("admin.userDetails.noActivity")}</p>
         ) : (
           <ul className="divide-y divide-neutral-100">
             {events.map((event) => (
               <li key={event.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between">
-                <p className="text-sm font-medium text-neutral-900">{eventTypes[event.event] ?? event.event}</p>
-                <p className="shrink-0 text-xs text-neutral-500 sm:text-right">
+                <p className="text-sm font-bold text-neutral-900">{eventTypes[event.event] ?? event.event}</p>
+                <p className="shrink-0 text-xs text-neutral-600 tabular-nums sm:text-right">
                   {formatDateTime(event.created_at)}
                   {event.ip && (
                     <>

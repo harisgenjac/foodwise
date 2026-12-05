@@ -23,7 +23,7 @@ function DistributionBar({ items, totalLabel, label }: DistributionBarProps) {
 
   return (
     <div>
-      <p className="mb-2 text-xs text-neutral-500">{totalLabel}</p>
+      <p className="mb-2 text-[13px] font-semibold text-neutral-600">{totalLabel}</p>
       <div role="img" aria-label={description} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-neutral-100">
         {visible.map((item) => (
           <div
