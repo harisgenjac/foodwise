@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Switch } from "../businessProfile/ui.js";
 import AutoRenewTooltip from "./AutoRenewTooltip.js";
 
 interface AutoRenewSwitchProps {
@@ -8,27 +9,24 @@ interface AutoRenewSwitchProps {
   // Accessible name when the visible label is left out (a table row names its branch).
   label?: string;
   hideLabel?: boolean;
+  // Leaves out the ⓘ (a table shows it once, in the column header).
+  hideTooltip?: boolean;
 }
 
-// The auto-renew switch with its tooltip (the user's own subscription, and a headquarters
-// switching it for a branch).
-function AutoRenewSwitch({ checked, disabled = false, onChange, label, hideLabel = false }: AutoRenewSwitchProps) {
+// The auto-renew switch (the app's Switch, role="switch") with its tooltip, for a headquarters
+// switching it for a branch.
+function AutoRenewSwitch({ checked, disabled = false, onChange, label, hideLabel = false, hideTooltip = false }: AutoRenewSwitchProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <label className="flex cursor-pointer items-center gap-2 font-medium text-neutral-800">
-        <input
-          type="checkbox"
-          role="switch"
-          checked={checked}
-          onChange={onChange}
-          disabled={disabled}
-          aria-label={label}
-          className="h-4 w-4 accent-brand-800"
-        />
-        {!hideLabel && t("credits.profile.autoRenew")}
-      </label>
-      <AutoRenewTooltip />
+    <div className="flex items-center gap-1.5">
+      <Switch
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        label={label ?? t("credits.profile.autoRenew")}
+        showLabel={!hideLabel}
+      />
+      {!hideTooltip && <AutoRenewTooltip />}
     </div>
   );
 }

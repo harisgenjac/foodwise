@@ -1827,7 +1827,6 @@
       "statOrders": "Narudžbe ovog mjeseca",
       "ordersDetail": "{{pickedUp}} preuzeto · {{pending}} na čekanju",
       "statSaved": "Spašeno hrane ovog mjeseca",
-      "savedValue": "{{value}} KM",
       "branchesTitle": "Poslovnice",
       "viewBranches": "Sve poslovnice",
       "columnBranch": "Poslovnica",
@@ -1837,7 +1836,9 @@
       "columnCredits": "Krediti",
       "columnOffers": "Aktivne ponude",
       "columnPending": "Na čekanju",
-      "columnPickedUp": "Preuzeto ovog mjeseca"
+      "columnPickedUp": "Preuzeto ovog mjeseca",
+      "date": "{{weekday}}, {{date}}",
+      "allActive": "sve poslovnice rade"
     },
     "profile": {
       "subtitle": "Opis i logo vide se na stranicama firme.",
@@ -1940,14 +1941,7 @@
     "credits": {
       "title": "Krediti i pretplate",
       "subtitle": "Centrala bira i plaća pakete i dodatne kredite za svoje poslovnice. Krediti se troše po poslovnici.",
-      "monthTitle": "Ukupno za {{month}}",
       "period": "Period: {{from}} – {{to}}",
-      "totalCredits": "Ukupno kredita",
-      "usedCredits": "Potrošeno",
-      "availableCredits": "Dostupno",
-      "branchesWithPlan": "Poslovnice s paketom",
-      "withPlanValue": "{{withPlan}} od {{total}}",
-      "companyUsage": "Potrošnja kredita firme",
       "branchUsage": "Potrošnja kredita: {{branch}}",
       "branchesTitle": "Poslovnice",
       "branchesSubtitle": "Paket, potrošnja ovog mjeseca, paket za sljedeći mjesec i automatska obnova svake poslovnice.",
@@ -1957,7 +1951,6 @@
       "columnUsage": "Potrošeno / ukupno",
       "columnNextMonth": "Sljedeći mjesec",
       "columnAutoRenew": "Automatska obnova",
-      "columnRequests": "Zahtjevi",
       "autoRenewFor": "Automatska obnova: {{branch}}",
       "noPlan": "Bez paketa",
       "choosePlan": "Izaberi paket",
@@ -1968,7 +1961,6 @@
       "pickTopupTitle": "Dodatni krediti za {{branch}}",
       "branchRequestsTitle": "Zahtjevi poslovnica",
       "branchRequestsSubtitle": "Poslovnice traže dodatne kredite od centrale. Odobreni zahtjev ide administratoru, koji ga odobrava nakon uplate.",
-      "noBranchRequests": "Nema zahtjeva poslovnica koji čekaju odgovor.",
       "approve": "Odobri",
       "reject": "Odbij",
       "approveTitle": "Odobriti zahtjev poslovnice?",
@@ -1982,7 +1974,13 @@
       "actionError": "Akcija nije uspjela. Pokušajte ponovo.",
       "historyTitle": "Historija zahtjeva",
       "noHistory": "Još nema zahtjeva za poslovnice.",
-      "cardTitle": "Krediti i paket"
+      "cardTitle": "Krediti i paket",
+      "heroTitle": "{{month}} · sve poslovnice",
+      "withPlanPill": "{{withPlan}} od {{total}} poslovnica s paketom",
+      "periodPill": "Period {{period}}",
+      "noBranchRequestsTitle": "Nema zahtjeva koji čekaju odgovor",
+      "noBranchRequestsText": "Novi zahtjevi poslovnica pojavit će se ovdje.",
+      "columnActions": "Akcije"
     },
     "reports": {
       "title": "Izvještaji",

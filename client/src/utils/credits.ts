@@ -25,7 +25,7 @@ export const creditRequestSender = (request: AdminCreditRequest, t: TFunction) =
 };
 
 export const CREDIT_REQUEST_STATUS_STYLES: Record<CreditRequestStatus, string> = {
-  PENDING: "bg-warning-50 text-warning-700",
+  PENDING: "bg-warning-100 text-warning-800",
   APPROVED: "bg-success-100 text-success-800",
   REJECTED: "bg-danger-50 text-danger-700",
   CANCELLED: "bg-neutral-100 text-neutral-600",

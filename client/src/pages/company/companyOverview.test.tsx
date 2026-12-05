@@ -188,8 +188,8 @@ describe("CompanyOverviewPage", () => {
     expect(orders).toHaveTextContent("9");
     expect(orders).toHaveTextContent(t("company.overview.ordersDetail", { pickedUp: 7, pending: 2 }));
     const saved = statCard(t("company.overview.statSaved"));
-    expect(saved).toHaveTextContent("52.40 KM");
-    expect(within(saved).getAllByRole("listitem").map((chip) => chip.textContent)).toEqual(["12.5 kg", "1.5 l", "3 kom"]);
+    expect(saved).toHaveTextContent("52,40 KM");
+    expect(within(saved).getAllByRole("listitem").map((chip) => chip.textContent)).toEqual(["12,5 kg", "1,5 l", "3 kom"]);
   });
 
   it("lists the branches with status, credit usage and a link", async () => {

@@ -1788,7 +1788,6 @@
       "statOrders": "Orders this month",
       "ordersDetail": "{{pickedUp}} picked up · {{pending}} pending",
       "statSaved": "Food saved this month",
-      "savedValue": "{{value}} KM",
       "branchesTitle": "Branches",
       "viewBranches": "All branches",
       "columnBranch": "Branch",
@@ -1798,7 +1797,9 @@
       "columnCredits": "Credits",
       "columnOffers": "Active offers",
       "columnPending": "Pending",
-      "columnPickedUp": "Picked up this month"
+      "columnPickedUp": "Picked up this month",
+      "date": "{{weekday}}, {{date}}",
+      "allActive": "every branch is active"
     },
     "profile": {
       "subtitle": "The description and logo appear on the company's pages.",
@@ -1898,14 +1899,7 @@
     "credits": {
       "title": "Credits and plans",
       "subtitle": "Headquarters chooses and pays the plans and extra credits of its branches. Credits are used per branch.",
-      "monthTitle": "Total for {{month}}",
       "period": "Period: {{from}} – {{to}}",
-      "totalCredits": "Total credits",
-      "usedCredits": "Used",
-      "availableCredits": "Available",
-      "branchesWithPlan": "Branches with a plan",
-      "withPlanValue": "{{withPlan}} of {{total}}",
-      "companyUsage": "Company credit usage",
       "branchUsage": "Credit usage: {{branch}}",
       "branchesTitle": "Branches",
       "branchesSubtitle": "Each branch's plan, this month's usage, next month's plan and auto-renew.",
@@ -1915,7 +1909,6 @@
       "columnUsage": "Used / total",
       "columnNextMonth": "Next month",
       "columnAutoRenew": "Auto-renew",
-      "columnRequests": "Requests",
       "autoRenewFor": "Auto-renew: {{branch}}",
       "noPlan": "No plan",
       "choosePlan": "Choose plan",
@@ -1926,7 +1919,6 @@
       "pickTopupTitle": "Extra credits for {{branch}}",
       "branchRequestsTitle": "Branch requests",
       "branchRequestsSubtitle": "Branches ask headquarters for extra credits. An approved request goes to an administrator, who approves it once it is paid.",
-      "noBranchRequests": "No branch requests are waiting for an answer.",
       "approve": "Approve",
       "reject": "Reject",
       "approveTitle": "Approve the branch's request?",
@@ -1940,7 +1932,13 @@
       "actionError": "The action failed. Please try again.",
       "historyTitle": "Request history",
       "noHistory": "No requests for branches yet.",
-      "cardTitle": "Credits and plan"
+      "cardTitle": "Credits and plan",
+      "heroTitle": "{{month}} · all branches",
+      "withPlanPill": "{{withPlan}} of {{total}} branches with a plan",
+      "periodPill": "Period {{period}}",
+      "noBranchRequestsTitle": "No requests waiting for an answer",
+      "noBranchRequestsText": "New requests from your branches will show here.",
+      "columnActions": "Actions"
     },
     "reports": {
       "title": "Reports",

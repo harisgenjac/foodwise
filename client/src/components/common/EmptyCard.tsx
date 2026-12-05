@@ -10,12 +10,28 @@ interface EmptyCardProps {
   // A link next to the button, e.g. "Pretraži ponude" to Search.
   link?: { label: string; to: string };
   testId?: string;
+  // "inline": inside another card (design/company/company-credits.html), a grey row with the icon
+  // on a white circle, the title and the text, without the button and link.
+  variant?: "card" | "inline";
 }
 
 // An empty list in the redesigned pages' style (the store list and the store page): a white card
 // with the icon on a soft green circle, the title, a line of text, an optional outlined button and an
 // optional link.
-function EmptyCard({ icon: Icon, title, text, action, link, testId }: EmptyCardProps) {
+function EmptyCard({ icon: Icon, title, text, action, link, testId, variant = "card" }: EmptyCardProps) {
+  if (variant === "inline") {
+    return (
+      <div data-testid={testId} className="flex items-center gap-4 rounded-2xl bg-[#FAFAF7] px-5 py-5">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#EEEDEB] bg-white text-brand-800">
+          <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[15px] font-bold text-neutral-900">{title}</p>
+          {text && <p className="text-[13px] text-neutral-600">{text}</p>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       data-testid={testId}

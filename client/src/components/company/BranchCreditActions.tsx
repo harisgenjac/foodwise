@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PlusCircle, Wallet } from "lucide-react";
+import { CreditCard, Plus } from "lucide-react";
 import api from "../../api/axios.js";
 import Modal, { ModalBody, ModalHeader } from "../product/Modal.js";
 import SubscribeModal from "../credits/SubscribeModal.js";
@@ -25,7 +25,6 @@ interface BranchCreditActionsProps {
   periodStart: string;
   periodEnd: string;
   onChanged: () => void;
-  compact?: boolean;
   // In a phone card: full-width 44 px buttons, one under the other.
   card?: boolean;
   // Only one of the two actions (the dashboard asks for one decision at a time).
@@ -44,7 +43,6 @@ function BranchCreditActions({
   periodStart,
   periodEnd,
   onChanged,
-  compact = false,
   card = false,
   only,
 }: BranchCreditActionsProps) {
@@ -75,8 +73,9 @@ function BranchCreditActions({
   const canChoosePlan = !branch.deactivated && !planWaiting && !(period === "next" && branch.hasNextSubscription);
   const canTopup = !branch.deactivated && branch.hasSubscription && !topupWaiting;
   const endpoint = `/company/branches/${branch.id}/credits/requests`;
-  const button = `inline-flex cursor-pointer items-center gap-1.5 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-    card ? "min-h-11 w-full justify-center rounded-xl px-3 text-sm" : compact ? "px-2.5 py-1.5 text-xs" : "px-4 py-2 text-sm"
+  // The redesigned pills (design/company/company-credits.html): a soft one and an outlined one, 44 px.
+  const button = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-bold transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300 disabled:cursor-not-allowed disabled:opacity-50 ${
+    card ? "w-full" : ""
   }`;
 
   const sent = () => {
@@ -87,16 +86,16 @@ function BranchCreditActions({
 
   return (
     <>
-      <div className={card ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
+      <div className={card ? "flex flex-col gap-2" : "flex flex-wrap justify-end gap-2"}>
         {only !== "topup" && (
           <button
             type="button"
             onClick={() => setPicker("plan")}
             disabled={!canChoosePlan}
             title={planWaiting ? t("company.credits.planWaiting") : undefined}
-            className={`${button} bg-brand-800 text-white hover:bg-brand-900`}
+            className={`${button} bg-brand-50 text-brand-800 hover:bg-brand-100 disabled:hover:bg-brand-50`}
           >
-            <Wallet className="h-4 w-4" />
+            <CreditCard className="h-4 w-4" aria-hidden="true" />
             {t("company.credits.choosePlan")}
           </button>
         )}
@@ -106,9 +105,9 @@ function BranchCreditActions({
             onClick={() => setPicker("topup")}
             disabled={!canTopup}
             title={topupWaiting ? t("company.credits.topupWaiting") : undefined}
-            className={`${button} border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50`}
+            className={`${button} border border-brand-800 bg-white text-brand-800 hover:bg-brand-50 disabled:border-neutral-200 disabled:text-neutral-500 disabled:hover:bg-white`}
           >
-            <PlusCircle className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             {t("company.credits.addCredits")}
           </button>
         )}
