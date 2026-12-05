@@ -30,6 +30,7 @@ import {
   getCompanyImpactReport,
   getCompanySalesReport,
 } from "../controllers/companyReports.controller.js";
+import { downloadReport, getReportRequests, requestReport, retryReport } from "../controllers/reportRequests.controller.js";
 import { getPlans, getTopupPackages } from "../controllers/credits.controller.js";
 import { uploadLogoFile } from "../middleware/upload.middleware.js";
 import { authenticate, authorize } from "../middleware/auth.middleware.js";
@@ -69,5 +70,9 @@ router.post("/credits/branch-requests/:id/reject", rejectBranchTopupRequest);
 router.get("/reports/sales", getCompanySalesReport);
 router.get("/reports/impact", getCompanyImpactReport);
 router.get("/reports/branches", getCompanyBranchesReport);
+router.get("/reports/requests", getReportRequests);
+router.post("/reports/requests", requestReport);
+router.get("/reports/requests/:id/download", downloadReport);
+router.post("/reports/requests/:id/retry", retryReport);
 
 export default router;

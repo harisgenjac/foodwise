@@ -706,7 +706,9 @@ type LinkKind =
 export const notificationLink = (type: NotificationType, d: NotificationEmailData): { path: string; kind: LinkKind } => {
   if (type === "BRANCH_TOPUP_REQUESTED") return { path: "/company/credits", kind: "credits" };
   if (type === "PASSWORD_CHANGED") return { path: "/my-profile", kind: "profile" };
-  if (type === "REPORT_READY") return { path: "/reports", kind: "reports" };
+  if (type === "REPORT_READY") {
+    return { path: d.recipientRole === "COMPANY" ? "/company/reports" : "/reports", kind: "reports" };
+  }
   if (d.recipientRole === "COMPANY" && d.branchId !== null) {
     return { path: `/company/branches/${d.branchId}`, kind: "branch" };
   }

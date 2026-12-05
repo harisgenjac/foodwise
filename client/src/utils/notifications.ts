@@ -104,7 +104,7 @@ export const getNotificationLink = (notification: Notification, role: User["role
   // about one of its branches open the branch page.
   if (notification.type === "BRANCH_TOPUP_REQUESTED") return "/company/credits";
   if (notification.type === "PASSWORD_CHANGED") return "/my-profile";
-  if (notification.type === "REPORT_READY") return "/reports";
+  if (notification.type === "REPORT_READY") return role === "COMPANY" ? "/company/reports" : "/reports";
   if (role === "COMPANY" && notification.branch_id) return `/company/branches/${notification.branch_id}`;
   // The admin answers problem reports on its own page.
   if (notification.type === "ORDER_PROBLEM_REPORTED") return "/admin/problems";

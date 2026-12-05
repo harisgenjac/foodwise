@@ -5,15 +5,25 @@ import { csvHeader, csvLines } from "../utils/csv.js";
 import { createNotification } from "../utils/notifications.js";
 import type { ReportLanguage } from "../utils/reportLabels.js";
 import { type Period, type ReportType, csvFileName, ownReportName, ownReportRows } from "./reports.js";
+import {
+  type CompanyReportType,
+  companyReportBranchIds,
+  companyReportName,
+  companyReportRows,
+} from "./companyReports.js";
 import { newReportFileName, removeReportFile, reportFilePath } from "./storage.js";
 
-// Requested reports (/api/reports/requests): a store or restaurant asks for one of its reports for a
-// period, the row is QUEUED, an in-process job writes the CSV (RUNNING, with progress) and stores the
-// file (READY, downloadable for REPORT_DAYS), or FAILED. The jobs of one user run one at a time, in
-// the order they were requested; different users' jobs run side by side. The cleanup job
-// (jobs/reportRequests.ts) expires old files and fails requests a stopped server left behind.
+// Requested reports (/api/reports/requests, and /api/company/reports/requests for a headquarters): a
+// store, restaurant or company asks for one of its reports for a period (a company's covers all its
+// branches or the one in `branch_id`), the row is QUEUED, an in-process job writes the CSV (RUNNING,
+// with progress) and stores the file (READY, downloadable for REPORT_DAYS), or FAILED. The jobs of one
+// user run one at a time, in the order they were requested; different users' jobs run side by side.
+// The cleanup job (jobs/reportRequests.ts) expires old files and fails requests a stopped server left
+// behind.
 
 export type ReportRequestStatus = "QUEUED" | "RUNNING" | "READY" | "FAILED" | "EXPIRED";
+// A store's or restaurant's own report type, or a company's.
+export type RequestedReportType = ReportType | CompanyReportType;
 
 // How long a ready file can be downloaded.
 export const REPORT_DAYS = 7;
@@ -29,7 +39,10 @@ const QUERY_PROGRESS = 10;
 interface ReportRequestRow {
   id: number;
   user_id: number;
-  report_type: ReportType;
+  report_type: RequestedReportType;
+  branch_id: number | null;
+  branch_name: string | null;
+  company_id: number | null;
   period_from: string;
   period_to: string;
   language: ReportLanguage;
@@ -49,10 +62,34 @@ const STATUS = `CASE WHEN report_requests.status = 'READY' AND report_requests.e
   THEN 'EXPIRED'::report_request_status ELSE report_requests.status END`;
 
 const COLUMNS = `report_requests.id, report_requests.user_id, report_requests.report_type,
+  report_requests.branch_id, branches.business_name AS branch_name, users.company_id,
   report_requests.period_from, report_requests.period_to, report_requests.language,
   ${STATUS} AS status, report_requests.progress, report_requests.estimated_seconds,
   report_requests.file_path, report_requests.row_count, report_requests.requested_at,
   report_requests.finished_at, report_requests.expires_at, users.role`;
+
+// The owner and, for a company report about one branch, the branch.
+const FROM = `report_requests
+  JOIN users ON users.id = report_requests.user_id
+  LEFT JOIN users AS branches ON branches.id = report_requests.branch_id`;
+
+// The file name's first part: a company's reports have their own names.
+export const reportRequestName = (row: Pick<ReportRequestRow, "report_type" | "role" | "language">) =>
+  row.role === "COMPANY"
+    ? companyReportName(row.report_type as CompanyReportType, row.language)
+    : ownReportName(row.report_type as ReportType, row.role, row.language);
+
+// The headers and rows of a request's report; a company's covers its branches (or the one asked for)
+// as they are when the report is generated.
+const reportRequestRows = async (row: ReportRequestRow, period: Period) =>
+  row.role === "COMPANY"
+    ? companyReportRows(
+        row.report_type as CompanyReportType,
+        await companyReportBranchIds(row.company_id!, row.branch_id),
+        period,
+        row.language,
+      )
+    : ownReportRows(row.report_type as ReportType, row.role, row.user_id, period, row.language);
 
 // What the client gets: no file path and no error text (the error is only logged and stored).
 const toResponse = (row: ReportRequestRow) => {
@@ -60,6 +97,8 @@ const toResponse = (row: ReportRequestRow) => {
   return {
     id: row.id,
     type: row.report_type,
+    branch_id: row.branch_id,
+    branch_name: row.branch_name,
     from: row.period_from,
     to: row.period_to,
     language: row.language,
@@ -67,7 +106,7 @@ const toResponse = (row: ReportRequestRow) => {
     progress: row.progress,
     estimated_seconds: row.estimated_seconds,
     row_count: row.row_count,
-    file_name: csvFileName(ownReportName(row.report_type, row.role, row.language), period),
+    file_name: csvFileName(reportRequestName(row), period),
     requested_at: row.requested_at,
     finished_at: row.finished_at,
     expires_at: row.expires_at,
@@ -77,10 +116,7 @@ const toResponse = (row: ReportRequestRow) => {
 export type ReportRequest = ReturnType<typeof toResponse>;
 
 const findRequest = async (id: number) => {
-  const result = await pool.query<ReportRequestRow>(
-    `SELECT ${COLUMNS} FROM report_requests JOIN users ON users.id = report_requests.user_id WHERE report_requests.id = $1`,
-    [id],
-  );
+  const result = await pool.query<ReportRequestRow>(`SELECT ${COLUMNS} FROM ${FROM} WHERE report_requests.id = $1`, [id]);
   return result.rows[0] ?? null;
 };
 
@@ -93,8 +129,7 @@ export const findOwnRequest = async (userId: number, id: number) => {
 export const listReportRequests = async (userId: number): Promise<ReportRequest[]> => {
   const result = await pool.query<ReportRequestRow>(
     `SELECT ${COLUMNS}
-     FROM report_requests
-     JOIN users ON users.id = report_requests.user_id
+     FROM ${FROM}
      WHERE report_requests.user_id = $1
      ORDER BY report_requests.requested_at DESC, report_requests.id DESC
      LIMIT $2`,
@@ -111,18 +146,20 @@ export const countOpenRequests = async (userId: number) => {
   return Number(result.rows[0]!.count);
 };
 
-// Stores a QUEUED request and starts its job; returns the new row.
+// Stores a QUEUED request and starts its job; returns the new row. `branchId` only for a company
+// report about one of its branches (the caller checks it is the company's).
 export const createReportRequest = async (
   userId: number,
-  type: ReportType,
+  type: RequestedReportType,
   period: Period,
   lang: ReportLanguage,
+  branchId: number | null = null,
 ): Promise<ReportRequest> => {
   const inserted = await pool.query<{ id: number }>(
-    `INSERT INTO report_requests (user_id, report_type, period_from, period_to, language)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO report_requests (user_id, report_type, period_from, period_to, language, branch_id)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING report_requests.id`,
-    [userId, type, period.from, period.to, lang],
+    [userId, type, period.from, period.to, lang, branchId],
   );
   const id = inserted.rows[0]!.id;
   const row = (await findRequest(id))!;
@@ -186,7 +223,7 @@ export const runReportRequest = async (id: number, { chunkRows = CHUNK_ROWS, onP
 
   try {
     const period = { from: request.period_from, to: request.period_to };
-    const { headers, rows } = await ownReportRows(request.report_type, request.role, request.user_id, period, request.language);
+    const { headers, rows } = await reportRequestRows(request, period);
     await setProgress(QUERY_PROGRESS, null);
 
     stream = fs.createWriteStream(filePath, { encoding: "utf8" });
