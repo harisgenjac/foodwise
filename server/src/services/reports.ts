@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import type { Request } from "express";
 import pool from "../config/db.js";
 import { isValidDate } from "../utils/dates.js";
 import type { CsvCell } from "../utils/csv.js";
@@ -35,11 +35,6 @@ export const csvHeaders = (fileName: string) => ({
   "Content-Type": "text/csv; charset=utf-8",
   "Content-Disposition": `attachment; filename="${fileName}"`,
 });
-
-export const sendCsv = (res: Response, name: string, period: Period, csv: string) => {
-  res.set(csvHeaders(csvFileName(name, period)));
-  return res.status(200).send(csv);
-};
 
 // The reports of a store or restaurant (/api/reports): the same two for both roles today, each
 // covering only the caller's own pickups. A new report adds its id here, its rows in ownReportRows
