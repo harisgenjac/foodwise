@@ -20,7 +20,9 @@ type MyProductCardProps =
       onMenuOpenChange: (open: boolean) => void;
     }
   // Add product's live preview: the name is not a link, "Detalji" is greyed out and there is no menu.
-  | { product: Product; preview: true };
+  | { product: Product; preview: true }
+  // A headquarters looking at its branch's products: no link, no Detalji and no menu (the branch's own).
+  | { product: Product; preview?: false; readOnly: true };
 
 // One product on the store's My products page (design/my-products/my-products.html): the image (or
 // the category's tint and icon) with the discount and the category, the name with its status, the
@@ -80,7 +82,7 @@ function MyProductCard(props: MyProductCardProps) {
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0">
             <h2 className="text-[17px] font-extrabold break-words">
-              {props.preview ? (
+              {props.preview || "readOnly" in props ? (
                 product.name
               ) : (
                 <Link
@@ -127,7 +129,7 @@ function MyProductCard(props: MyProductCardProps) {
           </dd>
         </dl>
 
-        {props.preview ? (
+        {"readOnly" in props ? null : props.preview ? (
           <span className="mt-auto inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-brand-50 px-4 text-sm font-bold text-brand-800 opacity-60">
             {t("myProducts.details")}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

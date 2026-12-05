@@ -356,6 +356,8 @@ describe("every notification email", () => {
     expect(link("CREDIT_RENEWAL_SKIPPED")).toBe("/my-profile#subscription");
     expect(link("CREDIT_TOPUP_COMPANY_REJECTED")).toBe("/my-profile#topup");
     expect(link("BRANCH_TOPUP_REQUESTED")).toBe("/company/credits");
+    expect(link("REPORT_READY")).toBe("/reports");
+    expect(link("REPORT_READY", { recipientRole: "COMPANY" })).toBe("/company/reports");
     expect(link("BRANCH_BLOCKED")).toBe("/company/branches/9");
     expect(link("BRANCH_CREDIT_REQUEST_APPROVED")).toBe("/company/branches/9");
   });

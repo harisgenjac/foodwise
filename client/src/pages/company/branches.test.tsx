@@ -28,6 +28,9 @@ const visoko: Branch = {
   active_products: 4,
   pending_orders: 1,
   created_at: "2026-10-01T10:00:00.000Z",
+  plan_name: "Standard",
+  credits_total: 50,
+  credits_used: 6,
 };
 
 const details = (overrides: Partial<BranchDetails["branch"]> = {}): BranchDetails => ({
@@ -72,35 +75,62 @@ describe("CompanyBranchesPage", () => {
       get: { "/company/branches": respond },
     });
 
-  it("lists the branches with status and counts, linking to each", async () => {
-    const closed = { ...visoko, id: 22, business_name: "Bingo Kakanj", status: "deactivated" as const };
+  it("lists the branches as cards with status, address, login, plan, counts and credits", async () => {
+    const closed = { ...visoko, id: 22, business_name: "Bingo Kakanj", status: "deactivated" as const, plan_name: null };
     renderPage(() => ({ branches: [visoko, closed], total: 2 }));
 
-    const card = (await screen.findByText("Bingo Visoko")).closest("a")!;
-    expect(card).toHaveAttribute("href", "/company/branches/21");
-    expect(within(card).getByText(t("company.branchStatus.active"))).toBeInTheDocument();
-    expect(within(card).getByText(t("company.branches.activeProducts", { count: 4 }))).toBeInTheDocument();
-    expect(within(screen.getByText("Bingo Kakanj").closest("a")!).getByText(t("company.branchStatus.deactivated"))).toBeInTheDocument();
+    const card = within(await screen.findByTestId("branch-card-21"));
+    expect(card.getByRole("heading", { name: "Bingo Visoko" })).toBeInTheDocument();
+    expect(card.getByText(t("company.branchStatus.active"))).toBeInTheDocument();
+    expect(card.getByText("Alije Izetbegovića 22, Visoko")).toBeInTheDocument();
+    expect(card.getByText("bingo.visoko@test.com")).toBeInTheDocument();
+    expect(card.getAllByRole("term").map((term) => term.textContent)).toEqual([
+      t("company.overview.columnPlan"),
+      t("company.overview.columnOffers"),
+      t("company.overview.columnPending"),
+      t("company.overview.columnCredits"),
+    ]);
+    expect(card.getAllByRole("definition").map((value) => value.textContent)).toEqual(["Standard", "4", "1", "6 / 50"]);
+    expect(card.getByRole("link", { name: t("company.branches.openBranch", { name: "Bingo Visoko" }) })).toHaveAttribute(
+      "href",
+      "/company/branches/21",
+    );
+    const kakanj = within(screen.getByTestId("branch-card-22"));
+    expect(kakanj.getByText(t("company.branchStatus.deactivated"))).toBeInTheDocument();
+    expect(kakanj.getByText(t("company.credits.noPlan"))).toBeInTheDocument();
+    expect(screen.getByTestId("branches-count")).toHaveTextContent(t("company.branches.count", { count: 2 }));
     expect(screen.getByRole("link", { name: t("company.branches.newBranch") })).toHaveAttribute("href", "/company/branches/new");
   });
 
-  it("sends the search, city and status filters", async () => {
+  it("filters by name in the bar, and by city and status in the drawer, with removable chips", async () => {
     const respond = vi.fn(() => ({ branches: [visoko], total: 1 }));
     renderPage(respond);
-    await screen.findByText("Bingo Visoko");
+    await screen.findByTestId("branch-card-21");
 
-    await userEvent.type(screen.getByLabelText(t("company.branches.search")), "vis");
+    await userEvent.type(screen.getByRole("searchbox", { name: t("company.branches.search") }), "vis");
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ q: "vis" })));
-    await userEvent.selectOptions(screen.getByLabelText(t("company.branches.statusFilter")), "deactivated");
+
+    const filtersButton = screen.getByRole("button", { name: t("listFilters.button") });
+    await userEvent.click(filtersButton);
+    const drawer = within(screen.getByRole("dialog", { name: t("listFilters.title") }));
+    await userEvent.click(drawer.getByRole("button", { name: t("company.branchStatus.deactivated") }));
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ status: "deactivated" })));
-    await screen.findByRole("option", { name: "Zenica" });
-    await userEvent.selectOptions(screen.getByLabelText(t("cities.label")), "Zenica");
+    await drawer.findByRole("option", { name: "Zenica" });
+    await userEvent.selectOptions(drawer.getByLabelText(t("listFilters.city")), "Zenica");
     await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ city_id: "3" })));
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getAllByTestId("active-filter").map((chip) => chip.textContent)).toEqual(["Zenica", t("company.branchStatus.deactivated")]);
+    await userEvent.click(screen.getByRole("button", { name: t("listFilters.remove", { filter: t("company.branches.statusFilter") }) }));
+    await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ status: "" })));
+    await userEvent.click(screen.getByRole("button", { name: t("listFilters.clear") }));
+    await waitFor(() => expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({ q: "", city_id: "" })));
   });
 
-  it("shows an empty state with the create link", async () => {
+  it("shows an empty card with the create link", async () => {
     renderPage(() => ({ branches: [], total: 0 }));
-    expect(await screen.findByText(t("company.branches.emptyTitle"))).toBeInTheDocument();
+    expect(await screen.findByTestId("branches-empty")).toHaveTextContent(t("company.branches.emptyTitle"));
+    expect(screen.getAllByRole("link", { name: t("company.branches.newBranch") })).toHaveLength(2);
   });
 });
 
@@ -149,10 +179,13 @@ describe("CompanyCreateBranchPage", () => {
     await waitFor(() =>
       expect(within(preview).getByText(t("store.chainLabel", { company: "Bingo d.o.o." }))).toBeInTheDocument(),
     );
+    // "Šta slijedi" is shown once, with the invitation's text.
+    expect(screen.getAllByRole("heading", { name: t("company.createBranch.infoTitle") })).toHaveLength(1);
+    expect(screen.getByTestId("branch-next-steps")).toHaveTextContent(t("company.createBranch.infoTextInvite"));
     // No branding choice: a new branch shows the company's logo.
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     // The invitation is the default, so there is no password field.
-    expect(screen.getByRole("radio", { name: new RegExp(t("admin.createUser.methods.INVITE.title")) })).toBeChecked();
+    expect(screen.getByRole("radio", { name: new RegExp(t("company.createBranch.methods.INVITE.title")) })).toBeChecked();
     expect(screen.queryByLabelText(t("company.createBranch.password"))).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: t("company.createBranch.submit") }));
@@ -164,7 +197,7 @@ describe("CompanyCreateBranchPage", () => {
     apiMock.post.mockResolvedValue({ data: { message: "Branch created successfully.", branch: { id: 30 } } });
     renderPage();
     await fill();
-    await userEvent.click(screen.getByRole("radio", { name: new RegExp(t("admin.createUser.methods.PASSWORD.title")) }));
+    await userEvent.click(screen.getByRole("radio", { name: new RegExp(t("company.createBranch.methods.PASSWORD.title")) }));
     await userEvent.click(screen.getByRole("button", { name: t("company.createBranch.submit") }));
     expect(screen.getByLabelText(t("company.createBranch.password"))).toHaveAccessibleDescription(t("common.fieldRequired"));
     expect(apiMock.post).not.toHaveBeenCalled();
@@ -210,20 +243,38 @@ describe("CompanyBranchDetailsPage", () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Bingo Visoko" })).toBeInTheDocument();
     expect(screen.getByText(t("company.branchDetails.readOnly"))).toBeInTheDocument();
-    expect(screen.getByText("bingo.visoko@test.com")).toBeInTheDocument();
-    expect(screen.getByText("12.5 kg")).toBeInTheDocument();
+    expect(screen.getByText("12,5 kg")).toBeInTheDocument();
     expect(screen.getByText("7")).toBeInTheDocument();
+
+    // "Detalji" starts closed; opening it shows the login email.
+    const toggle = screen.getByRole("button", { name: new RegExp(t("company.branchDetails.detailsTitle")) });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", "branch-details-body");
+    expect(screen.getByText("bingo.visoko@test.com")).not.toBeVisible();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("bingo.visoko@test.com")).toBeVisible();
   });
 
-  it("lists products and orders without any actions, with a status filter per tab", async () => {
+  it("lists products and orders without any actions, with a search and a status filter per tab", async () => {
     const products = vi.fn(() => ({ products: [makeProduct({ id: 5, name: "Mlijeko" })], total: 1 }));
     renderPage(details(), { "/company/branches/21/products": products });
 
-    const card = (await screen.findByRole("heading", { name: "Mlijeko" })).closest("div.rounded-2xl")!;
-    expect(within(card as HTMLElement).queryByRole("link")).not.toBeInTheDocument();
-    expect(within(card as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText(t("company.branchDetails.statusFilter")), "Sold");
+    const card = (await screen.findByRole("heading", { name: "Mlijeko" })).closest("article")!;
+    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(card).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: new RegExp(t("company.branchDetails.productsTab")) })).toHaveTextContent("1");
+
+    await userEvent.type(screen.getByRole("searchbox", { name: t("company.branchDetails.searchProducts") }), "mli");
+    await waitFor(() => expect(products).toHaveBeenLastCalledWith(expect.objectContaining({ name: "mli" })));
+    await userEvent.click(screen.getByRole("button", { name: t("listFilters.button") }));
+    const drawer = within(screen.getByRole("dialog", { name: t("listFilters.title") }));
+    await userEvent.click(drawer.getByRole("button", { name: t("productStatus.Sold") }));
     await waitFor(() => expect(products).toHaveBeenLastCalledWith(expect.objectContaining({ status: "Sold" })));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getAllByTestId("active-filter").map((chip) => chip.textContent)).toEqual([
+      `${t("company.branchDetails.statusFilter")}: ${t("productStatus.Sold")}`,
+    ]);
 
     await userEvent.click(screen.getByRole("tab", { name: t("company.branchDetails.ordersTab") }));
     const order = await screen.findByTestId("order-card");
@@ -293,7 +344,7 @@ describe("CompanyBranchDetailsPage", () => {
     const error = vi.spyOn(toast, "error");
     renderPage();
     expect(await screen.findByText(t("company.branchDetails.deactivatePending"))).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: t("company.branchDetails.deactivate") }));
+    await userEvent.click(screen.getByTestId("deactivate-branch"));
     const dialog = screen.getByRole("dialog");
     expect(apiMock.post).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: t("company.branchDetails.deactivate") }));
@@ -305,6 +356,24 @@ describe("CompanyBranchDetailsPage", () => {
     );
     // The dialog stays open after a refusal.
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("opens the same deactivate confirmation from the hero's power button", async () => {
+    apiMock.post.mockResolvedValue({ data: { message: "Branch deactivated." } });
+    renderPage();
+    const power = await screen.findByTestId("hero-deactivate");
+    expect(power).toHaveAccessibleName(t("company.branchDetails.deactivateBranch"));
+    expect(within(power).queryByText(t("company.branchDetails.deactivateBranch"))).not.toBeInTheDocument();
+    await userEvent.click(power);
+    const dialog = screen.getByRole("dialog", { name: t("company.branchDetails.deactivateConfirmTitle") });
+    await userEvent.click(within(dialog).getByRole("button", { name: t("company.branchDetails.deactivate") }));
+    expect(apiMock.post).toHaveBeenCalledWith("/company/branches/21/deactivate");
+  });
+
+  it("has no power button on a deactivated branch", async () => {
+    renderPage(details({ status: "deactivated", deactivated_at: "2026-10-20T08:00:00.000Z", deactivated_by_email: "bingo@test.com" }));
+    await screen.findByRole("heading", { level: 1, name: "Bingo Visoko" });
+    expect(screen.queryByTestId("hero-deactivate")).not.toBeInTheDocument();
   });
 
   it("reactivates a deactivated branch", async () => {

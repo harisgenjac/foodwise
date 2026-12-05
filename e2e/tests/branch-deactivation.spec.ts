@@ -52,7 +52,7 @@ test("headquarters can deactivate a branch only after its accepted pickups, and 
   await test.step("Centrala ne može deaktivirati poslovnicu s prihvaćenim preuzimanjem", async () => {
     await open(hq, `/company/branches/${branchId}`);
     await expect(hq.getByRole("heading", { level: 1, name: ACCOUNTS.branch.businessName })).toBeVisible();
-    await hq.getByRole("button", { name: "Deaktiviraj" }).click();
+    await hq.getByTestId("branch-status-card").getByRole("button", { name: "Deaktiviraj poslovnicu" }).click();
     await deactivateDialog.getByRole("button", { name: "Deaktiviraj" }).click();
     await expect(
       toast(hq, /Poslovnica još ima prihvaćena preuzimanja \(\d+\)\. Sačekajte da budu preuzeta ili otkazana\./),
@@ -68,7 +68,7 @@ test("headquarters can deactivate a branch only after its accepted pickups, and 
   });
 
   await test.step("Centrala deaktivira poslovnicu", async () => {
-    await hq.getByRole("button", { name: "Deaktiviraj" }).click();
+    await hq.getByTestId("branch-status-card").getByRole("button", { name: "Deaktiviraj poslovnicu" }).click();
     await deactivateDialog.getByRole("button", { name: "Deaktiviraj" }).click();
     await expect(toast(hq, "Poslovnica je deaktivirana.")).toBeVisible();
     await expect(hq.getByRole("heading", { name: "Poslovnica je deaktivirana" })).toBeVisible();

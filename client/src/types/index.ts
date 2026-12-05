@@ -516,6 +516,10 @@ export interface Branch {
   active_products: number;
   pending_orders: number;
   created_at: string;
+  // This credit month's plan (null without one) and credits.
+  plan_name: string | null;
+  credits_total: number;
+  credits_used: number;
 }
 
 // GET /company/branches/:id: the profile (logo and description resolved) and this month's numbers.
@@ -1117,7 +1121,11 @@ export type ReportRequestStatus = "QUEUED" | "RUNNING" | "READY" | "FAILED" | "E
 
 export interface ReportRequest {
   id: number;
-  type: "sales" | "impact";
+  // A company report adds "branches" (the comparison of its branches).
+  type: "sales" | "impact" | "branches";
+  // A company report about one branch; null for all its branches (and for a store's or restaurant's).
+  branch_id: number | null;
+  branch_name: string | null;
   from: string;
   to: string;
   language: "bs" | "en";

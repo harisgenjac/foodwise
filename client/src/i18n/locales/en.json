@@ -438,14 +438,11 @@
     "pak": "pack (pk)"
   },
   "user": {
-    "addedLogoSuccess": "Image uploaded successfully.",
     "editedSuccess": "Profile updated successfully.",
     "editError": "Error updating profile.",
     "invalidImageType": "Only JPEG, PNG and WEBP images are allowed.",
     "uploadError": "Error uploading image.",
-    "addLogoTitle": "Add logo",
     "tooltipLogoText": "Square image, minimum 200x200px. JPEG, PNG or WEBP, up to 5MB.",
-    "saveImage": "Save image",
     "email": "Email",
     "firstName": "First name",
     "lastName": "Last name",
@@ -455,7 +452,6 @@
     "workingHours": "Working hours",
     "pickupHours": "Pickup hours",
     "saveButton": "Save",
-    "changeLogo": "Change image",
     "cancel": "Cancel",
     "personalSection": "Personal details",
     "adminRole": "Administrator",
@@ -802,8 +798,6 @@
   "reports": {
     "title": "Reports",
     "subtitle": "Request a report for a period. When it is ready, download it as a CSV for Excel.",
-    "periodTitle": "Period",
-    "periodDescription": "Reports cover picked-up orders, at most one year at a time.",
     "presets": {
       "thisMonth": "This month",
       "lastMonth": "Last month",
@@ -813,11 +807,8 @@
     },
     "from": "From",
     "to": "To",
-    "download": "Download",
-    "downloading": "Downloading...",
     "invalidPeriod": "The \"to\" date cannot be before the \"from\" date, and a period can be at most one year.",
     "downloadError": "The report could not be downloaded.",
-    "note": "More reports are coming. Need a specific report? Let us know.",
     "items": {
       "sales": {
         "store": {
@@ -843,12 +834,6 @@
           "columns": "month, pickups, stores, food saved (kg, l, pcs), value, savings"
         }
       }
-    },
-    "table": {
-      "report": "Report",
-      "columns": "Columns",
-      "format": "Format",
-      "action": "Download"
     },
     "moreReports": "Need a different report?",
     "contactUs": "Let us know",
@@ -1799,7 +1784,6 @@
       "statOrders": "Orders this month",
       "ordersDetail": "{{pickedUp}} picked up · {{pending}} pending",
       "statSaved": "Food saved this month",
-      "savedValue": "{{value}} KM",
       "branchesTitle": "Branches",
       "viewBranches": "All branches",
       "columnBranch": "Branch",
@@ -1809,16 +1793,21 @@
       "columnCredits": "Credits",
       "columnOffers": "Active offers",
       "columnPending": "Pending",
-      "columnPickedUp": "Picked up this month"
+      "columnPickedUp": "Picked up this month",
+      "date": "{{weekday}}, {{date}}",
+      "allActive": "every branch is active"
     },
     "profile": {
-      "subtitle": "The description and logo appear on the company's pages.",
+      "subtitle": "the logo and description restaurants see on the company's and branches' pages",
       "companySection": "Company details",
       "name": "Company name",
-      "nameNote": "An admin changes the company name. Contact an admin if it needs to change.",
+      "nameNote": "An administrator changes the company name.",
       "description": "Description",
       "logoLabel": "Company logo",
-      "saveError": "The company profile was not saved. Please try again."
+      "saveError": "The company profile was not saved. Please try again.",
+      "title": "Company profile",
+      "companySectionHint": "The company's logo, name and description",
+      "logoTipTitle": "Click to change the logo"
     },
     "branchStatus": {
       "active": "Active",
@@ -1833,16 +1822,15 @@
       "count_other": "{{count}} branches",
       "search": "Branch name",
       "statusFilter": "Status",
-      "allStatuses": "-- All statuses --",
+      "allStatuses": "All statuses",
       "emptyTitle": "You have no branches yet",
       "emptySubtitle": "Add your first branch and pass its login on.",
       "noResultsTitle": "No branches match these filters",
       "noResultsSubtitle": "Change the search or clear the filters.",
       "activeProducts_one": "{{count}} active offer",
       "activeProducts_other": "{{count}} active offers",
-      "pendingOrders_one": "{{count}} pending order",
-      "pendingOrders_other": "{{count}} pending orders",
-      "open": "Open"
+      "open": "Open",
+      "openBranch": "Open {{name}}"
     },
     "createBranch": {
       "title": "New branch",
@@ -1853,13 +1841,29 @@
       "email": "Login email",
       "password": "Temporary password",
       "passwordHint": "At least 8 characters. The staff change it at the first login.",
-      "preview": "How restaurants see it",
+      "preview": "How restaurants see it.",
       "previewName": "Branch name",
       "infoTitle": "What happens next",
       "infoText": "Pass the email and password on to the branch. At the first login the staff choose their own password and enter a first and last name. Until the branch sets its own logo and description, the company's are shown.",
-      "infoTextInvite": "The staff get an email with a link to set their password, then enter a first and last name. If the link expires, they can use Forgot password? on the login page, or you can set a temporary password on the branch page. Until the branch sets its own logo and description, the company's are shown.",
+      "infoTextInvite": "The staff get an email with a link to set their password, then enter a first and last name. If the link expires, they can use “Forgot password?” or you can set a temporary password on the branch page. Until the branch sets its own logo and description, the company's are shown.",
       "submit": "Create branch",
-      "error": "The branch was not created. Please try again."
+      "error": "The branch was not created. Please try again.",
+      "namePlaceholder": "e.g. Bingo Mostar",
+      "phonePlaceholder": "e.g. 032 400 300",
+      "addressPlaceholder": "Street and number",
+      "emailPlaceholder": "e.g. mostar@bingo.ba",
+      "methodLegend": "How the staff get in",
+      "methods": {
+        "INVITE": {
+          "title": "Send an invitation email",
+          "description": "The staff get a link (valid for 72 hours) and set the password themselves."
+        },
+        "PASSWORD": {
+          "title": "Set a temporary password",
+          "description": "For staff without email access: you pass the password on."
+        }
+      },
+      "previewTitle": "Preview"
     },
     "branchDetails": {
       "back": "Back to branches",
@@ -1887,7 +1891,6 @@
       "productsTab": "Products",
       "ordersTab": "Orders",
       "statusFilter": "Status",
-      "allStatuses": "-- All statuses --",
       "noProducts": "No products",
       "noOrders": "No orders",
       "deactivateTitle": "Deactivate the branch",
@@ -1904,19 +1907,20 @@
       "reactivate": "Reactivate",
       "reactivateConfirmTitle": "Reactivate the branch?",
       "reactivateConfirmText": "The branch {{name}} shows to restaurants again and its staff can sign in.",
-      "deactivateCredits": "Its open credit requests are withdrawn and its plan's auto-renew is turned off."
+      "deactivateCredits": "Its open credit requests are withdrawn and its plan's auto-renew is turned off.",
+      "deactivateBranch": "Deactivate branch",
+      "detailsTitle": "Details",
+      "detailsSubtitle": "Address, phone, email, opening hours, staff and creation date",
+      "created": "Account created",
+      "searchProducts": "Search by product name",
+      "searchOrders": "Search by product or restaurant",
+      "activityLabel": "The branch's products and orders",
+      "creditsTitle": "Credits and plan",
+      "creditsSummary": "{{plan}} · {{available}} of {{total}} credits available · period {{from}} – {{to}}"
     },
     "credits": {
       "title": "Credits and plans",
       "subtitle": "Headquarters chooses and pays the plans and extra credits of its branches. Credits are used per branch.",
-      "monthTitle": "Total for {{month}}",
-      "period": "Period: {{from}} – {{to}}",
-      "totalCredits": "Total credits",
-      "usedCredits": "Used",
-      "availableCredits": "Available",
-      "branchesWithPlan": "Branches with a plan",
-      "withPlanValue": "{{withPlan}} of {{total}}",
-      "companyUsage": "Company credit usage",
       "branchUsage": "Credit usage: {{branch}}",
       "branchesTitle": "Branches",
       "branchesSubtitle": "Each branch's plan, this month's usage, next month's plan and auto-renew.",
@@ -1926,7 +1930,6 @@
       "columnUsage": "Used / total",
       "columnNextMonth": "Next month",
       "columnAutoRenew": "Auto-renew",
-      "columnRequests": "Requests",
       "autoRenewFor": "Auto-renew: {{branch}}",
       "noPlan": "No plan",
       "choosePlan": "Choose plan",
@@ -1937,7 +1940,6 @@
       "pickTopupTitle": "Extra credits for {{branch}}",
       "branchRequestsTitle": "Branch requests",
       "branchRequestsSubtitle": "Branches ask headquarters for extra credits. An approved request goes to an administrator, who approves it once it is paid.",
-      "noBranchRequests": "No branch requests are waiting for an answer.",
       "approve": "Approve",
       "reject": "Reject",
       "approveTitle": "Approve the branch's request?",
@@ -1951,11 +1953,16 @@
       "actionError": "The action failed. Please try again.",
       "historyTitle": "Request history",
       "noHistory": "No requests for branches yet.",
-      "cardTitle": "Credits and plan"
+      "heroTitle": "{{month}} · all branches",
+      "withPlanPill": "{{withPlan}} of {{total}} branches with a plan",
+      "periodPill": "Period {{period}}",
+      "noBranchRequestsTitle": "No requests waiting for an answer",
+      "noBranchRequestsText": "New requests from your branches will show here.",
+      "columnActions": "Actions"
     },
     "reports": {
       "title": "Reports",
-      "subtitle": "Sales, food saved and a branch comparison for the chosen period, as CSV for Excel.",
+      "subtitle": "Request a report for a period and a branch. When it is ready, download it as a CSV for Excel.",
       "branch": "Branch",
       "allBranches": "All branches",
       "items": {
@@ -1975,11 +1982,7 @@
           "columns": "Branch, status, pickups, restaurants, food saved (kg, l, pcs), value, savings"
         }
       },
-      "fileNames": {
-        "sales": "company-sales",
-        "impact": "company-impact",
-        "branches": "branches"
-      }
+      "requestTitle": "{{report}} · {{branch}}"
     }
   },
   "soldInShop": {

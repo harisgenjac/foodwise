@@ -64,6 +64,8 @@ test("a chain's branch in Breza publishes a product that a restaurant in Visoko 
     await expect(toast(hqPage, "Poslovnica je uspješno kreirana.")).toBeVisible();
     await expect(hqPage.getByRole("heading", { level: 1, name: branch })).toBeVisible();
 
+    // "Krediti i paket" starts closed.
+    await hqPage.getByRole("button", { name: /^Krediti i paket/ }).click();
     await hqPage.getByRole("button", { name: "Izaberi paket" }).click();
     await hqPage
       .getByRole("dialog", { name: new RegExp(`^Paket za ${branch}`) })

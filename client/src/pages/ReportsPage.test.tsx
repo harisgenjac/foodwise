@@ -19,6 +19,8 @@ vi.mock("../context/LiveEventsContext.js", () => ({
 const makeRequest = (overrides: Partial<ReportRequest> = {}): ReportRequest => ({
   id: 1,
   type: "sales",
+  branch_id: null,
+  branch_name: null,
   from: "2026-10-01",
   to: "2026-10-31",
   language: "bs",

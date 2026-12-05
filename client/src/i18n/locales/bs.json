@@ -448,14 +448,11 @@
     "pak": "paket (pak)"
   },
   "user": {
-    "addedLogoSuccess": "Slika uspješno postavljena.",
     "editedSuccess": "Profil uspješno ažuriran.",
     "editError": "Greška prilikom ažuriranja profila.",
     "invalidImageType": "Dozvoljene su samo JPEG, PNG i WEBP slike.",
     "uploadError": "Greška prilikom uploada slike.",
-    "addLogoTitle": "Dodaj logo",
     "tooltipLogoText": "Kvadratna slika, minimalno 200x200px. JPEG, PNG ili WEBP, do 5MB.",
-    "saveImage": "Sačuvaj sliku",
     "email": "Email",
     "firstName": "Ime",
     "lastName": "Prezime",
@@ -465,7 +462,6 @@
     "workingHours": "Radno vrijeme",
     "pickupHours": "Vrijeme preuzimanja",
     "saveButton": "Sačuvaj",
-    "changeLogo": "Promijeni sliku",
     "cancel": "Odustani",
     "personalSection": "Lični podaci",
     "adminRole": "Administrator",
@@ -818,8 +814,6 @@
   "reports": {
     "title": "Izvještaji",
     "subtitle": "Zatražite izvještaj za period. Kad bude spreman, preuzmite ga kao CSV za Excel.",
-    "periodTitle": "Period",
-    "periodDescription": "Izvještaji obuhvataju preuzete narudžbe, najviše godinu dana odjednom.",
     "presets": {
       "thisMonth": "Ovaj mjesec",
       "lastMonth": "Prošli mjesec",
@@ -829,11 +823,8 @@
     },
     "from": "Od",
     "to": "Do",
-    "download": "Preuzmi",
-    "downloading": "Preuzimam...",
     "invalidPeriod": "Datum \"do\" ne smije biti prije datuma \"od\", a period može biti najviše godinu dana.",
     "downloadError": "Izvještaj nije moguće preuzeti.",
-    "note": "Uskoro još izvještaja. Trebate određeni izvještaj? Javite nam.",
     "items": {
       "sales": {
         "store": {
@@ -859,12 +850,6 @@
           "columns": "mjesec, broj preuzimanja, broj prodavnica, spašena hrana (kg, l, kom), vrijednost, ušteda"
         }
       }
-    },
-    "table": {
-      "report": "Izvještaj",
-      "columns": "Kolone",
-      "format": "Format",
-      "action": "Preuzimanje"
     },
     "moreReports": "Trebate neki drugi izvještaj?",
     "contactUs": "Javite nam",
@@ -1838,7 +1823,6 @@
       "statOrders": "Narudžbe ovog mjeseca",
       "ordersDetail": "{{pickedUp}} preuzeto · {{pending}} na čekanju",
       "statSaved": "Spašeno hrane ovog mjeseca",
-      "savedValue": "{{value}} KM",
       "branchesTitle": "Poslovnice",
       "viewBranches": "Sve poslovnice",
       "columnBranch": "Poslovnica",
@@ -1848,16 +1832,21 @@
       "columnCredits": "Krediti",
       "columnOffers": "Aktivne ponude",
       "columnPending": "Na čekanju",
-      "columnPickedUp": "Preuzeto ovog mjeseca"
+      "columnPickedUp": "Preuzeto ovog mjeseca",
+      "date": "{{weekday}}, {{date}}",
+      "allActive": "sve poslovnice rade"
     },
     "profile": {
-      "subtitle": "Opis i logo vide se na stranicama firme.",
+      "subtitle": "logo i opis koje vide restorani na stranicama firme i poslovnica",
       "companySection": "Podaci firme",
       "name": "Naziv firme",
-      "nameNote": "Naziv firme mijenja administrator. Javite se administratoru ako ga treba promijeniti.",
+      "nameNote": "Naziv firme mijenja administrator.",
       "description": "Opis",
       "logoLabel": "Logo firme",
-      "saveError": "Profil firme nije sačuvan. Pokušajte ponovo."
+      "saveError": "Profil firme nije sačuvan. Pokušajte ponovo.",
+      "title": "Profil firme",
+      "companySectionHint": "Logo, naziv i opis firme",
+      "logoTipTitle": "Kliknite da promijenite logo"
     },
     "branchStatus": {
       "active": "Aktivna",
@@ -1873,7 +1862,7 @@
       "count_other": "{{count}} poslovnica",
       "search": "Naziv poslovnice",
       "statusFilter": "Status",
-      "allStatuses": "-- Svi statusi --",
+      "allStatuses": "Svi statusi",
       "emptyTitle": "Još nemate poslovnica",
       "emptySubtitle": "Dodajte prvu poslovnicu i proslijedite joj pristupne podatke.",
       "noResultsTitle": "Nijedna poslovnica ne odgovara filterima",
@@ -1881,10 +1870,8 @@
       "activeProducts_one": "{{count}} aktivna ponuda",
       "activeProducts_few": "{{count}} aktivne ponude",
       "activeProducts_other": "{{count}} aktivnih ponuda",
-      "pendingOrders_one": "{{count}} narudžba na čekanju",
-      "pendingOrders_few": "{{count}} narudžbe na čekanju",
-      "pendingOrders_other": "{{count}} narudžbi na čekanju",
-      "open": "Otvori"
+      "open": "Otvori",
+      "openBranch": "Otvori {{name}}"
     },
     "createBranch": {
       "title": "Nova poslovnica",
@@ -1895,13 +1882,29 @@
       "email": "Email za prijavu",
       "password": "Privremena lozinka",
       "passwordHint": "Najmanje 8 znakova. Osoblje je mijenja pri prvoj prijavi.",
-      "preview": "Ovako je vide restorani",
+      "preview": "Ovako je vide restorani.",
       "previewName": "Naziv poslovnice",
       "infoTitle": "Šta slijedi",
       "infoText": "Proslijedite email i lozinku poslovnici. Pri prvoj prijavi osoblje bira svoju lozinku i upisuje ime i prezime. Dok poslovnica ne postavi svoj logo i opis, prikazuju se logo i opis firme.",
-      "infoTextInvite": "Osoblje dobija email s linkom za postavljanje lozinke, a zatim upisuje ime i prezime. Ako link istekne, mogu koristiti Zaboravili ste lozinku? na stranici za prijavu, ili im možete postaviti privremenu lozinku na stranici poslovnice. Dok poslovnica ne postavi svoj logo i opis, prikazuju se logo i opis firme.",
+      "infoTextInvite": "Osoblje dobija email s linkom za postavljanje lozinke, a zatim upisuje ime i prezime. Ako link istekne, mogu koristiti „Zaboravili ste lozinku?“ ili im možete postaviti privremenu lozinku na stranici poslovnice. Dok poslovnica ne postavi svoj logo i opis, prikazuju se logo i opis firme.",
       "submit": "Kreiraj poslovnicu",
-      "error": "Poslovnica nije kreirana. Pokušajte ponovo."
+      "error": "Poslovnica nije kreirana. Pokušajte ponovo.",
+      "namePlaceholder": "npr. Bingo Mostar",
+      "phonePlaceholder": "npr. 032 400 300",
+      "addressPlaceholder": "Ulica i broj",
+      "emailPlaceholder": "npr. mostar@bingo.ba",
+      "methodLegend": "Kako osoblje dobija pristup",
+      "methods": {
+        "INVITE": {
+          "title": "Pošalji pozivnicu emailom",
+          "description": "Osoblje dobija link (vrijedi 72 sata) i samo postavlja lozinku."
+        },
+        "PASSWORD": {
+          "title": "Postavi privremenu lozinku",
+          "description": "Za osoblje bez pristupa emailu: lozinku im prenosite vi."
+        }
+      },
+      "previewTitle": "Pregled"
     },
     "branchDetails": {
       "back": "Nazad na poslovnice",
@@ -1929,7 +1932,6 @@
       "productsTab": "Proizvodi",
       "ordersTab": "Narudžbe",
       "statusFilter": "Status",
-      "allStatuses": "-- Svi statusi --",
       "noProducts": "Nema proizvoda",
       "noOrders": "Nema narudžbi",
       "deactivateTitle": "Deaktiviranje poslovnice",
@@ -1946,19 +1948,20 @@
       "reactivate": "Ponovo aktiviraj",
       "reactivateConfirmTitle": "Ponovo aktivirati poslovnicu?",
       "reactivateConfirmText": "Poslovnica {{name}} se ponovo prikazuje restoranima i osoblje se može prijaviti.",
-      "deactivateCredits": "Njeni otvoreni zahtjevi za kredite se povlače, a automatska obnova paketa se isključuje."
+      "deactivateCredits": "Njeni otvoreni zahtjevi za kredite se povlače, a automatska obnova paketa se isključuje.",
+      "deactivateBranch": "Deaktiviraj poslovnicu",
+      "detailsTitle": "Detalji",
+      "detailsSubtitle": "Adresa, telefon, email, radno vrijeme, osoblje i datum kreiranja",
+      "created": "Nalog kreiran",
+      "searchProducts": "Pretraga po nazivu proizvoda",
+      "searchOrders": "Pretraga po proizvodu ili restoranu",
+      "activityLabel": "Proizvodi i narudžbe poslovnice",
+      "creditsTitle": "Krediti i paket",
+      "creditsSummary": "{{plan}} · {{available}} od {{total}} kredita dostupno · period {{from}} – {{to}}"
     },
     "credits": {
       "title": "Krediti i pretplate",
       "subtitle": "Centrala bira i plaća pakete i dodatne kredite za svoje poslovnice. Krediti se troše po poslovnici.",
-      "monthTitle": "Ukupno za {{month}}",
-      "period": "Period: {{from}} – {{to}}",
-      "totalCredits": "Ukupno kredita",
-      "usedCredits": "Potrošeno",
-      "availableCredits": "Dostupno",
-      "branchesWithPlan": "Poslovnice s paketom",
-      "withPlanValue": "{{withPlan}} od {{total}}",
-      "companyUsage": "Potrošnja kredita firme",
       "branchUsage": "Potrošnja kredita: {{branch}}",
       "branchesTitle": "Poslovnice",
       "branchesSubtitle": "Paket, potrošnja ovog mjeseca, paket za sljedeći mjesec i automatska obnova svake poslovnice.",
@@ -1968,7 +1971,6 @@
       "columnUsage": "Potrošeno / ukupno",
       "columnNextMonth": "Sljedeći mjesec",
       "columnAutoRenew": "Automatska obnova",
-      "columnRequests": "Zahtjevi",
       "autoRenewFor": "Automatska obnova: {{branch}}",
       "noPlan": "Bez paketa",
       "choosePlan": "Izaberi paket",
@@ -1979,7 +1981,6 @@
       "pickTopupTitle": "Dodatni krediti za {{branch}}",
       "branchRequestsTitle": "Zahtjevi poslovnica",
       "branchRequestsSubtitle": "Poslovnice traže dodatne kredite od centrale. Odobreni zahtjev ide administratoru, koji ga odobrava nakon uplate.",
-      "noBranchRequests": "Nema zahtjeva poslovnica koji čekaju odgovor.",
       "approve": "Odobri",
       "reject": "Odbij",
       "approveTitle": "Odobriti zahtjev poslovnice?",
@@ -1993,11 +1994,16 @@
       "actionError": "Akcija nije uspjela. Pokušajte ponovo.",
       "historyTitle": "Historija zahtjeva",
       "noHistory": "Još nema zahtjeva za poslovnice.",
-      "cardTitle": "Krediti i paket"
+      "heroTitle": "{{month}} · sve poslovnice",
+      "withPlanPill": "{{withPlan}} od {{total}} poslovnica s paketom",
+      "periodPill": "Period {{period}}",
+      "noBranchRequestsTitle": "Nema zahtjeva koji čekaju odgovor",
+      "noBranchRequestsText": "Novi zahtjevi poslovnica pojavit će se ovdje.",
+      "columnActions": "Akcije"
     },
     "reports": {
       "title": "Izvještaji",
-      "subtitle": "Prodaja, spašena hrana i poređenje poslovnica za izabrani period, kao CSV za Excel.",
+      "subtitle": "Zatražite izvještaj za period i poslovnicu. Kad bude spreman, preuzmite ga kao CSV za Excel.",
       "branch": "Poslovnica",
       "allBranches": "Sve poslovnice",
       "items": {
@@ -2017,11 +2023,7 @@
           "columns": "Poslovnica, status, broj preuzimanja, broj restorana, spašena hrana (kg, l, kom), vrijednost, ušteda"
         }
       },
-      "fileNames": {
-        "sales": "prodaja-firma",
-        "impact": "uticaj-firma",
-        "branches": "poslovnice"
-      }
+      "requestTitle": "{{report}} · {{branch}}"
     }
   },
   "soldInShop": {

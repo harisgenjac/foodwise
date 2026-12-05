@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, Inbox, X } from "lucide-react";
+import { Inbox } from "lucide-react";
 import BranchCreditActions from "./BranchCreditActions.js";
+import DecisionButtons from "./DecisionButtons.js";
 import BranchRequestDecisionModal from "./BranchRequestDecisionModal.js";
 import { describeCreditRequest, formatCreditMonth } from "../../utils/credits.js";
 import type { CompanyDashboard, CompanyDecision, CreditRequest } from "../../types/index.js";
@@ -42,31 +43,16 @@ function CompanyDecisions({ dashboard, onChanged }: CompanyDecisionsProps) {
   const actions = (item: CompanyDecision) => {
     if (item.type === "TOPUP_REVIEW") {
       return (
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => setDecision({ request: item.request, action: "approve" })}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50"
-          >
-            <Check className="h-4 w-4" />
-            {t("company.credits.approve")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setDecision({ request: item.request, action: "reject" })}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-danger-700 transition-colors hover:bg-danger-50"
-          >
-            <X className="h-4 w-4" />
-            {t("company.credits.reject")}
-          </button>
-        </div>
+        <DecisionButtons
+          onApprove={() => setDecision({ request: item.request, action: "approve" })}
+          onReject={() => setDecision({ request: item.request, action: "reject" })}
+        />
       );
     }
     const branch = dashboard.branches.find((row) => row.id === item.branch_id);
     if (!branch) return null;
     return (
       <BranchCreditActions
-        compact
         only={item.type === "LOW_CREDITS" ? "topup" : "plan"}
         branch={{
           id: branch.id,
@@ -85,11 +71,11 @@ function CompanyDecisions({ dashboard, onChanged }: CompanyDecisionsProps) {
 
   return (
     <section
-      className="rounded-2xl border border-warning-200 bg-warning-50/40 p-6 shadow-sm"
+      className="rounded-[20px] border border-warning-200 bg-warning-50/40 p-5 sm:p-6"
       aria-labelledby="company-decisions"
     >
-      <h2 id="company-decisions" className="flex items-center gap-2 text-lg font-bold text-neutral-900">
-        <Inbox className="h-5 w-5 text-warning-700" />
+      <h2 id="company-decisions" className="flex items-center gap-2 text-xl font-extrabold text-neutral-900">
+        <Inbox className="h-5 w-5 text-warning-700" aria-hidden="true" />
         {t("company.overview.decisionsTitle")}
       </h2>
       <p className="mt-1 text-sm text-neutral-600">{t("company.overview.decisionsSubtitle")}</p>

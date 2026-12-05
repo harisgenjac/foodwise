@@ -1,36 +1,42 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { Check, CreditCard, History, Inbox, X } from "lucide-react";
+import { Check, CreditCard, History, Hourglass, Inbox, Store, Coins } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
-import ProductPageHeader from "../../components/product/ProductPageHeader.js";
+import PageHeader from "../../components/common/PageHeader.js";
+import EmptyCard from "../../components/common/EmptyCard.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
 import LoadErrorState from "../../components/product/LoadErrorState.js";
 import LoadMore from "../../components/LoadMore.js";
 import UsageBar from "../../components/credits/UsageBar.js";
 import AutoRenewSwitch from "../../components/credits/AutoRenewSwitch.js";
+import AutoRenewTooltip from "../../components/credits/AutoRenewTooltip.js";
+import RequestStatusPill from "../../components/credits/RequestStatusPill.js";
+import CreditsHeroCard from "../../components/creditsPage/CreditsHeroCard.js";
 import BranchCreditActions from "../../components/company/BranchCreditActions.js";
+import BranchAvatar from "../../components/company/BranchAvatar.js";
+import BranchStatusPill from "../../components/company/BranchStatusPill.js";
+import DecisionButtons from "../../components/company/DecisionButtons.js";
+import { COMPANY_TABLE } from "../../components/company/companyTable.js";
+import { CARD } from "../../components/form/cardFormStyles.js";
 import DataTable, { type DataColumn } from "../../components/common/DataTable.js";
 import BranchRequestDecisionModal from "../../components/company/BranchRequestDecisionModal.js";
 import { usePagedLimit } from "../../hooks/usePagedLimit.js";
 import { LIST_PAGE_SIZE } from "../../utils/pagination.js";
-import { BRANCH_STATUS_STYLES } from "../../utils/branches.js";
-import { formatDisplayDate } from "../../utils/expiry.js";
 import { formatDateTime } from "../../utils/admin.js";
-import {
-  CREDIT_REQUEST_STATUS_STYLES,
-  describeCreditRequest,
-  formatCreditMonth,
-} from "../../utils/credits.js";
-import type { CompanyBranchCredits, CompanyCredits, CreditRequest } from "../../types/index.js";
+import { formatPeriod } from "../../utils/reportPeriods.js";
+import { describeCreditRequest, formatCreditMonth } from "../../utils/credits.js";
 import { formatPriceNumber } from "../../utils/format.js";
+import type { CompanyCredits, CreditRequest } from "../../types/index.js";
 
-const cardStyle = "rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm";
-// "Krediti i pretplate": the headquarters asks and pays for its branches' credits. This month's
-// totals, one row per branch (plan, usage, next month's plan, auto-renew and the two actions),
-// the top-ups the branches asked for and the request history across branches.
+const SECTION_TITLE = "flex items-center gap-2.5 text-xl font-extrabold text-neutral-900";
+const SECTION_ICON = "flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-50 text-brand-800";
+
+// "Krediti i pretplate" (design/company/company-credits.html): the headquarters asks and pays for its
+// branches' credits. The dark hero with this month's credits of every branch, one row per branch
+// (plan, usage, next month's plan, auto-renew and the two actions, an open request under the name
+// with "Povuci"), the top-ups the branches asked for and the request history across branches.
 function CompanyCreditsPage() {
   const { t } = useTranslation();
   const [overview, setOverview] = useState<CompanyCredits | null>(null);
@@ -44,15 +50,11 @@ function CompanyCreditsPage() {
   const [decision, setDecision] = useState<{ request: CreditRequest; action: "approve" | "reject" } | null>(null);
   const [busy, setBusy] = useState(false);
   const monthNames = t("dashboard.months", { returnObjects: true }) as string[];
-  const requestStatuses = t("credits.requestStatuses", { returnObjects: true }) as Record<string, string>;
   const requestTypes = t("credits.requestTypes", { returnObjects: true }) as Record<string, string>;
 
   const loadOverview = useCallback(async () => {
     try {
-      const [credits, waiting] = await Promise.all([
-        api.get("/company/credits"),
-        api.get("/company/credits/branch-requests"),
-      ]);
+      const [credits, waiting] = await Promise.all([api.get("/company/credits"), api.get("/company/credits/branch-requests")]);
       setOverview(credits.data);
       setBranchRequests(waiting.data.requests);
       setError(false);
@@ -104,70 +106,65 @@ function CompanyCreditsPage() {
     }
   };
 
-  const toggleAutoRenew = (branch: CompanyBranchCredits) =>
+  type Branch = CompanyCredits["branches"][number];
+
+  const toggleAutoRenew = (branch: Branch) =>
     run(() => api.patch(`/company/branches/${branch.id}/credits/auto-renew`, { auto_renew: !branch.auto_renew }));
 
   const withdraw = (request: CreditRequest) =>
     run(() => api.delete(`/company/branches/${request.user_id}/credits/requests/${request.id}`));
 
-  const header = (
-    <ProductPageHeader title={t("company.credits.title")} subtitle={t("company.credits.subtitle")} icon={CreditCard} />
-  );
+  const header = <PageHeader icon={CreditCard} title={t("company.credits.title")} subtitle={t("company.credits.subtitle")} className="" />;
 
-  if (loading) {
+  if (loading || error || !overview) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6 pb-16">
+      <div className="mx-auto flex w-full max-w-[1136px] flex-col gap-6 pb-16 font-jakarta">
         {header}
-        <LoadingSpinner />
-      </div>
-    );
-  }
-  if (error || !overview) {
-    return (
-      <div className="mx-auto max-w-6xl space-y-6 pb-16">
-        {header}
-        <LoadErrorState />
+        {loading ? <LoadingSpinner /> : <LoadErrorState />}
       </div>
     );
   }
 
   const { totals } = overview;
-  type Branch = (typeof overview.branches)[number];
-  const statusPill = (branch: Branch, extra = "") =>
-    branch.status !== "active" && (
-      <span className={`${extra}rounded-full px-2 py-0.5 text-xs font-semibold ${BRANCH_STATUS_STYLES[branch.status]}`}>
-        {t(`company.branchStatus.${branch.status}`)}
-      </span>
-    );
+  const requestText = (request: CreditRequest) =>
+    `${requestTypes[request.request_type]} ${describeCreditRequest(request, t)} · ${formatCreditMonth(request.period_month, monthNames)}`;
+  // A branch's open requests under its name: the status pill, what and for which month, and "Povuci"
+  // while it waits for the admin.
   const openRequests = (branch: Branch) =>
-    branch.open_requests.length > 0 &&
-    branch.open_requests.map((request) => (
-      <p key={request.id} className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-600">
-        <span className={`rounded-full px-2 py-0.5 font-semibold ${CREDIT_REQUEST_STATUS_STYLES[request.status]}`}>
-          {requestStatuses[request.status] || request.status}
-        </span>
-        {requestTypes[request.request_type]} · {describeCreditRequest(request, t)} ·{" "}
-        {formatCreditMonth(request.period_month, monthNames)}
-        {request.status === "PENDING" && (
-          <button
-            type="button"
-            onClick={() => withdraw(request)}
-            disabled={busy}
-            className="cursor-pointer font-medium text-warning-800 hover:underline disabled:opacity-60"
-          >
-            {t("credits.profile.withdraw")}
-          </button>
-        )}
-      </p>
-    ));
+    branch.open_requests.length > 0 && (
+      <ul className="mt-2 flex flex-col gap-2">
+        {branch.open_requests.map((request) => (
+          <li key={request.id} data-testid={`open-request-${request.id}`} className="flex flex-col items-start gap-1 text-xs text-neutral-600">
+            <RequestStatusPill status={request.status} />
+            <span>{requestText(request)}</span>
+            {request.status === "PENDING" && (
+              <button
+                type="button"
+                onClick={() => withdraw(request)}
+                disabled={busy}
+                className="relative cursor-pointer rounded-sm text-xs font-bold text-danger-700 after:absolute after:-inset-2.5 after:content-[''] hover:underline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300 disabled:opacity-60"
+              >
+                {t("credits.profile.withdraw")}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
   const branchLink = (branch: Branch) => (
-    <Link to={`/company/branches/${branch.id}`} className="font-medium text-neutral-900 hover:text-brand-900">
-      {branch.business_name}
-    </Link>
+    <span className="flex flex-wrap items-center gap-2">
+      <Link
+        to={`/company/branches/${branch.id}`}
+        className="inline-flex items-center gap-2.5 rounded-sm font-bold text-neutral-900 hover:text-brand-800 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+      >
+        <BranchAvatar id={branch.id} name={branch.business_name} className="h-8 w-8 rounded-xl text-xs" />
+        {branch.business_name}
+      </Link>
+    </span>
   );
+  const statusPill = (branch: Branch) => branch.status !== "active" && <BranchStatusPill status={branch.status} />;
   const actions = (branch: Branch, card: boolean) => (
     <BranchCreditActions
-      compact={!card}
       card={card}
       branch={{
         id: branch.id,
@@ -182,8 +179,9 @@ function CompanyCreditsPage() {
       onChanged={reload}
     />
   );
-  // Phone cards: the branch, its status when it is not active, the plan, the usage, next month's
-  // plan, auto-renew and the open requests, with Choose plan and Add credits at the bottom.
+  const noPlan = <span className="text-neutral-600">{t("company.credits.noPlan")}</span>;
+  // Phone cards: the branch, its status when it is not active, the open requests, the plan, the
+  // usage, next month's plan, auto-renew, with Choose plan and Add credits at the bottom.
   const columns: DataColumn<Branch>[] = [
     {
       id: "branch",
@@ -191,47 +189,45 @@ function CompanyCreditsPage() {
       card: "title",
       cell: (branch) => (
         <>
-          {branchLink(branch)}
-          {statusPill(branch, "ml-2 ")}
+          <span className="flex flex-wrap items-center gap-2">
+            {branchLink(branch)}
+            {statusPill(branch)}
+          </span>
           {openRequests(branch)}
         </>
       ),
-      cardCell: branchLink,
+      cardCell: (branch) => (
+        <>
+          {branchLink(branch)}
+          {openRequests(branch)}
+        </>
+      ),
     },
-    { id: "status", header: "", cardOnly: true, card: "status", cell: (branch) => statusPill(branch) },
+    { id: "status", header: "", cardOnly: true, card: "status", cell: statusPill },
     {
       id: "plan",
       header: t("company.credits.columnPlan"),
-      cell: (branch) =>
-        branch.has_subscription ? (
-          <span className="font-medium text-neutral-800">{branch.plan_name}</span>
-        ) : (
-          <span className="text-neutral-500">{t("company.credits.noPlan")}</span>
-        ),
+      cell: (branch) => (branch.has_subscription ? <span className="text-neutral-800">{branch.plan_name}</span> : noPlan),
     },
     {
       id: "usage",
       header: t("company.credits.columnUsage"),
-      cellClassName: "min-w-40",
+      cellClassName: "min-w-44",
       cardStacked: true,
       cell: (branch) => (
-        <UsageBar
-          used={branch.used}
-          total={branch.total}
-          label={t("company.credits.branchUsage", { branch: branch.business_name })}
-        />
+        <UsageBar used={branch.used} total={branch.total} label={t("company.credits.branchUsage", { branch: branch.business_name })} />
       ),
     },
     {
       id: "next",
       header: t("company.credits.columnNextMonth"),
-      className: "hidden md:table-cell",
       cellClassName: "text-neutral-700",
-      cell: (branch) => branch.next_plan_name ?? <span className="text-neutral-500">{t("company.credits.noPlan")}</span>,
+      cell: (branch) => branch.next_plan_name ?? noPlan,
     },
     {
       id: "autoRenew",
       header: t("company.credits.columnAutoRenew"),
+      headerExtra: <AutoRenewTooltip />,
       cell: (branch) => (
         <AutoRenewSwitch
           checked={Boolean(branch.auto_renew)}
@@ -239,153 +235,140 @@ function CompanyCreditsPage() {
           disabled={busy || !branch.has_subscription || branch.status === "deactivated"}
           label={t("company.credits.autoRenewFor", { branch: branch.business_name })}
           hideLabel
+          hideTooltip
         />
       ),
     },
     {
-      id: "requests",
-      header: t("company.credits.columnRequests"),
-      cardOnly: true,
-      cardStacked: true,
-      cell: openRequests,
+      id: "actions",
+      header: t("company.credits.columnActions"),
+      srOnlyHeader: true,
+      card: "actions",
+      cell: (branch) => actions(branch, false),
+      cardCell: (branch) => actions(branch, true),
     },
-    { id: "actions", header: "", card: "actions", cell: (branch) => actions(branch, false), cardCell: (branch) => actions(branch, true) },
   ];
-  const tiles = [
-    [t("company.credits.totalCredits"), String(totals.total)],
-    [t("company.credits.usedCredits"), String(totals.used)],
-    [t("company.credits.availableCredits"), String(totals.available)],
-    [t("company.credits.branchesWithPlan"), t("company.credits.withPlanValue", { withPlan: totals.withPlan, total: totals.branches })],
-  ];
+
+  const month = formatCreditMonth(overview.periodStart, monthNames);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-16">
+    <div className="mx-auto flex w-full max-w-[1136px] flex-col gap-6 pb-16 font-jakarta text-neutral-900">
       {header}
 
-      <section className={cardStyle} aria-labelledby="company-credits-month">
-        <h2 id="company-credits-month" className="text-lg font-bold text-neutral-900">
-          {t("company.credits.monthTitle", { month: formatCreditMonth(overview.periodStart, monthNames) })}
-        </h2>
-        <p className="mt-1 text-sm text-neutral-500">
-          {t("company.credits.period", {
-            from: formatDisplayDate(overview.periodStart),
-            to: formatDisplayDate(overview.periodEnd),
-          })}
-        </p>
-        <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {tiles.map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-neutral-50 p-4">
-              <dt className="text-xs font-medium text-neutral-500">{label}</dt>
-              <dd className="mt-1 text-lg font-bold text-neutral-900">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <UsageBar
-          used={totals.used}
-          total={totals.total}
-          label={t("company.credits.companyUsage")}
-          className="mt-5"
-        />
-      </section>
+      <CreditsHeroCard
+        headingId="company-credits-month"
+        heading={t("company.credits.heroTitle", { month: month.charAt(0).toUpperCase() + month.slice(1) })}
+        available={totals.available}
+        total={totals.total}
+        used={totals.used}
+        pills={[
+          { key: "used", icon: Coins, text: t("credits.page.usedPill", { count: totals.used }) },
+          { key: "withPlan", icon: Store, text: t("company.credits.withPlanPill", { withPlan: totals.withPlan, total: totals.branches }) },
+          { key: "period", icon: Hourglass, text: t("company.credits.periodPill", { period: formatPeriod(overview.periodStart, overview.periodEnd) }) },
+        ]}
+      />
 
-      <section className={cardStyle} aria-labelledby="company-credits-branches">
-        <h2 id="company-credits-branches" className="text-lg font-bold text-neutral-900">
-          {t("company.credits.branchesTitle")}
-        </h2>
-        <p className="mt-1 text-sm text-neutral-500">{t("company.credits.branchesSubtitle")}</p>
+      <section className={`${CARD} overflow-hidden`} aria-labelledby="company-credits-branches">
+        <div className="px-5 pt-5 pb-4 sm:px-[22px]">
+          <h2 id="company-credits-branches" className="text-xl font-extrabold">
+            {t("company.credits.branchesTitle")}
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600">{t("company.credits.branchesSubtitle")}</p>
+        </div>
         {overview.branches.length === 0 ? (
-          <p className="mt-4 text-sm text-neutral-500">{t("company.credits.noBranches")}</p>
+          <div className="px-5 pb-5 sm:px-[22px]">
+            <EmptyCard variant="inline" icon={Store} title={t("company.credits.noBranches")} />
+          </div>
         ) : (
           <DataTable
             embedded
-            className="mt-4"
+            {...COMPANY_TABLE}
+            className="px-4 pb-4 md:px-0 md:pb-0"
             label={t("company.credits.branchesTitle")}
             rows={overview.branches}
             rowKey={(branch) => branch.id}
-            rowClassName="align-top"
+            rowClassName="align-middle"
             rowTestId={(branch) => `branch-credits-${branch.id}`}
             columns={columns}
           />
         )}
       </section>
 
-      <section className={cardStyle} aria-labelledby="company-branch-requests">
-        <h2 id="company-branch-requests" className="flex items-center gap-2 text-lg font-bold text-neutral-900">
-          <Inbox className="h-5 w-5 text-brand-800" />
+      <section className={`${CARD} p-5 sm:p-[22px]`} aria-labelledby="company-branch-requests">
+        <h2 id="company-branch-requests" className={SECTION_TITLE}>
+          <span className={SECTION_ICON}>
+            <Inbox className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          </span>
           {t("company.credits.branchRequestsTitle")}
         </h2>
-        <p className="mt-1 text-sm text-neutral-500">{t("company.credits.branchRequestsSubtitle")}</p>
-        {branchRequests.length === 0 ? (
-          <p className="mt-3 text-sm text-neutral-500">{t("company.credits.noBranchRequests")}</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-neutral-100">
-            {branchRequests.map((request) => (
-              <li key={request.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-sm">
-                  <p className="font-medium text-neutral-900">{request.branch_name}</p>
-                  <p className="text-neutral-600">
-                    {describeCreditRequest(request, t)} · {t("credits.profile.price", { price: formatPriceNumber(request.price) })} ·{" "}
-                    {formatDateTime(request.created_at)}
-                  </p>
-                </div>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setDecision({ request, action: "approve" })}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50"
-                  >
-                    <Check className="h-4 w-4" />
-                    {t("company.credits.approve")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDecision({ request, action: "reject" })}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-danger-700 transition-colors hover:bg-danger-50"
-                  >
-                    <X className="h-4 w-4" />
-                    {t("company.credits.reject")}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className={cardStyle} aria-labelledby="company-credit-history">
-        <h2 id="company-credit-history" className="flex items-center gap-2 text-lg font-bold text-neutral-900">
-          <History className="h-5 w-5 text-brand-800" />
-          {t("company.credits.historyTitle")}
-        </h2>
-        {history.length === 0 ? (
-          <p className="mt-3 text-sm text-neutral-500">{t("company.credits.noHistory")}</p>
-        ) : (
-          <>
-            <ul className="mt-3 divide-y divide-neutral-100 text-sm">
-              {history.map((request) => (
-                <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span className="text-neutral-700">
-                    <span className="font-medium text-neutral-900">{request.branch_name}</span> ·{" "}
-                    {requestTypes[request.request_type]} {describeCreditRequest(request, t)} ·{" "}
-                    {formatCreditMonth(request.period_month, monthNames)}
-                    <span className="ml-1 text-xs text-neutral-500">({formatDateTime(request.created_at)})</span>
-                    {request.company_note && (
-                      <span className="block text-xs italic text-neutral-500">
-                        {t("credits.profile.companyNote", { note: request.company_note })}
-                      </span>
-                    )}
-                  </span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${CREDIT_REQUEST_STATUS_STYLES[request.status]}`}>
-                    {requestStatuses[request.status] || request.status}
-                  </span>
+        <p className="mt-3 text-sm text-neutral-600">{t("company.credits.branchRequestsSubtitle")}</p>
+        <div className="mt-4">
+          {branchRequests.length === 0 ? (
+            <EmptyCard
+              variant="inline"
+              testId="branch-requests-empty"
+              icon={Check}
+              title={t("company.credits.noBranchRequestsTitle")}
+              text={t("company.credits.noBranchRequestsText")}
+            />
+          ) : (
+            <ul className="divide-y divide-neutral-100 border-t border-neutral-100">
+              {branchRequests.map((request) => (
+                <li
+                  key={request.id}
+                  data-testid={`branch-request-${request.id}`}
+                  className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="text-sm">
+                    <p className="font-bold text-neutral-900">{request.branch_name}</p>
+                    <p className="text-neutral-600">
+                      {describeCreditRequest(request, t)} · {t("credits.profile.price", { price: formatPriceNumber(request.price) })} ·{" "}
+                      {formatDateTime(request.created_at)}
+                    </p>
+                  </div>
+                  <DecisionButtons
+                    onApprove={() => setDecision({ request, action: "approve" })}
+                    onReject={() => setDecision({ request, action: "reject" })}
+                  />
                 </li>
               ))}
             </ul>
-            {history.length < historyTotal && (
-              <div className="mt-3">
-                <LoadMore shown={history.length} total={historyTotal} fetching={historyFetching} onLoadMore={loadMoreHistory} />
-              </div>
-            )}
+          )}
+        </div>
+      </section>
+
+      <section className={`${CARD} p-5 sm:p-[22px]`} aria-labelledby="company-credit-history">
+        <h2 id="company-credit-history" className={SECTION_TITLE}>
+          <span className={SECTION_ICON}>
+            <History className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          </span>
+          {t("company.credits.historyTitle")}
+        </h2>
+        {history.length === 0 ? (
+          <div className="mt-4">
+            <EmptyCard variant="inline" icon={History} title={t("company.credits.noHistory")} />
+          </div>
+        ) : (
+          <>
+            <ul className="mt-4 divide-y divide-neutral-100 border-t border-neutral-100 text-sm">
+              {history.map((request) => (
+                <li key={request.id} data-testid={`history-${request.id}`} className="flex items-center justify-between gap-3 py-3.5">
+                  <div className="min-w-0">
+                    <p className="text-neutral-800">
+                      <span className="font-bold text-neutral-900">{request.branch_name}</span> · {requestText(request)}
+                    </p>
+                    <p className="text-xs text-neutral-600">{formatDateTime(request.created_at)}</p>
+                    {request.company_note && (
+                      <p className="mt-0.5 text-xs text-neutral-700">{t("credits.profile.companyNote", { note: request.company_note })}</p>
+                    )}
+                  </div>
+                  <RequestStatusPill status={request.status} />
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4">
+              <LoadMore pill shown={history.length} total={historyTotal} fetching={historyFetching} onLoadMore={loadMoreHistory} />
+            </div>
           </>
         )}
       </section>

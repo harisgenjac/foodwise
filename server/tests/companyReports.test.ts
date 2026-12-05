@@ -1,4 +1,5 @@
 import pool from "../src/config/db.js";
+import { waitForReportJobs } from "../src/services/reportRequests.js";
 import {
   type Agent,
   cleanupCompanies,
@@ -237,5 +238,100 @@ describe("company reports", () => {
         ["Total", "", "0", "0", "0", "0", "0", "0", "0"],
       ]);
     });
+  });
+});
+
+// Requested company reports: the store and restaurant request flow (tests/reportRequests.test.ts)
+// on /api/company/reports/requests, with the optional branch.
+describe("requested company reports", () => {
+  const requestCompanyReport = (agent: Agent, body: Record<string, unknown>) =>
+    agent.post("/api/company/reports/requests").send({ ...period(), ...body });
+
+  const download = (agent: Agent, id: number) => agent.get(`/api/company/reports/requests/${id}/download`);
+
+  afterEach(async () => {
+    await waitForReportJobs();
+  });
+
+  it("are only for the headquarters, and a headquarters has no store reports", async () => {
+    const branch = await login(CENTAR);
+    expect((await branch.get("/api/company/reports/requests")).status).toBe(403);
+    expect((await requestCompanyReport(branch, { type: "sales" })).status).toBe(403);
+    expect((await hq.get("/api/reports/requests")).status).toBe(403);
+  });
+
+  it("reject an unknown type, an invalid period and another company's branch", async () => {
+    const badType = await requestCompanyReport(hq, { type: "orders" });
+    expect(badType.status).toBe(400);
+    expect(badType.body.error).toBe("Report type is not valid.");
+
+    const badPeriod = await hq.post("/api/company/reports/requests").send({ type: "sales", from: "2026-03-02", to: "2026-03-01" });
+    expect(badPeriod.status).toBe(400);
+    expect(badPeriod.body.error).toBe("Invalid period.");
+
+    for (const branchId of [otherBranchId, "abc"]) {
+      const response = await requestCompanyReport(hq, { type: "sales", branch_id: branchId });
+      expect(response.status).toBe(404);
+      expect(response.body.error).toBe("Branch not found.");
+    }
+  });
+
+  it("generate the report over every branch, like the direct download", async () => {
+    const created = await requestCompanyReport(hq, { type: "sales" });
+    expect(created.status).toBe(201);
+    expect(created.body.message).toBe("Report requested.");
+    expect(created.body.request).toMatchObject({
+      type: "sales",
+      branch_id: null,
+      branch_name: null,
+      file_name: `prodaja-firma-${period().from}-${period().to}.csv`,
+    });
+    await waitForReportJobs();
+
+    const list = await hq.get("/api/company/reports/requests");
+    expect(list.status).toBe(200);
+    expect(list.body.requests).toHaveLength(1);
+    expect(list.body.requests[0]).toMatchObject({ id: created.body.request.id, status: "READY", progress: 100 });
+
+    const file = await download(hq, created.body.request.id);
+    expect(file.status).toBe(200);
+    expect(file.headers["content-disposition"]).toBe(`attachment; filename="prodaja-firma-${period().from}-${period().to}.csv"`);
+    const direct = await report("sales");
+    expect(parse(file.text)).toEqual(direct.rows);
+
+    const notification = await pool.query(
+      "SELECT notifications.type FROM notifications WHERE notifications.user_id = $1",
+      [await userId(HQ)],
+    );
+    expect(notification.rows.map((row) => row.type)).toContain("REPORT_READY");
+  });
+
+  it("narrow the report to one branch, also when requested again after a failure", async () => {
+    const created = await requestCompanyReport(hq, { type: "branches", branch_id: quietId, lang: "en" });
+    expect(created.status).toBe(201);
+    expect(created.body.request).toMatchObject({ branch_id: quietId, branch_name: "Coreports Mirna" });
+    expect(created.body.request.file_name).toMatch(/^branches-/);
+    await waitForReportJobs();
+
+    const file = await download(hq, created.body.request.id);
+    expect(parse(file.text).slice(1)).toEqual([
+      ["Coreports Mirna", "Active", "0", "0", "0", "0", "0", "0", "0"],
+      ["Total", "", "0", "0", "0", "0", "0", "0", "0"],
+    ]);
+
+    await pool.query("UPDATE report_requests SET status = 'FAILED' WHERE id = $1", [created.body.request.id]);
+    const retried = await hq.post(`/api/company/reports/requests/${created.body.request.id}/retry`);
+    expect(retried.status).toBe(201);
+    expect(retried.body.request).toMatchObject({ type: "branches", branch_id: quietId, language: "en" });
+  });
+
+  it("are only their owner's", async () => {
+    const created = await requestCompanyReport(hq, { type: "impact" });
+    await waitForReportJobs();
+    const otherHq = await login(OTHER_HQ);
+    expect((await otherHq.get("/api/company/reports/requests")).body.requests).toEqual([]);
+    const response = await otherHq.get(`/api/company/reports/requests/${created.body.request.id}/download`);
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBe("Report not found.");
   });
 });

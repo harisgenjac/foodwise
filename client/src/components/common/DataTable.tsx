@@ -37,6 +37,8 @@ export interface DataColumn<T> {
   cardStacked?: boolean;
   // The table header is only for screen readers (an action column).
   srOnlyHeader?: boolean;
+  // Shown after the table header's title, e.g. an ⓘ tooltip explaining the column (not on the cards).
+  headerExtra?: ReactNode;
 }
 
 export interface DataTableSort {
@@ -109,7 +111,7 @@ function DataTable<T>({
     <div className={className}>
       {/* From md up: the table. */}
       <div
-        className={`hidden overflow-x-auto md:block ${tableWrapperClassName}`}
+        className={`relative hidden overflow-x-auto md:block ${tableWrapperClassName}`}
       >
         <table aria-label={label} className="w-full text-left text-sm">
           <thead className={theadClassName}>
@@ -127,7 +129,16 @@ function DataTable<T>({
                   />
                 ) : (
                   <th key={column.id} className={`${headCellClassName} ${column.className ?? ""} ${column.headerClassName ?? ""}`}>
-                    {column.srOnlyHeader ? <span className="sr-only">{column.header}</span> : column.header}
+                    {column.srOnlyHeader ? (
+                      <span className="sr-only">{column.header}</span>
+                    ) : column.headerExtra ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        {column.header}
+                        {column.headerExtra}
+                      </span>
+                    ) : (
+                      column.header
+                    )}
                   </th>
                 ),
               )}

@@ -95,8 +95,11 @@ const row = (id: number) => screen.getByTestId(`branch-credits-${id}`);
 describe("CompanyCreditsPage", () => {
   it("shows the company totals and each branch's plan and usage in the Credits page colours", async () => {
     renderPage();
-    expect(await screen.findByText(t("company.credits.withPlanValue", { withPlan: 2, total: 3 }))).toBeInTheDocument();
-    expect(screen.getByText("70")).toBeInTheDocument();
+    // The dark hero: the available credits of every branch, the total, the pills.
+    expect(await screen.findByTestId("credits-available")).toHaveTextContent("41");
+    expect(screen.getByTestId("credits-total")).toHaveTextContent(t("credits.page.ofTotal", { count: 70 }));
+    expect(screen.getByTestId("credits-pill-withPlan")).toHaveTextContent(t("company.credits.withPlanPill", { withPlan: 2, total: 3 }));
+    expect(screen.getByTestId("credits-pill-period")).toHaveTextContent("01.01. – 31.01.2030.");
 
     const visoko = within(row(21)).getByRole("progressbar");
     expect(visoko).toHaveAttribute("aria-valuenow", "20");
@@ -195,6 +198,34 @@ describe("CompanyCreditsPage", () => {
     expect(apiMock.post).toHaveBeenCalledWith("/company/credits/branch-requests/31/reject", { note: "Ne ovaj mjesec" });
   });
 
+  it("shows a pending request under the branch with Povuci, and Dodaj kredite waits for it", async () => {
+    apiMock.delete.mockResolvedValue({ data: { message: "Request withdrawn." } });
+    const overview = {
+      ...OVERVIEW,
+      branches: [branchRow({ open_requests: [request({ id: 40, user_id: 21, status: "PENDING", credits: 10 })] })],
+    };
+    renderPage({ "/company/credits": overview });
+    const table = await screen.findByRole("table", { name: t("company.credits.branchesTitle") });
+    const open = within(within(table).getByTestId("open-request-40"));
+    expect(open.getByText(t("credits.requestStatuses.PENDING"))).toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: t("company.credits.addCredits") })).toBeDisabled();
+    await userEvent.click(open.getByRole("button", { name: t("credits.profile.withdraw") }));
+    expect(apiMock.delete).toHaveBeenCalledWith("/company/branches/21/credits/requests/40");
+  });
+
+  it("explains the auto-renew column once, in its header", async () => {
+    renderPage();
+    const table = await screen.findByRole("table", { name: t("company.credits.branchesTitle") });
+    const header = within(table).getByRole("columnheader", { name: new RegExp(t("company.credits.columnAutoRenew")) });
+    expect(within(header).getByRole("button", { name: t("credits.profile.autoRenewTooltip") })).toBeInTheDocument();
+    expect(within(table).getAllByRole("button", { name: t("credits.profile.autoRenewTooltip") })).toHaveLength(1);
+  });
+
+  it("shows an empty card when no branch request waits", async () => {
+    renderPage({ "/company/credits/branch-requests": { requests: [] } });
+    expect(await screen.findByTestId("branch-requests-empty")).toHaveTextContent(t("company.credits.noBranchRequestsTitle"));
+  });
+
   it("shows the request history across branches with the headquarters' note", async () => {
     renderPage();
     const section = (await screen.findByRole("heading", { name: t("company.credits.historyTitle") })).closest("section")!;
@@ -252,8 +283,14 @@ describe("the branch page's credits card", () => {
         },
       },
     });
-    const card = (await screen.findByRole("heading", { name: t("company.credits.cardTitle") })).closest("section")!;
-    expect(within(card).getByText("Standard")).toBeInTheDocument();
+    const toggle = await screen.findByRole("button", { name: new RegExp(t("company.branchDetails.creditsTitle")) });
+    const card = toggle.closest("section")!;
+    // Closed at first, with this month's plan and balance in the subtitle.
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveTextContent(/Standard · 4/);
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(card).getAllByText("Standard").length).toBeGreaterThan(0);
     expect(within(card).getByRole("progressbar").firstElementChild).toHaveClass("bg-danger-500");
     expect(within(card).getByRole("button", { name: t("company.credits.choosePlan") })).toBeEnabled();
     expect(within(card).getByRole("button", { name: t("company.credits.addCredits") })).toBeEnabled();

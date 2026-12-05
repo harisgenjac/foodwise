@@ -1,11 +1,12 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { FilePlus2 } from "lucide-react";
+import { ChevronDown, FilePlus2, Store } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
 import DateInput from "../form/DateInput.js";
+import { FILTER_SELECT_CLASS } from "../filters/SortField.js";
 import Modal, { ModalBody, ModalFooter, modalFormStyle } from "../product/Modal.js";
 import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_PRIMARY, DialogHeading } from "../common/dialog.js";
-import { useReportPeriod } from "./ReportPeriodPicker.js";
+import { useReportPeriod } from "./reportPeriod.js";
 import { PRESETS, formatPeriod } from "../../utils/reportPeriods.js";
 import type { ReportRequest } from "../../types/index.js";
 
@@ -14,6 +15,10 @@ interface RequestReportDialogProps {
   onClose: () => void;
   // The new request (QUEUED), for the top of the list.
   onRequested: (request: ReportRequest) => void;
+  // Where the request goes: /reports/requests (a store or restaurant) or /company/reports/requests.
+  endpoint?: string;
+  // The headquarters' branches: a "Poslovnica" select (Sve poslovnice or one), sent as branch_id.
+  branches?: { id: number; label: string }[];
 }
 
 const PILL =
@@ -21,14 +26,16 @@ const PILL =
 
 // "Zatraži izvještaj" (design/reports/reports-request-dialog.html): the report's name, the period
 // pills (Prošli mjesec first chosen), the Od / Do dates only for Prilagođeno, the chosen range with
-// the rules under it, and POST /reports/requests. The period follows useReportPeriod (at most a year,
+// the rules under it, for a headquarters the branch (all or one), and POST to `endpoint`. The period follows useReportPeriod (at most a year,
 // Do not before Od). After sending, the dialog closes and the page puts the new row on top; a
 // server error stays in the dialog. In the shared dialog look (common/dialog). Modal traps the focus,
 // closes on Escape and returns the focus to the "Zatraži" that opened it.
-function RequestReportDialog({ report, onClose, onRequested }: RequestReportDialogProps) {
+function RequestReportDialog({ report, onClose, onRequested, endpoint = "/reports/requests", branches }: RequestReportDialogProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const periodLabelId = useId();
+  const branchId = useId();
+  const [branch, setBranch] = useState("");
   const { preset, period, choosePreset, changeDate, valid } = useReportPeriod("lastMonth");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +46,12 @@ function RequestReportDialog({ report, onClose, onRequested }: RequestReportDial
     setBusy(true);
     setError(null);
     try {
-      const response = await api.post("/reports/requests", {
+      const response = await api.post(endpoint, {
         type: report.id,
         from: period.from,
         to: period.to,
         lang: i18n.language === "en" ? "en" : "bs",
+        ...(branch && { branch_id: Number(branch) }),
       });
       onRequested(response.data.request);
       onClose();
@@ -96,6 +104,25 @@ function RequestReportDialog({ report, onClose, onRequested }: RequestReportDial
                 onChange={(value) => changeDate("to", value)}
                 error={valid ? undefined : t("reports.invalidPeriod")}
               />
+            </div>
+          )}
+          {branches && (
+            <div>
+              <label htmlFor={branchId} className="mb-2 block text-sm font-semibold text-neutral-900">
+                {t("company.reports.branch")}
+              </label>
+              <span className="relative block">
+                <Store className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" aria-hidden="true" />
+                <select id={branchId} value={branch} onChange={(event) => setBranch(event.target.value)} className={FILTER_SELECT_CLASS}>
+                  <option value="">{t("company.reports.allBranches")}</option>
+                  {branches.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-[18px] w-[18px] -translate-y-1/2 text-neutral-600" aria-hidden="true" />
+              </span>
             </div>
           )}
           <p data-testid="report-period-summary" className="text-[13px] text-neutral-600">
