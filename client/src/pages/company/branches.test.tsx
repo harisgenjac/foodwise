@@ -179,10 +179,13 @@ describe("CompanyCreateBranchPage", () => {
     await waitFor(() =>
       expect(within(preview).getByText(t("store.chainLabel", { company: "Bingo d.o.o." }))).toBeInTheDocument(),
     );
+    // "Šta slijedi" is shown once, with the invitation's text.
+    expect(screen.getAllByRole("heading", { name: t("company.createBranch.infoTitle") })).toHaveLength(1);
+    expect(screen.getByTestId("branch-next-steps")).toHaveTextContent(t("company.createBranch.infoTextInvite"));
     // No branding choice: a new branch shows the company's logo.
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     // The invitation is the default, so there is no password field.
-    expect(screen.getByRole("radio", { name: new RegExp(t("admin.createUser.methods.INVITE.title")) })).toBeChecked();
+    expect(screen.getByRole("radio", { name: new RegExp(t("company.createBranch.methods.INVITE.title")) })).toBeChecked();
     expect(screen.queryByLabelText(t("company.createBranch.password"))).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: t("company.createBranch.submit") }));
@@ -194,7 +197,7 @@ describe("CompanyCreateBranchPage", () => {
     apiMock.post.mockResolvedValue({ data: { message: "Branch created successfully.", branch: { id: 30 } } });
     renderPage();
     await fill();
-    await userEvent.click(screen.getByRole("radio", { name: new RegExp(t("admin.createUser.methods.PASSWORD.title")) }));
+    await userEvent.click(screen.getByRole("radio", { name: new RegExp(t("company.createBranch.methods.PASSWORD.title")) }));
     await userEvent.click(screen.getByRole("button", { name: t("company.createBranch.submit") }));
     expect(screen.getByLabelText(t("company.createBranch.password"))).toHaveAccessibleDescription(t("common.fieldRequired"));
     expect(apiMock.post).not.toHaveBeenCalled();

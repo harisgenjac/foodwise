@@ -1842,13 +1842,29 @@
       "email": "Login email",
       "password": "Temporary password",
       "passwordHint": "At least 8 characters. The staff change it at the first login.",
-      "preview": "How restaurants see it",
+      "preview": "How restaurants see it.",
       "previewName": "Branch name",
       "infoTitle": "What happens next",
       "infoText": "Pass the email and password on to the branch. At the first login the staff choose their own password and enter a first and last name. Until the branch sets its own logo and description, the company's are shown.",
-      "infoTextInvite": "The staff get an email with a link to set their password, then enter a first and last name. If the link expires, they can use Forgot password? on the login page, or you can set a temporary password on the branch page. Until the branch sets its own logo and description, the company's are shown.",
+      "infoTextInvite": "The staff get an email with a link to set their password, then enter a first and last name. If the link expires, they can use “Forgot password?” or you can set a temporary password on the branch page. Until the branch sets its own logo and description, the company's are shown.",
       "submit": "Create branch",
-      "error": "The branch was not created. Please try again."
+      "error": "The branch was not created. Please try again.",
+      "namePlaceholder": "e.g. Bingo Mostar",
+      "phonePlaceholder": "e.g. 032 400 300",
+      "addressPlaceholder": "Street and number",
+      "emailPlaceholder": "e.g. mostar@bingo.ba",
+      "methodLegend": "How the staff get in",
+      "methods": {
+        "INVITE": {
+          "title": "Send an invitation email",
+          "description": "The staff get a link (valid for 72 hours) and set the password themselves."
+        },
+        "PASSWORD": {
+          "title": "Set a temporary password",
+          "description": "For staff without email access: you pass the password on."
+        }
+      },
+      "previewTitle": "Preview"
     },
     "branchDetails": {
       "back": "Back to branches",
