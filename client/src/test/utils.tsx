@@ -90,6 +90,8 @@ export function renderWithProviders(
   mockGet({
     "/users/me": user ? { user } : axiosError(401, "Niste prijavljeni."),
     "/cities": { cities: CITIES },
+    // Not the demo site, unless a test says so.
+    "/config": { config: { demoMode: false } },
     // The layout loads a restaurant's cart on every page.
     "/cart": { cart: makeCart([]) },
     ...get,

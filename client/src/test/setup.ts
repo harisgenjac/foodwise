@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import i18n from "../i18n/config.js";
 import { resetCitiesCache } from "../hooks/useCities.js";
+import { resetAppConfigCache } from "../hooks/useAppConfig.js";
 
 // No test talks to the server: every file gets this mocked axios instance,
 // and tests set responses through the helpers in ./utils.tsx.
@@ -33,5 +34,6 @@ afterEach(async () => {
   vi.resetAllMocks();
   vi.restoreAllMocks();
   resetCitiesCache();
+  resetAppConfigCache();
   await i18n.changeLanguage("bs");
 });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext.js";
@@ -10,6 +11,8 @@ import RequiredHint from "../components/form/RequiredHint.js";
 import { useFormValidation } from "../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../utils/validation.js";
 import { BUTTON_PRIMARY } from "../components/common/buttonStyles.js";
+import DemoAccountsCard from "../components/login/DemoAccountsCard.js";
+import { useAppConfig } from "../hooks/useAppConfig.js";
 
 // What another page can pass to the login page in the navigation state.
 export interface LoginState {
@@ -32,6 +35,17 @@ function LoginPage() {
     password: password ? undefined : REQUIRED,
   });
   const state = (location.state as LoginState | null) ?? {};
+  const config = useAppConfig();
+
+  // A demo card row: fill in the form and submit it, so it goes through the same validation, login
+  // and redirect as typing it in.
+  const loginAsDemo = (demoEmail: string, demoPassword: string) => {
+    flushSync(() => {
+      setEmail(demoEmail);
+      setPassword(demoPassword);
+    });
+    formRef.current?.requestSubmit();
+  };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -116,6 +130,10 @@ function LoginPage() {
         </button>
         <RequiredHint className="text-center" />
       </form>
+
+      {config.demoMode && config.demo && (
+        <DemoAccountsCard accounts={config.demo.accounts} password={config.demo.password} onLogin={loginAsDemo} />
+      )}
 
       <p className="text-sm text-neutral-500 text-center mt-6">{t("auth.accountByAdmin")}</p>
     </AuthLayout>

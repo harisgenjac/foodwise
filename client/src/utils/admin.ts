@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+import { Building2, ShieldCheck, Store, UtensilsCrossed } from "lucide-react";
 import type { Role, User } from "../types/index.js";
 
 // Rows per page on the admin lists (the server allows up to 100).
@@ -7,6 +9,14 @@ export const ADMIN_PAGE_SIZE = 20;
 // company on the Companies page, so the new-user form offers only CREATABLE_ROLES.
 export const ROLES: Role[] = ["STORE", "RESTAURANT", "COMPANY", "ADMIN"];
 export const CREATABLE_ROLES: Role[] = ["STORE", "RESTAURANT", "ADMIN"];
+
+// Each role's icon, in the soft green 40 px tile (the new-user form, the login page's demo card).
+export const ROLE_ICONS: Record<Role, LucideIcon> = {
+  STORE: Store,
+  RESTAURANT: UtensilsCrossed,
+  ADMIN: ShieldCheck,
+  COMPANY: Building2,
+};
 
 export const ROLE_STYLES: Record<Role, string> = {
   STORE: "bg-brand-50 text-brand-800",

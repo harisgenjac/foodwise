@@ -3319,5 +3319,37 @@
       "good2": "All rows are checked first. If one has an error, you see which one and nothing is imported.",
       "good3": "Each product uses 1 credit. Before the import you confirm the number of products and credits."
     }
+  },
+  "demo": {
+    "notAvailable": "Not available in the demo version.",
+    "noEmail": "No email is sent in the demo version.",
+    "card": {
+      "divider": "or try the demo",
+      "title": "Demo accounts",
+      "subtitle": "The data goes back to its starting state every night at 03:00.",
+      "login": "Log in",
+      "loginAs": "Log in as: {{role}}",
+      "password": "Password for all accounts:",
+      "copy": "Copy password",
+      "copied": "Copied",
+      "roles": {
+        "RESTAURANT": {
+          "name": "Restaurant",
+          "description": "Orders food from stores"
+        },
+        "STORE": {
+          "name": "Store",
+          "description": "Posts products and accepts orders"
+        },
+        "COMPANY": {
+          "name": "Company headquarters",
+          "description": "Manages branches, credits and reports"
+        },
+        "ADMIN": {
+          "name": "Administrator",
+          "description": "Manages users, companies and credits"
+        }
+      }
+    }
   }
 }
