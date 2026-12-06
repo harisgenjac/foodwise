@@ -631,7 +631,8 @@
     "pickDateFor": "Odaberi datum: {{field}}"
   },
   "footer": {
-    "home": "Još vrijedi, početna",
+    "toTop": "Na vrh stranice",
+    "newTab": "(otvara se u novoj kartici)",
     "infoLabel": "Informacije",
     "socialLabel": "Društvene mreže",
     "legalLabel": "Pravne informacije",
