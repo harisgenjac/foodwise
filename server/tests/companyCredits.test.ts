@@ -28,7 +28,8 @@ const EMAILS = [ADMIN, HQ, OTHER_HQ, BRANCH, SECOND_BRANCH, OTHER_BRANCH, LONE_S
 
 const COMPANY = "Cocredits Chain";
 const OTHER_COMPANY = "Cocredits Other Chain";
-const CURRENT = creditMonth(new Date());
+// The credit month the test runs in, taken when each test starts (a run may cross into a new month).
+let CURRENT = creditMonth(new Date());
 
 let admin: Agent;
 let hq: Agent;
@@ -71,6 +72,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  CURRENT = creditMonth(new Date());
   admin = await registerAndLogin(ADMIN, "ADMIN");
   adminId = await userId(ADMIN);
   companyId = await insertCompany(COMPANY);

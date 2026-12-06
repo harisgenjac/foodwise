@@ -19,7 +19,8 @@ const RESTAURANT = "creditreq-restaurant@test.com";
 const ADMIN = "creditreq-admin@test.com";
 const BLOCKED_ADMIN = "creditreq-blocked-admin@test.com";
 
-const CURRENT = creditMonth(new Date());
+// The credit month the test runs in, taken when each test starts (a run may cross into a new month).
+let CURRENT = creditMonth(new Date());
 
 let store: Agent;
 let subscriber: Agent;
@@ -41,6 +42,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  CURRENT = creditMonth(new Date());
   // The store starts without a subscription; the subscriber has one with 5 credits.
   await insertUser(STORE, "STORE", "Credit Store", null);
   await insertUser(SUBSCRIBER, "STORE", "Credit Subscriber", 5);

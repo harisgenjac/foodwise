@@ -10,6 +10,7 @@ import {
   notifyCompanyHqOfCredit,
   type NotificationType,
 } from "../src/utils/notifications.js";
+import { creditMonth } from "../src/utils/creditTime.js";
 import {
   cleanupCompanies,
   cleanupUsers,
@@ -106,10 +107,10 @@ it("createNotification queues the email of every type, and each renders in both 
   const branchId = await userId(BRANCH);
   const topup = await pool.query<{ id: number }>(
     `INSERT INTO credit_requests (user_id, request_type, topup_package_id, period_month)
-     SELECT $1, 'TOPUP', topup_packages.id, date_trunc('month', CURRENT_DATE)::date
+     SELECT $1, 'TOPUP', topup_packages.id, $2::date
      FROM topup_packages WHERE topup_packages.credits = 20
      RETURNING id`,
-    [branchId],
+    [branchId, creditMonth(new Date())],
   );
   const requestId = topup.rows[0]!.id;
   await pool.query("DELETE FROM email_queue");
@@ -317,10 +318,10 @@ it("the headquarters' bulk notifications and the admins' email go through the qu
   await notifyCompanyHq(pool, branch, "BRANCH_BLOCKED", "Kasni s preuzimanjima");
   const topup = await pool.query<{ id: number }>(
     `INSERT INTO credit_requests (user_id, request_type, topup_package_id, period_month, source, status)
-     SELECT $1, 'TOPUP', topup_packages.id, date_trunc('month', CURRENT_DATE)::date, 'BRANCH', 'COMPANY_REVIEW'
+     SELECT $1, 'TOPUP', topup_packages.id, $2::date, 'BRANCH', 'COMPANY_REVIEW'
      FROM topup_packages WHERE topup_packages.credits = 20
      RETURNING id`,
-    [branch.id],
+    [branch.id, creditMonth(new Date())],
   );
   await notifyCompanyHqOfCredit(pool, topup.rows[0]!.id, "BRANCH_TOPUP_REQUESTED", "Branch asks for credits");
   await notifyAdminsOfCreditRequest(pool, topup.rows[0]!.id, "New credit request");
