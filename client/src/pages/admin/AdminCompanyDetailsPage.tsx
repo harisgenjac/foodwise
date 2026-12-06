@@ -28,6 +28,8 @@ import DetailItem from "../../components/product/DetailItem.js";
 import ConfirmModal from "../../components/common/ConfirmModal.js";
 import EditCompanyModal from "../../components/admin/EditCompanyModal.js";
 import AttachStoreModal from "../../components/admin/AttachStoreModal.js";
+import DemoLockButton from "../../components/common/DemoLockButton.js";
+import { isProtectedDemoAccount, useAppConfig } from "../../hooks/useAppConfig.js";
 import { formatDateTime } from "../../utils/admin.js";
 import type { AdminCompanyDetails } from "../../types/index.js";
 
@@ -42,6 +44,7 @@ type Dialog =
 function AdminCompanyDetailsPage() {
   const { id } = useParams();
   const { t } = useTranslation();
+  const config = useAppConfig();
   const [details, setDetails] = useState<AdminCompanyDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -107,6 +110,9 @@ function AdminCompanyDetailsPage() {
   }
 
   const { company, hqUsers, branches, actions } = details;
+  // On the demo site the demo chain cannot be blocked and its seeded branches cannot be deactivated
+  // (the server refuses it too).
+  const companyDemoLocked = [...hqUsers, ...branches].some((account) => isProtectedDemoAccount(config, account.email));
   const actionTypes = t("admin.actionTypes", { returnObjects: true }) as Record<string, string>;
   const secondaryButton = ROW_BUTTON_SECONDARY;
   // A section card and its title row, as the overview panels (a 36 px icon tile and the title).
@@ -159,14 +165,15 @@ function AdminCompanyDetailsPage() {
                 {t("admin.companyDetails.unblock")}
               </button>
             ) : (
-              <button
-                type="button"
+              <DemoLockButton
+                locked={companyDemoLocked}
+                align="end"
                 onClick={() => setDialog("block")}
                 className={ROW_BUTTON_DANGER}
               >
                 <Ban className="h-4 w-4" aria-hidden="true" />
                 {t("admin.companyDetails.block")}
-              </button>
+              </DemoLockButton>
             )}
           </div>
         </div>
@@ -286,13 +293,14 @@ function AdminCompanyDetailsPage() {
                       {t("company.branchDetails.reactivate")}
                     </button>
                   ) : (
-                    <button
-                      type="button"
+                    <DemoLockButton
+                      locked={isProtectedDemoAccount(config, branch.email)}
+                      align="end"
                       onClick={() => setDialog({ kind: "deactivate", branch })}
                       className={ROW_BUTTON_DANGER}
                     >
                       {t("company.branchDetails.deactivate")}
-                    </button>
+                    </DemoLockButton>
                   )}
                 </div>
               </li>

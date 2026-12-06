@@ -9,6 +9,8 @@ import { cardInputClass } from "../form/FormCard.js";
 import { DIALOG_BODY, DIALOG_CANCEL, DIALOG_FOOTER, DIALOG_TEXT, DialogHeading } from "../common/dialog.js";
 import { ROW_BUTTON_PRIMARY } from "../common/buttonStyles.js";
 import { useFetch } from "../../hooks/useFetch.js";
+import { isProtectedDemoAccount, useAppConfig } from "../../hooks/useAppConfig.js";
+import DemoLockButton from "../common/DemoLockButton.js";
 import type { User } from "../../types/index.js";
 
 interface AttachStoreModalProps {
@@ -22,6 +24,7 @@ interface AttachStoreModalProps {
 // attaches one without a company to this company. There is no detach.
 function AttachStoreModal({ companyId, companyName, onClose, onAttached }: AttachStoreModalProps) {
   const { t } = useTranslation();
+  const config = useAppConfig();
   const titleId = useId();
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
@@ -79,15 +82,17 @@ function AttachStoreModal({ companyId, companyName, onClose, onAttached }: Attac
                   <p className="truncate font-bold text-neutral-900">{store.business_name || store.email}</p>
                   <p className="truncate text-xs text-neutral-600">{[store.email, store.city].filter(Boolean).join(" · ")}</p>
                 </div>
-                <button
-                  type="button"
+                {/* On the demo site the seeded independent store stays independent. */}
+                <DemoLockButton
+                  locked={isProtectedDemoAccount(config, store.email)}
+                  align="end"
                   disabled={busyId !== null}
                   onClick={() => attach(store)}
                   className={ROW_BUTTON_PRIMARY}
                 >
                   <Store className="h-4 w-4" aria-hidden="true" />
                   {t("admin.companyDetails.attach")}
-                </button>
+                </DemoLockButton>
               </li>
             ))}
           </ul>

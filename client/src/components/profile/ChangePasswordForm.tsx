@@ -10,6 +10,8 @@ import FormField, { inputStyle } from "../form/FormField.js";
 import RequiredHint from "../form/RequiredHint.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { REQUIRED } from "../../utils/validation.js";
+import DemoLockButton, { DemoLockNote } from "../common/DemoLockButton.js";
+import { isProtectedDemoAccount, useAppConfig } from "../../hooks/useAppConfig.js";
 
 const EMPTY = { current: "", next: "", repeat: "" };
 
@@ -17,7 +19,10 @@ const EMPTY = { current: "", next: "", repeat: "" };
 // temporary password from an admin that must be replaced before the app unlocks.
 function ChangePasswordForm({ required = false }: { required?: boolean }) {
   const { t } = useTranslation();
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const config = useAppConfig();
+  // A seeded demo account on the demo site keeps its password (the server refuses it too).
+  const demoLocked = isProtectedDemoAccount(config, user?.email);
   const [values, setValues] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const { formRef, errorFor, blur, validate, reset } = useFormValidation({
@@ -56,7 +61,8 @@ function ChangePasswordForm({ required = false }: { required?: boolean }) {
         description={required ? t("user.passwordSectionRequired") : t("auth.passwordHint")}
       >
         <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {demoLocked && <DemoLockNote />}
+          <fieldset disabled={demoLocked} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <FormField label={t("user.currentPassword")} icon={Lock} required error={errorFor("current")}>
               <input
                 type="password"
@@ -87,16 +93,18 @@ function ChangePasswordForm({ required = false }: { required?: boolean }) {
                 className={inputStyle}
               />
             </FormField>
-          </div>
+          </fieldset>
           <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
             <RequiredHint />
-            <button
+            <DemoLockButton
+              locked={demoLocked}
+              align="end"
               type="submit"
               disabled={saving}
               className="w-full cursor-pointer rounded-xl bg-brand-800 px-6 py-2.5 font-semibold text-white shadow-sm shadow-brand-800/20 transition-colors hover:bg-brand-900 disabled:opacity-60 sm:w-auto"
             >
               {t("user.changePassword")}
-            </button>
+            </DemoLockButton>
           </div>
         </form>
       </FormSection>

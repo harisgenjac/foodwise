@@ -9,7 +9,7 @@ import PageHeader from "../../components/common/PageHeader.js";
 import { CardField, FormCard, cardFieldProps, cardInputClass } from "../../components/form/FormCard.js";
 import { FOCUS_RING } from "../../components/form/cardFormStyles.js";
 import RequiredHint from "../../components/form/RequiredHint.js";
-import SignInMethodPicker, { type SignInMethod } from "../../components/form/SignInMethodPicker.js";
+import SignInMethodPicker, { useSignInMethod } from "../../components/form/SignInMethodPicker.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
 
@@ -21,7 +21,7 @@ function AdminCreateCompanyPage() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [method, setMethod] = useState<SignInMethod>("INVITE");
+  const [method, setMethod] = useSignInMethod();
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const idPrefix = useId();
