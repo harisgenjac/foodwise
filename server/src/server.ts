@@ -29,7 +29,8 @@ try {
   throw error;
 }
 console.log(
-  `Emails: ${emailConfig.provider}${emailConfig.redirectTo ? `, every email redirected to ${emailConfig.redirectTo}` : ''}`,
+  `Emails: ${emailConfig.provider}${emailConfig.redirectTo ? `, every email redirected to ${emailConfig.redirectTo}` : ''}` +
+    (emailConfig.demoMode ? ' (demo mode: no email goes to a real inbox)' : ''),
 );
 
 // The same for delivery: an unknown provider or a missing webhook secret in production.

@@ -14,6 +14,9 @@ export interface EmailConfig {
   appUrl: string;
   smtp: { host: string; port: number } | null;
   resend: { apiKey: string } | null;
+  // The public demo site (DEMO_MODE=true): no email goes to a real inbox. Only the log transport
+  // (one line per email, see createDemoLogTransport) or SMTP to a mail catcher such as Mailpit.
+  demoMode: boolean;
 }
 
 export class EmailConfigError extends Error {}
@@ -54,6 +57,12 @@ export const loadEmailConfig = (env: NodeJS.ProcessEnv = process.env): EmailConf
     );
   }
   const provider = providerValue as EmailProvider;
+  const demoMode = env.DEMO_MODE === "true";
+  if (demoMode && provider === "resend") {
+    throw new EmailConfigError(
+      "EMAIL_PROVIDER=resend is not allowed with DEMO_MODE=true: the demo site never emails a real inbox (use log, or smtp to a mail catcher).",
+    );
+  }
 
   const fromValue = read(env, "EMAIL_FROM");
   if (provider === "resend" && fromValue === null) {
@@ -96,5 +105,5 @@ export const loadEmailConfig = (env: NodeJS.ProcessEnv = process.env): EmailConf
       .find(Boolean)
       ?.replace(/\/+$/, "") ?? DEFAULT_APP_URL;
 
-  return { provider, from, redirectTo, appUrl, smtp, resend };
+  return { provider, from, redirectTo, appUrl, smtp, resend, demoMode };
 };

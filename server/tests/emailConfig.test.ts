@@ -27,6 +27,7 @@ describe("loadEmailConfig", () => {
       appUrl: "http://localhost:5173",
       smtp: null,
       resend: null,
+      demoMode: false,
     });
   });
 
@@ -41,6 +42,19 @@ describe("loadEmailConfig", () => {
     expect(() => loadEmailConfig({ EMAIL_PROVIDER: "sendgrid" })).toThrow(
       'EMAIL_PROVIDER must be one of log, smtp, resend, got "sendgrid".',
     );
+  });
+
+  it("never allows Resend in demo mode, but log and smtp (a mail catcher)", () => {
+    expect(() =>
+      loadEmailConfig({ ...RESEND, EMAIL_REDIRECT_TO: "inbox@example.com", NODE_ENV: "production", DEMO_MODE: "true" }),
+    ).toThrow("EMAIL_PROVIDER=resend is not allowed with DEMO_MODE=true");
+    expect(loadEmailConfig({ DEMO_MODE: "true" })).toMatchObject({ provider: "log", demoMode: true });
+    expect(loadEmailConfig({ EMAIL_PROVIDER: "smtp", DEMO_MODE: "true" })).toMatchObject({
+      provider: "smtp",
+      demoMode: true,
+    });
+    // Without demo mode Resend works as before.
+    expect(loadEmailConfig({ ...RESEND, NODE_ENV: "production" }).demoMode).toBe(false);
   });
 
   it("links to the first CLIENT_ORIGIN without a trailing slash", () => {
