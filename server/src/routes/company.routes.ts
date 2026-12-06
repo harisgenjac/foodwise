@@ -30,6 +30,7 @@ import { getPlans, getTopupPackages } from "../controllers/credits.controller.js
 import { uploadLogoFile } from "../middleware/upload.middleware.js";
 import { authenticate, authorize } from "../middleware/auth.middleware.js";
 import { rateLimiters } from "../middleware/rateLimit.middleware.js";
+import { noInvitationInDemo, protectDemoUserParam } from "../middleware/demo.middleware.js";
 
 // The headquarters' own company. Every other store, restaurant and admin endpoint keeps
 // rejecting the COMPANY role through its authorize list.
@@ -41,14 +42,15 @@ router.get("/me", getMyCompany);
 router.put("/me", updateMyCompany);
 router.post("/me/logo", rateLimiters.upload, uploadLogoFile, uploadCompanyLogo);
 router.get("/branches", getBranches);
-router.post("/branches", createCompanyBranch);
+router.post("/branches", noInvitationInDemo, createCompanyBranch);
 router.get("/branches/:id", getBranchDetails);
 router.put("/branches/:id", updateCompanyBranch);
 router.get("/branches/:id/products", getBranchProducts);
 router.get("/branches/:id/orders", getBranchOrders);
-router.patch("/branches/:id/password", rateLimiters.password, setCompanyBranchPassword);
-router.post("/branches/:id/invitation", resendCompanyBranchInvitation);
-router.post("/branches/:id/deactivate", deactivateCompanyBranch);
+// Demo mode: a seeded branch keeps its login and access; a new branch gets a temporary password.
+router.patch("/branches/:id/password", protectDemoUserParam("id"), rateLimiters.password, setCompanyBranchPassword);
+router.post("/branches/:id/invitation", protectDemoUserParam("id"), resendCompanyBranchInvitation);
+router.post("/branches/:id/deactivate", protectDemoUserParam("id"), deactivateCompanyBranch);
 router.post("/branches/:id/reactivate", reactivateCompanyBranch);
 router.get("/branches/:id/credits", getBranchCredits);
 router.post("/branches/:id/credits/requests", createBranchRequest);
