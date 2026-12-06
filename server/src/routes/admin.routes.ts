@@ -62,7 +62,7 @@ router.use(authenticate, authorize("ADMIN"));
 
 router.get("/stats", getStats);
 router.get("/users", getUsers);
-router.post("/users", noInvitationInDemo, createUser);
+router.post("/users", noInvitationInDemo, rateLimiters.demo.adminCreate, createUser);
 router.get("/users/:id", getUserDetails);
 router.patch("/users/:id/password", protectDemoUserParam("id"), rateLimiters.password, resetPassword);
 // Emailed links (see password.controller.ts): a new invitation while the user never logged in,
@@ -82,11 +82,11 @@ router.post("/orders/:id/cancel", cancelAdminOrder);
 router.get("/problems", getAdminProblems);
 router.patch("/problems/:id", updateAdminProblem);
 router.get("/announcements", getAnnouncements);
-router.post("/announcements", createAnnouncement);
+router.post("/announcements", rateLimiters.demo.adminCreate, createAnnouncement);
 router.post("/announcements/:id/end", endAnnouncement);
 router.get("/actions", getAdminActions);
 router.get("/companies", getCompanies);
-router.post("/companies", noInvitationInDemo, createCompany);
+router.post("/companies", noInvitationInDemo, rateLimiters.demo.adminCreate, createCompany);
 router.get("/companies/:id", getCompanyDetails);
 router.put("/companies/:id", updateCompany);
 router.post("/companies/:id/block", protectDemoCompanyParam("id"), blockCompany);

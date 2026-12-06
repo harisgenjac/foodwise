@@ -2,14 +2,24 @@ import request from "supertest";
 import app from "../src/app.js";
 import { rateLimiters } from "../src/middleware/rateLimit.middleware.js";
 import pool from "../src/config/db.js";
-import { cleanupUsers, PASSWORD, registerAndLogin, userId } from "./helpers.js";
+import { cleanupUsers, PASSWORD, productPayload, registerAndLogin, userId } from "./helpers.js";
 
 // The real limiters are off under Vitest; this file swaps in enabled ones with low limits.
 vi.mock("../src/middleware/rateLimit.middleware.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../src/middleware/rateLimit.middleware.js")>();
   return {
     ...original,
-    rateLimiters: original.createRateLimiters({ api: 30, login: 3, password: 2, upload: 2, forgotPassword: 2 }, true),
+    rateLimiters: original.createRateLimiters({ api: 30, login: 3, password: 2, upload: 2, forgotPassword: 2 }, true, {
+      login: 4,
+      products: 2,
+      orders: 2,
+      branches: 2,
+      reports: 2,
+      donations: 2,
+      creditRequests: 2,
+      adminCreate: 2,
+      upload: 1,
+    }),
   };
 });
 
@@ -21,9 +31,13 @@ const TOO_MANY = "Too many requests. Please try again later.";
 const loginAs = (email: string, password: string) =>
   request(app).post("/api/auth/login").send({ email, password });
 
+const STORE_2 = "ratelimit-store-2@test.com";
+const NEW_USER = "ratelimit-new@test.com";
+
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await rateLimiters.reset();
-  await cleanupUsers([STORE, RESTAURANT, ADMIN]);
+  await cleanupUsers([STORE, STORE_2, RESTAURANT, ADMIN, NEW_USER]);
 });
 
 describe("rate limits", () => {
@@ -113,5 +127,59 @@ describe("rate limits", () => {
     expect(limited.body).toEqual(answer);
     const { rows } = await pool.query("SELECT recipient FROM email_queue WHERE template = 'PASSWORD_RESET'");
     expect(rows).toEqual([{ recipient: STORE }]);
+  });
+});
+
+describe("demo mode rate limits", () => {
+  const demoMode = (on: boolean) => vi.stubEnv("DEMO_MODE", on ? "true" : "false");
+
+  it("are off without demo mode", async () => {
+    demoMode(false);
+    const store = await registerAndLogin(STORE, "STORE");
+    for (let i = 0; i < 4; i++) {
+      expect((await store.post("/api/products").send(productPayload())).status).toBe(201);
+    }
+    for (let i = 0; i < 5; i++) expect((await loginAs(STORE, PASSWORD)).status).toBe(200);
+  });
+
+  it("limit creating products per IP and user, so another visitor on the same IP still can", async () => {
+    demoMode(true);
+    const store = await registerAndLogin(STORE, "STORE");
+    const other = await registerAndLogin(STORE_2, "STORE");
+    await rateLimiters.reset();
+    for (let i = 0; i < 2; i++) {
+      expect((await store.post("/api/products").send(productPayload())).status).toBe(201);
+    }
+    const blocked = await store.post("/api/products").send(productPayload());
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toEqual({ error: TOO_MANY });
+    // A CSV import counts as creating products too.
+    expect((await store.post("/api/products/import")).status).toBe(429);
+    expect((await other.post("/api/products").send(productPayload())).status).toBe(201);
+  });
+
+  it("limit the admin's new accounts", async () => {
+    demoMode(true);
+    const admin = await registerAndLogin(ADMIN, "ADMIN");
+    await rateLimiters.reset();
+    const create = () => admin.post("/api/admin/users").send({ role: "STORE", email: "not-an-email", password: "x" });
+    for (let i = 0; i < 2; i++) expect((await create()).status).toBe(400);
+    expect((await create()).status).toBe(429);
+  });
+
+  it("count every login per IP, successful ones too", async () => {
+    await registerAndLogin(STORE, "STORE");
+    await rateLimiters.reset();
+    demoMode(true);
+    for (let i = 0; i < 4; i++) expect((await loginAs(STORE, PASSWORD)).status).toBe(200);
+    expect((await loginAs(STORE, PASSWORD)).status).toBe(429);
+  });
+
+  it("make the upload limit stricter", async () => {
+    demoMode(true);
+    const store = await registerAndLogin(STORE, "STORE");
+    await rateLimiters.reset();
+    expect((await store.post("/api/users/me/logo")).status).toBe(400);
+    expect((await store.post("/api/users/me/logo")).status).toBe(429);
   });
 });

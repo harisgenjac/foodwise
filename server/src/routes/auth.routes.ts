@@ -8,7 +8,7 @@ import { checkResetToken, forgotPassword, resetPassword } from "../controllers/p
 const router = express.Router();
 
 router.post("/register", register);
-router.post("/login", rateLimiters.login, login);
+router.post("/login", rateLimiters.demo.login, rateLimiters.login, login);
 router.post("/logout", logout);
 router.get("/me", authenticate, me);
 // Without a session: the emailed one-time links (see password.controller.ts). In demo mode not for

@@ -17,7 +17,7 @@ router.patch('/me/email-notifications', authenticate, updateEmailNotifications);
 router.patch('/me/order-settings', authenticate, authorize('STORE'), updateOrderSettings);
 router.get('/stores', authenticate, authorize('RESTAURANT'), getStores);
 router.get('/stores/:id', authenticate, authorize('STORE', 'RESTAURANT'), getStoreDetails);
-router.post('/me/logo', authenticate, authorize('STORE', 'RESTAURANT'), rateLimiters.upload, uploadLogoFile, uploadLogo);
+router.post('/me/logo', authenticate, authorize('STORE', 'RESTAURANT'), rateLimiters.upload, rateLimiters.demo.upload, uploadLogoFile, uploadLogo);
 router.delete('/me/logo', authenticate, authorize('STORE', 'RESTAURANT'), removeLogo);
 
 export default router;

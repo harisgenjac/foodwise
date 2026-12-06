@@ -30,7 +30,9 @@ export interface DemoResetResult {
   filesRemoved: number;
 }
 
-const removeAllFiles = async () => {
+// Every uploaded file (logos, product and donation images) and every stored report; on the demo site
+// they all belong to demo users. Dot files (e.g. .gitkeep) stay.
+export const removeAllFiles = async () => {
   let removed = 0;
   for (const kind of ["logos", "products"] as const) {
     const files = await listStoredFiles(kind).catch(() => []);
