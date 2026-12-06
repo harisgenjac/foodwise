@@ -24,6 +24,7 @@ const paidMeal = makeDonation({
   quantity: "17",
   original_price: "4",
   donation_price: "1.5",
+  // Nine days after the frozen test clock (test/clock.ts), which setup.ts sets before this file loads.
   expiry_date: dateInDays(9),
   allergens: ["milk"],
   serving_temperature: "HOT",

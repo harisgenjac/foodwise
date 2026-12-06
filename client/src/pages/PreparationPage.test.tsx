@@ -2,11 +2,13 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PreparationPage from "./PreparationPage.js";
 import { apiMock, makeOrder, makeOrderItem, makeUser, renderWithProviders, t } from "../test/utils.js";
+import { inMinutes as minutesFromNow } from "../test/clock.js";
 import { formatClock } from "../utils/delivery.js";
 import type { PackingOrder } from "../types/index.js";
 
 const STORE = makeUser({ id: 2, role: "STORE", business_name: "Market Centar" });
-const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+// From the frozen test clock (test/clock.ts), so the fixtures below agree with the page.
+const inMinutes = (minutes: number) => minutesFromNow(minutes).toISOString();
 
 const packingOrder = (overrides: Partial<PackingOrder>): PackingOrder => ({
   ...makeOrder({ status: "Confirmed", accepted_count: 1 }),

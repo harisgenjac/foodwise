@@ -2,10 +2,12 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import StoreHomeOrders from "./StoreHomeOrders.js";
 import { makeOrder, makeOrderItem, makeUser, renderWithProviders } from "../../test/utils.js";
+import { inMinutes as minutesFromNow } from "../../test/clock.js";
 
 const items = (count: number) =>
   Array.from({ length: count }, (_, index) => makeOrderItem({ id: 100 + index, product_id: 200 + index, product_name: `Artikal ${index + 1}` }));
-const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60000 + 20000).toISOString();
+// From the frozen test clock (test/clock.ts).
+const inMinutes = (minutes: number) => minutesFromNow(minutes).toISOString();
 
 const renderOrders = (orders = [makeOrder()], onDecided = vi.fn()) =>
   renderWithProviders(<StoreHomeOrders orders={orders} onDecided={onDecided} />, { user: makeUser({ role: "STORE" }) });
@@ -13,11 +15,20 @@ const renderOrders = (orders = [makeOrder()], onDecided = vi.fn()) =>
 describe("StoreHomeOrders", () => {
   it("shows each order: restaurant, code, method, item count, total, items and the two buttons", () => {
     renderOrders([
-      makeOrder({ id: 1, code: "AB12", business_name: "Restoran Ukus", fulfilment_method: "DELIVERY", item_count: 2, total: "52.30", items: items(2) }),
+      makeOrder({
+        id: 1,
+        code: "AB12",
+        business_name: "Restoran Ukus",
+        fulfilment_method: "DELIVERY",
+        item_count: 2,
+        total: "52.30",
+        items: items(2),
+        created_at: inMinutes(-5),
+      }),
     ]);
     const card = within(screen.getByTestId("store-home-order"));
     expect(card.getByRole("heading", { level: 3, name: "Restoran Ukus" })).toBeInTheDocument();
-    expect(card.getByText(/^#AB12 · prije \d+ min$/)).toBeInTheDocument();
+    expect(card.getByText("#AB12 · prije 5 min")).toBeInTheDocument();
     expect(card.getByText("Dostava")).toBeInTheDocument();
     expect(card.getByText(/^2 artikla · /)).toBeInTheDocument();
     expect(card.getByText("52,30 KM")).toBeInTheDocument();

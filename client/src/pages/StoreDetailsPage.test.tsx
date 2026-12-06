@@ -5,6 +5,7 @@ import StoreDetailsPage from "./StoreDetailsPage.js";
 import { CartProvider } from "../context/CartContext.js";
 import { apiMock, makeCart, makeCartLine, makeOrder, makeOrderItem, makeProduct, makeUser, renderWithProviders, t } from "../test/utils.js";
 import { WEEKDAYS, todayWeekday, type Schedule } from "../utils/schedule.js";
+import { NOW } from "../test/clock.js";
 import type { Cart, Order, Product, User } from "../types/index.js";
 
 const everyDay = (hours: Schedule["mon"]) => Object.fromEntries(WEEKDAYS.map((day) => [day, hours])) as Schedule;
@@ -89,7 +90,7 @@ describe("StoreDetailsPage", () => {
       expect(within(week).getAllByRole("listitem")).toHaveLength(7);
       expect(within(week).getByText(t("schedule.days.sun")).closest("li")).toHaveTextContent(t("storePage.closedDay"));
       const today = within(week).getAllByRole("listitem").find((item) => item.getAttribute("aria-current") === "date")!;
-      expect(today).toHaveTextContent(t(`schedule.days.${todayWeekday()}`));
+      expect(today).toHaveTextContent(t(`schedule.days.${todayWeekday(NOW)}`));
 
       await userEvent.keyboard("{Escape}");
       expect(screen.queryByTestId("week-hours")).not.toBeInTheDocument();
@@ -97,7 +98,7 @@ describe("StoreDetailsPage", () => {
     });
 
     it("says closed today and when it opens next", async () => {
-      const today = todayWeekday();
+      const today = todayWeekday(NOW);
       const pickup = { ...everyDay({ open: "09:00", close: "12:00" }), [today]: null } as Schedule;
       renderPage({ store: { ...STORE, pickup_schedule: pickup } });
       const item = await screen.findByTestId("info-pickup");
@@ -207,7 +208,7 @@ describe("StoreDetailsPage", () => {
 
     it.each([
       ["paused", { orders_paused: true, orders_paused_until: null }],
-      ["closed today", { opening_schedule: { ...everyDay({ open: "00:00", close: "24:00" }), [todayWeekday()]: null } as Schedule }],
+      ["closed today", { opening_schedule: { ...everyDay({ open: "00:00", close: "24:00" }), [todayWeekday(NOW)]: null } as Schedule }],
     ])("shows grayscale cards with a disabled + while the store is %s", async (_label, change) => {
       renderPage({ store: { ...STORE, ...change } });
       await screen.findAllByText("Jogurt");

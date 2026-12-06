@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import TodayCards from "./TodayCards.js";
 import { CreditsProvider } from "../../context/CreditsContext.js";
 import { makeCreditSummary, makeUser, renderWithProviders, t } from "../../test/utils.js";
+import { NOON, freezeClock, inMinutes as minutesFromNow } from "../../test/clock.js";
 import type { CreditSummary, StoreHomeToday } from "../../types/index.js";
 
 const TODAY: StoreHomeToday = {
@@ -27,7 +28,8 @@ const renderCards = (today: StoreHomeToday | null, credits: Partial<CreditSummar
 
 const card = (testId: string) => within(screen.getByTestId(testId));
 const lineOf = (testId: string) => card(testId).getByTestId("today-card-line").textContent;
-const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60000 + 20000).toISOString();
+// From the frozen test clock (test/clock.ts).
+const inMinutes = (minutes: number) => minutesFromNow(minutes).toISOString();
 
 describe("TodayCards", () => {
   it("shows the title with today's date and five link cards with their numbers", async () => {
@@ -36,7 +38,7 @@ describe("TodayCards", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Danas" })).toBeInTheDocument();
     expect(screen.getByTestId("today-pending")).toHaveAttribute("href", "/orders?status=Pending");
     expect(card("today-pending").getByText("3")).toBeInTheDocument();
-    expect(lineOf("today-pending")).toBe("Prva ističe za 9 min");
+    expect(lineOf("today-pending")).toBe("Prva ističe za 8 min");
     // Like every other card: no orange frame or line.
     expect(screen.getByTestId("today-pending")).toHaveClass("border-neutral-100");
     expect(card("today-pending").getByTestId("today-card-line")).toHaveClass("text-neutral-600");
@@ -57,14 +59,31 @@ describe("TodayCards", () => {
   });
 
   it("shows a later deadline as a time, and quiet cards when nothing waits", () => {
+    freezeClock(NOON);
     const { unmount } = renderCards({ ...TODAY, first_deadline: inMinutes(120) });
-    expect(lineOf("today-pending")).toMatch(/^Prva ističe (danas|sutra) u \d{2}:\d{2}$/);
+    expect(lineOf("today-pending")).toBe("Prva ističe danas u 14:00");
     unmount();
 
     renderCards({ ...TODAY, pending: 0, to_prepare: 0, hand_over_courier: 0, hand_over_pickup: 0 });
     expect(lineOf("today-pending")).toBe(t("storeHome.today.pendingNone"));
     expect(lineOf("today-prepare")).toBe(t("storeHome.today.prepareNone"));
     expect(lineOf("today-hand-over")).toBe(t("storeHome.today.handOverNone"));
+  });
+
+  it("says tomorrow for a deadline after midnight", () => {
+    // Thursday 22:30: two hours later is Friday 00:30.
+    freezeClock(new Date(2030, 0, 10, 22, 30));
+    renderCards({ ...TODAY, first_deadline: inMinutes(120) });
+    expect(lineOf("today-pending")).toBe("Prva ističe sutra u 00:30");
+  });
+
+  // Bug: utils/storeHome.ts treats tomorrow as now + 24h, wrong on DST days; fix in the follow-up PR.
+  // Saturday 27 March 2027, 23:30: two hours later is Sunday 01:30, but now + 24h is already Monday
+  // 00:30 (the clocks go forward at 02:00), so the line shows the date instead of "sutra".
+  it.fails("says tomorrow for a deadline after midnight on the evening before the spring DST change", () => {
+    freezeClock(new Date(2027, 2, 27, 23, 30));
+    renderCards({ ...TODAY, first_deadline: inMinutes(120) });
+    expect(lineOf("today-pending")).toBe("Prva ističe sutra u 01:30");
   });
 
   it("shows the month's credits with a bar coloured like the Credits page", async () => {

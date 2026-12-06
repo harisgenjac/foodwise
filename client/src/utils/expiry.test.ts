@@ -10,6 +10,7 @@ import {
   toDateInput,
 } from "./expiry.js";
 import { makeProduct } from "../test/utils.js";
+import { freezeClock } from "../test/clock.js";
 
 describe("expiry utils", () => {
   beforeEach(() => {
@@ -159,5 +160,55 @@ describe("expiry utils", () => {
     expect(formatTimeTyping("09", "09:")).toBe("09");
     expect(formatTimeTyping("9", "09")).toBe("9");
     expect(formatTimeTyping("14:3", "14:30")).toBe("14:3");
+  });
+});
+
+// Today's date by the local clock, at reference instants in Europe/Sarajevo.
+describe("expiry days at reference times", () => {
+  const product = (expiry_date: string) => {
+    const { days_until_expiry: _unused, ...rest } = makeProduct({ expiry_date });
+    return rest;
+  };
+
+  it("at 10:00 counts today as 0 and tomorrow as 1", () => {
+    freezeClock(new Date(2026, 10, 18, 10, 0));
+    expect(dateInDays(0)).toBe("2026-11-18");
+    expect(daysFromToday("2026-11-19")).toBe(1);
+    expect(getDaysUntilExpiry(product("2026-11-18"))).toBe(0);
+  });
+
+  it("at 23:59 still counts the day that is ending as today", () => {
+    freezeClock(new Date(2026, 10, 18, 23, 59));
+    expect(dateInDays(0)).toBe("2026-11-18");
+    expect(dateInDays(1)).toBe("2026-11-19");
+    expect(daysFromToday("2026-11-18")).toBe(0);
+    expect(getDaysUntilExpiry(product("2026-11-19"))).toBe(1);
+  });
+
+  it("at 00:01 has moved on to the new day, across a year end", () => {
+    freezeClock(new Date(2027, 0, 1, 0, 1));
+    expect(dateInDays(0)).toBe("2027-01-01");
+    expect(dateInDays(-1)).toBe("2026-12-31");
+    expect(daysFromToday("2026-12-31")).toBe(-1);
+    expect(getDaysUntilExpiry(product("2026-12-31"))).toBe(-1);
+  });
+
+  it("counts whole days across the spring DST change (a 23-hour day)", () => {
+    freezeClock(new Date(2027, 2, 27, 23, 30)); // Saturday evening before the change
+    expect(dateInDays(1)).toBe("2027-03-28");
+    expect(daysFromToday("2027-03-28")).toBe(1);
+    expect(daysFromToday("2027-03-29")).toBe(2);
+    expect(getDaysUntilExpiry(product("2027-03-29"))).toBe(2);
+  });
+
+  it("counts whole days across the autumn DST change (a 25-hour day)", () => {
+    freezeClock(new Date(2026, 9, 24, 23, 30)); // Saturday evening before the change
+    expect(dateInDays(1)).toBe("2026-10-25");
+    expect(dateInDays(2)).toBe("2026-10-26");
+    expect(daysFromToday("2026-10-26")).toBe(2);
+    expect(getDaysUntilExpiry(product("2026-10-26"))).toBe(2);
+    freezeClock(new Date(2026, 9, 25, 23, 59)); // the long Sunday's last minute
+    expect(dateInDays(1)).toBe("2026-10-26");
+    expect(daysFromToday("2026-10-25")).toBe(0);
   });
 });
