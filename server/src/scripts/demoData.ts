@@ -22,31 +22,14 @@ import { createCreditRequest } from "../services/creditRequests.js";
 import { runReportRequest } from "../services/reportRequests.js";
 import { MISSED_PICKUP_REASON } from "../services/orders/actions.js";
 import { ORDER_CODE_ALPHABET, ORDER_CODE_LENGTH } from "../services/orders/codes.js";
-import { validatePassword } from "../utils/accounts.js";
+import { DEMO_ACCOUNTS, DEMO_EMAILS } from "../utils/demo.js";
 import { creditMonth } from "../utils/creditTime.js";
 import { APP_TIMEZONE, todayInAppTimezone } from "../utils/dates.js";
 import { suggestedImageFor } from "../utils/productImages.js";
 import { everyDay, grantMonthlyPlan, insertAdmin, insertBusiness, insertCompany, cityLookup } from "./seedAccounts.js";
 
-export const DEMO_ACCOUNTS = {
-  admin: "demo.admin@josvrijedi.ba",
-  restaurant: "demo.restoran@josvrijedi.ba",
-  bistro: "demo.bistro@josvrijedi.ba",
-  store: "demo.trgovina@josvrijedi.ba",
-  company: "demo.firma@josvrijedi.ba",
-  branchCentar: "filijala.centar@josvrijedi.ba",
-  branchIlidza: "filijala.ilidza@josvrijedi.ba",
-  branchVisoko: "filijala.visoko@josvrijedi.ba",
-} as const;
-const DEMO_EMAILS = Object.values(DEMO_ACCOUNTS);
-
-// DEMO_PASSWORD, checked like any password the app accepts; throws without a valid one.
-export const demoPasswordFromEnv = (): string => {
-  const password = process.env.DEMO_PASSWORD;
-  const error = validatePassword(password);
-  if (error) throw new Error(`DEMO_PASSWORD is missing or not valid: ${error}`);
-  return password!;
-};
+// The accounts, the password and the demo mode switch live in utils/demo.ts.
+export { DEMO_ACCOUNTS, demoPasswordFromEnv } from "../utils/demo.js";
 
 // ---------- Time (business days and wall-clock hours in APP_TIMEZONE) ----------
 

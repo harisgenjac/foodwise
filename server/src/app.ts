@@ -19,6 +19,7 @@ import statsRoutes from './routes/stats.routes.js'
 import citiesRoutes from './routes/cities.routes.js'
 import companyRoutes from './routes/company.routes.js'
 import eventsRoutes from './routes/events.routes.js'
+import configRoutes from './routes/config.routes.js'
 import { deliveryDevRoutes, deliveryWebhookRoutes } from './routes/delivery.routes.js'
 import { HttpError } from "./utils/httpError.js";
 import { allowedOrigins, checkOrigin } from "./middleware/origin.middleware.js";
@@ -73,6 +74,7 @@ app.use('/api/credits', creditsRoutes)
 app.use('/api/stats', statsRoutes)
 app.use('/api/cities', citiesRoutes)
 app.use('/api/company', companyRoutes)
+app.use('/api/config', configRoutes)
 // Live updates (Server-Sent Events) for the order pages and the notification bell.
 app.use('/api/events', eventsRoutes)
 // The mock courier, for development and tests; never on a deployment.

@@ -1,6 +1,7 @@
 import cron from "node-cron";
 import { seedReferenceData } from "../scripts/referenceData.js";
-import { createDemoData, demoPasswordFromEnv, generateDemoReports } from "../scripts/demoData.js";
+import { createDemoData, generateDemoReports } from "../scripts/demoData.js";
+import { demoPasswordFromEnv, isDemoMode } from "../utils/demo.js";
 import { wipeData } from "../scripts/seedAccounts.js";
 import { listReportFiles, listStoredFiles, removeReportFile, removeStoredFile } from "../services/storage.js";
 import { hashPassword } from "../utils/accounts.js";
@@ -20,7 +21,7 @@ import { inTransaction } from "../utils/transaction.js";
 // Never runs unless DEMO_MODE is exactly "true".
 export const DEMO_RESET_CRON = "0 3 * * *";
 
-export const isDemoMode = () => process.env.DEMO_MODE === "true";
+export { isDemoMode };
 
 export interface DemoResetResult {
   products: number;
