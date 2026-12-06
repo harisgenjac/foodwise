@@ -567,7 +567,7 @@ test.describe("restaurant", () => {
     expect((await steps.nth(1).boundingBox())!.y).toBeGreaterThan((await steps.nth(0).boundingBox())!.y + 100);
     const footer = page.getByRole("contentinfo");
     await footer.scrollIntoViewIfNeeded();
-    const logo = (await footer.getByRole("link", { name: "Još vrijedi, početna" }).boundingBox())!;
+    const logo = (await footer.getByRole("button", { name: "Na vrh stranice" }).boundingBox())!;
     const info = (await footer.getByRole("navigation", { name: "Informacije", exact: true }).boundingBox())!;
     expect(info.y).toBeGreaterThan(logo.y + logo.height - 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(WIDTH);
