@@ -617,7 +617,8 @@
     "pickDateFor": "Pick a date: {{field}}"
   },
   "footer": {
-    "home": "Još vrijedi, home",
+    "toTop": "Back to top of page",
+    "newTab": "(opens in a new tab)",
     "infoLabel": "Information",
     "socialLabel": "Social media",
     "legalLabel": "Legal information",

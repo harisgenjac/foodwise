@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import Footer, { FOOTER_INFO_LINKS, FOOTER_LEGAL_LINKS, FOOTER_SOCIAL_LINKS } from "./Footer.js";
+import Footer, { FOOTER_CONTACT_URL, FOOTER_INFO_LINKS, FOOTER_LEGAL_LINKS, FOOTER_SOCIAL_LINKS } from "./Footer.js";
 import i18n from "../i18n/config.js";
 import { apiMock, makeUser, renderWithProviders, t } from "../test/utils.js";
 
@@ -10,12 +10,13 @@ describe("Footer", () => {
   it("shows the logo, the information and legal links, the social accounts and the copyright", () => {
     renderFooter();
 
-    expect(screen.getByRole("link", { name: t("footer.home") })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("button", { name: t("footer.toTop") })).toBeInTheDocument();
     const info = screen.getByRole("navigation", { name: t("footer.infoLabel") });
-    expect(within(info).getAllByRole("link").map((link) => link.textContent)).toEqual(
+    // The first text node is the visible label (the external link adds a screen reader hint after it).
+    expect(within(info).getAllByRole("link").map((link) => link.firstChild?.textContent)).toEqual(
       FOOTER_INFO_LINKS.map(({ key }) => t(`footer.${key}`)),
     );
-    expect(within(info).getAllByRole("link").map((link) => link.textContent)).toEqual(["O nama", "Podrška", "Kontakt", "Postani partner"]);
+    expect(within(info).getAllByRole("link").map((link) => link.firstChild?.textContent)).toEqual(["O nama", "Podrška", "Kontakt", "Postani partner"]);
     const legal = screen.getByRole("navigation", { name: t("footer.legalLabel") });
     expect(within(legal).getAllByRole("link").map((link) => link.textContent)).toEqual(
       FOOTER_LEGAL_LINKS.map(({ key }) => t(`footer.${key}`)),
@@ -38,6 +39,49 @@ describe("Footer", () => {
       expect(click.defaultPrevented).toBe(true);
     }
     expect(screen.queryByTestId("location")).not.toBeInTheDocument();
+  });
+
+  it("opens Kontakt (LinkedIn) in a new tab and tells screen readers so", () => {
+    renderFooter();
+    const contact = screen.getByRole("link", { name: "Kontakt (otvara se u novoj kartici)" });
+    expect(contact).toHaveAttribute("href", FOOTER_CONTACT_URL);
+    expect(contact).toHaveAttribute("target", "_blank");
+    expect(contact).toHaveAttribute("rel", "noopener noreferrer");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    fireEvent(contact, click);
+    expect(click.defaultPrevented).toBe(false);
+  });
+
+  describe("the logo", () => {
+    const scrollTo = vi.fn();
+    beforeEach(() => vi.stubGlobal("scrollTo", scrollTo));
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      scrollTo.mockReset();
+    });
+
+    it("scrolls smoothly to the top and moves the focus to the page's heading", () => {
+      vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+      renderWithProviders(
+        <>
+          <h1>Narudžbe</h1>
+          <Footer />
+        </>,
+        { route: "/orders", path: "/orders", user: makeUser() },
+      );
+      fireEvent.click(screen.getByRole("button", { name: t("footer.toTop") }));
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+      const heading = screen.getByRole("heading", { name: "Narudžbe" });
+      expect(heading).toHaveFocus();
+      expect(heading).toHaveAttribute("tabindex", "-1");
+    });
+
+    it("jumps without animation when the user prefers reduced motion", () => {
+      vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
+      renderFooter();
+      fireEvent.click(screen.getByRole("button", { name: t("footer.toTop") }));
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    });
   });
 
   it("keeps room above itself for the arch, except where the page ends in a band (flush)", () => {

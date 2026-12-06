@@ -175,9 +175,12 @@ test("the footer shows on another page, below the content and with links that st
   await expect(footer.getByRole("navigation", { name: "Informacije", exact: true }).getByRole("link")).toHaveText([
     "O nama",
     "Podrška",
-    "Kontakt",
+    "Kontakt (otvara se u novoj kartici)",
     "Postani partner",
   ]);
+  const contact = footer.getByRole("link", { name: "Kontakt (otvara se u novoj kartici)" });
+  await expect(contact).toHaveAttribute("href", "https://www.linkedin.com/in/haris-genjac");
+  await expect(contact).toHaveAttribute("target", "_blank");
   await expect(footer.getByRole("navigation", { name: "Pravne informacije" }).getByRole("link")).toHaveCount(5);
   await expect(footer.getByText(`© ${new Date().getFullYear()} Još vrijedi. Sva prava zadržana.`)).toBeVisible();
   await footer.getByRole("link", { name: "O nama" }).click();

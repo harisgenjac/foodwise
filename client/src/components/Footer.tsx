@@ -1,17 +1,25 @@
 import type { MouseEvent, ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Logo from "./brand/Logo.js";
 import { BRAND_NAME } from "../utils/brand.js";
 
 // A footer link. TODO: none of these pages or accounts exist yet; give each its `href` (or turn it
 // into a router link) once it does. Until then they render as links that do not navigate.
+// `external` opens the link in a new tab.
 interface FooterLink {
   key: string;
   href?: string;
+  external?: boolean;
 }
 
-export const FOOTER_INFO_LINKS: FooterLink[] = [{ key: "about" }, { key: "support" }, { key: "contact" }, { key: "partner" }];
+export const FOOTER_CONTACT_URL = "https://www.linkedin.com/in/haris-genjac";
+
+export const FOOTER_INFO_LINKS: FooterLink[] = [
+  { key: "about" },
+  { key: "support" },
+  { key: "contact", href: FOOTER_CONTACT_URL, external: true },
+  { key: "partner" },
+];
 export const FOOTER_LEGAL_LINKS: FooterLink[] = [
   { key: "terms" },
   { key: "privacy" },
@@ -83,7 +91,18 @@ const stayHere = (href: string | undefined) => (event: MouseEvent<HTMLAnchorElem
   if (!href) event.preventDefault();
 };
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
+// The footer logo scrolls the window to the top (instantly with reduced motion) and moves the focus
+// to the page's first heading (or <main>), so keyboard and screen reader users start there too.
+function scrollToTop() {
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  const target = document.querySelector<HTMLElement>("h1") ?? document.querySelector<HTMLElement>("main");
+  if (!target) return;
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+}
+
+const FOCUS ="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
 
 // The faint outline food drawings behind the footer (as in the hero). Decorative.
 function FooterDoodles() {
@@ -143,25 +162,34 @@ function Footer({ flush = false, bottomNavSpace = false }: FooterProps) {
       <FooterDoodles />
 
       <div className="relative grid grid-cols-1 items-center justify-items-center gap-6 px-6 pt-7 pb-10 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-12">
-        <Link
-          to="/dashboard"
-          aria-label={t("footer.home")}
-          className={`inline-flex items-center gap-3 rounded-lg text-white md:justify-self-start ${FOCUS}`}
+        <button
+          type="button"
+          onClick={scrollToTop}
+          aria-label={t("footer.toTop")}
+          className={`inline-flex cursor-pointer items-center gap-3 rounded-lg text-white md:justify-self-start ${FOCUS}`}
         >
           <Logo variant="mark" decorative className="h-14 w-14" />
           <span className="text-[22px] font-extrabold tracking-[-0.3px]">
             {firstWord} <span className="text-lime">{rest.join(" ")}</span>
           </span>
-        </Link>
+        </button>
 
         <div className="flex flex-col items-center gap-[18px]">
           <nav
             aria-label={t("footer.infoLabel")}
             className="flex flex-wrap justify-center gap-x-8 font-condensed text-[21px] font-extrabold tracking-[0.6px] uppercase"
           >
-            {FOOTER_INFO_LINKS.map(({ key, href }) => (
-              <a key={key} href={href ?? "#"} onClick={stayHere(href)} className={`inline-flex min-h-11 items-center text-white hover:text-lime ${FOCUS}`}>
+            {FOOTER_INFO_LINKS.map(({ key, href, external }) => (
+              <a
+                key={key}
+                href={href ?? "#"}
+                onClick={stayHere(href)}
+                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className={`inline-flex min-h-11 items-center text-white hover:text-lime ${FOCUS}`}
+              >
                 {t(`footer.${key}`)}
+                {external && " "}
+                {external && <span className="sr-only">{t("footer.newTab")}</span>}
               </a>
             ))}
           </nav>
