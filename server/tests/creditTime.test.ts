@@ -43,3 +43,42 @@ describe("credit day boundary (Europe/London)", () => {
     expect(monthEnd("2026-12-01")).toBe("2026-12-31");
   });
 });
+
+// The credit day and month of the system clock (as the routes take them), faked at instants given
+// in UTC with the Sarajevo wall time in the comments (CET = UTC+1, CEST = UTC+2).
+describe("credit day and month on the system clock", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["Tue 10:00", "2026-12-01T09:00:00Z", "2026-12-01", "2026-12-01"],
+    ["Tue 23:59", "2026-12-01T22:59:00Z", "2026-12-01", "2026-12-01"],
+    // The Sarajevo day has changed, the credit day only at 01:00.
+    ["Wed 00:01", "2026-12-01T23:01:00Z", "2026-12-01", "2026-12-01"],
+    ["Wed 01:01", "2026-12-02T00:01:00Z", "2026-12-02", "2026-12-01"],
+    // The credit month changes at 01:00 on the 1st.
+    ["Tue 1 Dec 00:30", "2026-11-30T23:30:00Z", "2026-11-30", "2026-11-01"],
+    ["Tue 1 Dec 01:30", "2026-12-01T00:30:00Z", "2026-12-01", "2026-12-01"],
+    ["Sat 10:00", "2026-12-05T09:00:00Z", "2026-12-05", "2026-12-01"],
+    ["Sun 23:59", "2026-12-06T22:59:00Z", "2026-12-06", "2026-12-01"],
+    // Spring DST Sunday: 02:00 CET -> 03:00 CEST (London 01:00 GMT -> 02:00 BST).
+    ["Sun 28 Mar 2027 00:30 CET", "2027-03-27T23:30:00Z", "2027-03-27", "2027-03-01"],
+    ["Sun 28 Mar 2027 01:59 CET", "2027-03-28T00:59:00Z", "2027-03-28", "2027-03-01"],
+    ["Sun 28 Mar 2027 03:00 CEST", "2027-03-28T01:00:00Z", "2027-03-28", "2027-03-01"],
+    ["Mon 29 Mar 2027 00:59 CEST", "2027-03-28T22:59:00Z", "2027-03-28", "2027-03-01"],
+    // Autumn DST Sunday: 03:00 CEST -> 02:00 CET (London 02:00 BST -> 01:00 GMT).
+    ["Sun 25 Oct 2026 00:30 CEST", "2026-10-24T22:30:00Z", "2026-10-24", "2026-10-01"],
+    ["Sun 25 Oct 2026 01:30 CEST", "2026-10-24T23:30:00Z", "2026-10-25", "2026-10-01"],
+    ["Sun 25 Oct 2026 02:30 CET (the second 02:30)", "2026-10-25T01:30:00Z", "2026-10-25", "2026-10-01"],
+    ["Mon 26 Oct 2026 00:59 CET", "2026-10-25T23:59:00Z", "2026-10-25", "2026-10-01"],
+  ])("%s", (_, instant, day, month) => {
+    vi.setSystemTime(new Date(instant));
+    expect(creditDay(new Date())).toBe(day);
+    expect(creditMonth(new Date())).toBe(month);
+  });
+});

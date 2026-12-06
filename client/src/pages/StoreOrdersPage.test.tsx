@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import StoreOrdersPage from "./StoreOrdersPage.js";
 import { apiMock, makeOrder, makeOrderItem, makeUser, renderWithProviders, t } from "../test/utils.js";
+import { inMinutes as minutesFromNow } from "../test/clock.js";
 import type { Order } from "../types/index.js";
 
 const STORE = makeUser({ role: "STORE" });
@@ -19,7 +20,8 @@ const lastParams = () =>
 const card = (code: string) =>
   screen.getAllByTestId("order-card").find((element) => within(element).queryByText(new RegExp(code)))!;
 const row = (code: string, key: string) => within(card(code)).getByTestId(`order-row-${key}`);
-const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60000).toISOString();
+// From the frozen test clock (test/clock.ts), so the fixtures below agree with the page.
+const inMinutes = (minutes: number) => minutesFromNow(minutes).toISOString();
 
 const PENDING = makeOrder({
   id: 1,
@@ -43,9 +45,9 @@ const CONFIRMED = makeOrder({
   id: 2,
   code: "BBBB",
   status: "Confirmed",
-  pickup_at: new Date(Date.now() - 3600000).toISOString(),
+  pickup_at: inMinutes(-60),
   business_name: "Bistro Javorak",
-  prepared_at: new Date(Date.now() - 7200000).toISOString(),
+  prepared_at: inMinutes(-120),
   in_preparation: true,
 });
 const IN_DELIVERY = makeOrder({ id: 3, code: "CCCC", status: "InDelivery", fulfilment_method: "DELIVERY" });

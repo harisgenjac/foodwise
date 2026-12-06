@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, runId, storageState } from "../support/accounts.js";
 import { apiAs, cancelOrder, createProduct, recordShopSale, setProductPrice } from "../support/api.js";
+import { PICKUP_SLOT_MINUTES, skipUnlessMinutesLeft } from "../support/timeGuard.js";
 import { addToCart, checkout, emptyCart, open, pickupSlots, searchMarketplace, sentOrderId, settleOverlays, toast } from "../support/ui.js";
 
 // The restaurant's cart (docs/product.md): one store per cart, how the cart follows the store's
@@ -63,6 +64,8 @@ test.describe("cart", () => {
   });
 
   test("takes a new price and less stock with a toast, and a sold-out product must be removed", async () => {
+    // It picks a pickup slot and sends (today; none is left after 23:30).
+    skipUnlessMinutesLeft(PICKUP_SLOT_MINUTES, "no pickup time left today");
     const id = runId();
     const chicken = `E2E Piletina ${id}`;
     const milk = `E2E Mlijeko ${id}`;
@@ -104,6 +107,8 @@ test.describe("cart", () => {
   });
 
   test("with partial fulfilment off, a change while sending sends nothing; the cart adjusts and sends", async () => {
+    // It picks a pickup slot and sends (today; none is left after 23:30).
+    skipUnlessMinutesLeft(PICKUP_SLOT_MINUTES, "no pickup time left today");
     const bread = `E2E Hljeb ${runId()}`;
     const storeApi = await apiAs("store");
     const breadProduct = await createProduct(storeApi, { name: bread, quantity: 5 });

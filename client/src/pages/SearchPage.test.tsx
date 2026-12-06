@@ -4,6 +4,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import SearchPage from "./SearchPage.js";
 import { CartProvider } from "../context/CartContext.js";
 import { apiMock, makeCart, makeCartLine, makeProduct, makeUser, renderWithProviders, t } from "../test/utils.js";
+import { NOON, at, freezeClock } from "../test/clock.js";
 import type { Cart, SearchStore } from "../types/index.js";
 
 const makeStore = (overrides: Partial<SearchStore> = {}): SearchStore => ({
@@ -186,20 +187,19 @@ describe("SearchPage", () => {
     expect(within(slider).getByLabelText(t("storePage.next"))).toBeInTheDocument();
   });
 
-  // TODO: skipped until the time-of-day dependency is fixed (fails on CI near midnight Sarajevo time).
-  it.skip("marks a paused or closed store, with grayscale cards and a disabled +", async () => {
-    const inAnHour = new Date(Date.now() + 60 * 60 * 1000);
-    const time = `${String(inAnHour.getHours()).padStart(2, "0")}:${String(inAnHour.getMinutes()).padStart(2, "0")}`;
+  it("marks a paused or closed store, with grayscale cards and a disabled +", async () => {
+    // At noon, so a pause ending at 13:00 is today (after midnight it would show the date).
+    freezeClock(NOON);
     renderPage(() => ({
       stores: [
-        makeStore({ orders_paused: true, orders_paused_until: inAnHour.toISOString() }),
+        makeStore({ orders_paused: true, orders_paused_until: at(13, 0).toISOString() }),
         makeStore({ id: 3, business_name: "Voćarna", open_now: false, opens_at: "08:00", opens_on: "tomorrow", products: [makeProduct({ id: 11, name: "Limun" })] }),
         makeStore({ id: 4, business_name: "Otvorena", open_now: true, closes_at: "22:00", products: [makeProduct({ id: 12, name: "Jaja" })] }),
       ],
       total: 3,
     }));
     const [paused, closed, open] = await screen.findAllByTestId("search-store");
-    expect(within(paused!).getByTestId("store-paused-chip")).toHaveTextContent(`Narudžbe pauzirane do ${time}`);
+    expect(within(paused!).getByTestId("store-paused-chip")).toHaveTextContent("Narudžbe pauzirane do 13:00");
     expect(within(closed!).getByTestId("store-closed-chip")).toHaveTextContent("Zatvoreno · otvara sutra u 08:00");
 
     const pausedAdd = within(paused!).getByRole("button", { name: t("search.unavailableAdd", { name: "Piletina" }) });

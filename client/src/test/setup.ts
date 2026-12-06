@@ -3,6 +3,15 @@ import { cleanup, configure } from "@testing-library/react";
 import i18n from "../i18n/config.js";
 import { resetCitiesCache } from "../hooks/useCities.js";
 import { resetAppConfigCache } from "../hooks/useAppConfig.js";
+import { freezeClock } from "./clock.js";
+
+// Date is frozen at NOW (./clock.ts) before the test file loads, so module-level fixtures agree with
+// the tests, and again before every test, since a test's own vi.useFakeTimers() / vi.useRealTimers()
+// replaces it. Only Date: the other timers stay real.
+freezeClock();
+beforeEach(() => {
+  freezeClock();
+});
 
 // No test talks to the server: every file gets this mocked axios instance,
 // and tests set responses through the helpers in ./utils.tsx.
@@ -36,4 +45,6 @@ afterEach(async () => {
   resetCitiesCache();
   resetAppConfigCache();
   await i18n.changeLanguage("bs");
+  // Drop any fake timers a test left behind and keep Date frozen until the next test.
+  freezeClock();
 });

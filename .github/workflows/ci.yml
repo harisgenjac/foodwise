@@ -52,7 +52,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The tests wait out 23:45–00:00 Sarajevo (tests/setup.ts), so leave room for that wait.
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: server
@@ -104,6 +105,9 @@ jobs:
     defaults:
       run:
         working-directory: client
+    env:
+      # Pin the time zone so date and time tests do not depend on the runner (src/test/clock.ts).
+      TZ: Europe/Sarajevo
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

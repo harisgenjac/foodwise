@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import HandoverPage from "./HandoverPage.js";
 import { apiMock, axiosError, makeOrder, makeOrderItem, makeUser, renderWithProviders, t } from "../test/utils.js";
+import { NOW } from "../test/clock.js";
+import { toDateInput } from "../utils/expiry.js";
 import type { Order } from "../types/index.js";
 
 const PREPARED = { status: "Confirmed" as const, prepared_at: "2030-01-01T08:00:00.000Z", in_preparation: true };
@@ -287,8 +289,7 @@ describe("HandoverPage Predano", () => {
   it("asks for today's handovers first, then sends the search and the date", async () => {
     renderPage({ completed: handedOver });
     await openHistory();
-    const today = new Date();
-    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const iso = toDateInput(NOW);
     expect(historyParams()[0]).toMatchObject({ scope: "completed", q: "", date: iso, limit: 12 });
 
     await userEvent.type(screen.getByRole("searchbox", { name: t("handover.history.searchLabel") }), "javorak");

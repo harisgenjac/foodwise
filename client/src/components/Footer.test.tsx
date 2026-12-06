@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import Footer, { FOOTER_CONTACT_URL, FOOTER_INFO_LINKS, FOOTER_LEGAL_LINKS, FOOTER_SOCIAL_LINKS } from "./Footer.js";
 import i18n from "../i18n/config.js";
 import { apiMock, makeUser, renderWithProviders, t } from "../test/utils.js";
+import { NOW } from "../test/clock.js";
 
 describe("Footer", () => {
   const renderFooter = (props: { flush?: boolean; bottomNavSpace?: boolean } = {}) =>
@@ -25,7 +26,7 @@ describe("Footer", () => {
     expect(within(social).getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(
       FOOTER_SOCIAL_LINKS.map(({ name }) => name),
     );
-    expect(screen.getByText(`© ${new Date().getFullYear()} Još vrijedi. Sva prava zadržana.`)).toBeInTheDocument();
+    expect(screen.getByText(`© ${NOW.getFullYear()} Još vrijedi. Sva prava zadržana.`)).toBeInTheDocument();
     // The footer asks the server for nothing.
     expect(apiMock.get.mock.calls.map(([url]) => url).filter((url) => url !== "/users/me" && url !== "/cities" && url !== "/cart")).toEqual([]);
   });
@@ -99,6 +100,6 @@ describe("Footer", () => {
     renderFooter();
     expect(screen.getByRole("link", { name: "About us" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "How we calculate impact" })).toBeInTheDocument();
-    expect(screen.getByText(`© ${new Date().getFullYear()} Još vrijedi. All rights reserved.`)).toBeInTheDocument();
+    expect(screen.getByText(`© ${NOW.getFullYear()} Još vrijedi. All rights reserved.`)).toBeInTheDocument();
   });
 });

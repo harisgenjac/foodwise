@@ -1,12 +1,16 @@
 import { expect, request, test } from "@playwright/test";
 import { API_URL, uniqueName } from "../support/accounts.js";
 import { apiAs, cancelOrder, createProduct, createStoreWithoutPlan, sendOrder } from "../support/api.js";
+import { PICKUP_SLOT_MINUTES, skipUnlessMinutesLeft } from "../support/timeGuard.js";
 import { addToCart, checkout, open, reload, toast } from "../support/ui.js";
 
 // At most 10 Pending orders per restaurant (docs/product.md): the cart warns from
 // 8 on and the 11th is refused. A fresh restaurant, so the count starts at zero (the seeded one
 // keeps pending orders from other specs).
 test("the cart warns near the pending-order limit and refuses the order past it", async ({ browser }) => {
+  // The ten filler orders (pickup today at 23:59) and the cart's pickup slot need time left today:
+  // skipped here, before anything is sent, rather than halfway in sendOrder or checkout.
+  skipUnlessMinutesLeft(PICKUP_SLOT_MINUTES, "no pickup time left today");
   const productName = uniqueName("E2E Brašno");
   const storeApi = await apiAs("store");
   await createProduct(storeApi, { name: productName, quantity: 10, unit: "kg" });

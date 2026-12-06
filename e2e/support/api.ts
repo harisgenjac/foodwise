@@ -4,6 +4,7 @@
 import { expect, request, type APIRequestContext, type APIResponse } from "@playwright/test";
 import { API_URL, PASSWORD, runId, storageState, type SeededRole } from "./accounts.js";
 import { isoDate } from "./dates.js";
+import { skipUnlessPickupAhead } from "./timeGuard.js";
 
 // The JSON body of a successful response; fails the test with the server's answer otherwise.
 export const ok = async <T>(response: APIResponse): Promise<T> => {
@@ -101,8 +102,10 @@ export const myId = async (api: APIRequestContext) => {
 
 // Sends a one-item order as a restaurant (restaurants pay no credits) at the product's current
 // price, with partial fulfilment off; pickup today (the only day a pickup can be) at 23:59 unless a
-// time is given.
+// time is given. Skips the calling test when the pickup is less than ORDER_ANSWER_MINUTES away (a
+// Pending order is rejected automatically at its pickup time): for 23:59, from 23:50.
 export const sendOrder = async (api: APIRequestContext, productId: number, quantity: number, pickupTime = "23:59") => {
+  skipUnlessPickupAhead(pickupTime);
   const pickupDate = isoDate(0);
   const { product } = await ok<{ product: { discounted_price: string } }>(await api.get(`/api/products/${productId}`));
   const { order } = await ok<{ order: { id: number; code: string } }>(
@@ -128,12 +131,14 @@ export const orderCode = async (api: APIRequestContext, productName: string) => 
 };
 
 // Sends one order of several products of one store straight through the API (the screens send it
-// from the cart), each at its shown price, pickup today at 23:59.
+// from the cart), each at its shown price, pickup today at 23:59. Skips the calling test from 23:50,
+// like sendOrder.
 export const sendOrderOf = async (
   api: APIRequestContext,
   lines: { productId: number; quantity: number; unitPrice: number }[],
   acceptPartial = true,
 ) => {
+  skipUnlessPickupAhead("23:59");
   const { order } = await ok<{ order: { id: number; code: string } }>(
     await api.post("/api/orders", {
       data: {

@@ -1,6 +1,7 @@
 import request from "supertest";
 import app from "../src/app.js";
 import pool from "../src/config/db.js";
+import { localWeekdayAndTime } from "../src/utils/schedule.js";
 import { cleanupUsers, createProduct, futureDate, insertOrderItem, registerAndLogin, userId, type Agent } from "./helpers.js";
 
 const STORE = "store-home-store@test.com";
@@ -87,7 +88,7 @@ describe("GET /api/stats/store-home", () => {
 
     const { today } = await home();
     expect(today).toMatchObject({ pending: 2, to_prepare: 3, hand_over_pickup: 1, hand_over_courier: 1 });
-    expect(new Date(today.first_ready_at).getHours()).toBe(0);
+    expect(localWeekdayAndTime(new Date(today.first_ready_at)).time.slice(0, 2)).toBe("00");
     expect(today.first_deadline).not.toBeNull();
   });
 

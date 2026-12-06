@@ -48,3 +48,65 @@ describe("parseReadyAt", () => {
     expect(parseReadyAt("2026-11-16T22:00:00.000Z", closingAt("24:00"), NOW).error).toBeUndefined(); // 23:00
   });
 });
+
+// parseReadyAt with the default `now` (the system clock), faked at instants in Europe/Sarajevo.
+// Instants are UTC; the comments give the Sarajevo wall time (CET = UTC+1, CEST = UTC+2).
+describe("parseReadyAt on the system clock", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const ok = (value: string, schedule: Schedule | null = null) => expect(parseReadyAt(value, schedule).error).toBeUndefined();
+  const refused = (value: string, schedule: Schedule | null = null) =>
+    expect(parseReadyAt(value, schedule)).toEqual({ error: READY_TIME_INVALID });
+  const sunday = (close: string): Schedule => ({ ...closingAt(close), mon: null, sun: { open: "00:00", close } });
+
+  it("in the morning takes a time later today", () => {
+    vi.setSystemTime(new Date("2026-12-01T09:00:00Z")); // Tue 10:00
+    ok("2026-12-01T09:30:00Z"); // 10:30
+    refused("2026-12-01T08:50:00Z"); // 09:50, ten minutes ago
+  });
+
+  it("from 23:55, five minutes ahead is already tomorrow", () => {
+    vi.setSystemTime(new Date("2026-12-01T22:55:00Z")); // Tue 23:55
+    ok("2026-12-01T22:58:00Z"); // 23:58
+    refused("2026-12-01T23:00:00Z"); // Wed 00:00
+  });
+
+  it("at 00:01 takes the new Sarajevo day, and the two minutes of slack do not reach back into yesterday", () => {
+    vi.setSystemTime(new Date("2026-12-01T23:01:00Z")); // Wed 2 Dec 00:01 (UTC still Tue)
+    ok("2026-12-01T23:30:00Z"); // Wed 00:30
+    refused("2026-12-01T22:59:30Z"); // Tue 23:59:30, within the slack but yesterday
+    // Wednesday's hours apply (closingAt has hours on Monday only: Wednesday has none).
+    ok("2026-12-02T10:30:00Z", { ...closingAt("12:00"), mon: null, wed: { open: "08:00", close: "12:00" } }); // 11:30
+    refused("2026-12-02T11:30:00Z", { ...closingAt("12:00"), mon: null, wed: { open: "08:00", close: "12:00" } }); // 12:30
+  });
+
+  it("on a weekend uses that day's closing time", () => {
+    vi.setSystemTime(new Date("2026-12-06T09:00:00Z")); // Sun 10:00
+    ok("2026-12-06T12:00:00Z", sunday("13:00")); // 13:00, the closing time itself
+    refused("2026-12-06T12:30:00Z", sunday("13:00")); // 13:30
+  });
+
+  it("on the spring DST Sunday (02:00 -> 03:00) reads the ready time in summer time", () => {
+    vi.setSystemTime(new Date("2027-03-28T00:30:00Z")); // Sun 01:30 CET
+    ok("2027-03-28T01:30:00Z"); // 03:30 CEST, an hour later
+    ok("2027-03-28T00:59:00Z", sunday("03:00")); // 01:59 CET
+    refused("2027-03-28T01:30:00Z", sunday("03:00")); // 03:30 CEST, after closing
+    ok("2027-03-28T21:59:00Z"); // 23:59 CEST
+    refused("2027-03-28T22:00:00Z"); // Mon 00:00
+  });
+
+  it("on the autumn DST Sunday (03:00 -> 02:00) compares instants, not wall times", () => {
+    vi.setSystemTime(new Date("2026-10-25T00:30:00Z")); // Sun 02:30 CEST
+    ok("2026-10-25T01:15:00Z"); // 02:15 CET, 45 minutes later on the clock that went back
+    ok("2026-10-25T22:59:00Z"); // 23:59 CET
+    refused("2026-10-25T23:00:00Z"); // Mon 00:00
+    vi.setSystemTime(new Date("2026-10-25T01:30:00Z")); // Sun 02:30 CET
+    refused("2026-10-25T00:45:00Z"); // 02:45 CEST: later on the wall clock, but 45 minutes ago
+  });
+});

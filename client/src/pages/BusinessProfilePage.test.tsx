@@ -5,6 +5,7 @@ import MyProfilePage from "./MyProfilePage.js";
 import AppToaster from "../components/AppToaster.js";
 import { CreditsProvider } from "../context/CreditsContext.js";
 import { apiMock, axiosError, makeCreditSummary, makeUser, renderWithProviders, t } from "../test/utils.js";
+import { NOON, at, freezeClock } from "../test/clock.js";
 import type { LocationMapProps } from "../components/profile/LocationMap.js";
 import type { CreditRequest, CreditSummary, User } from "../types/index.js";
 
@@ -303,14 +304,13 @@ describe("BusinessProfilePage", () => {
       );
     });
 
-    // TODO: skipped until the time-of-day dependency is fixed (fails on CI near midnight Sarajevo time).
-    it.skip("shows Pauzirano do <time> for a timed pause", async () => {
-      const until = new Date(Date.now() + 60 * 60 * 1000);
-      renderProfile({ ...STORE, orders_paused: true, orders_paused_until: until.toISOString() });
+    it("shows Pauzirano do <time> for a timed pause", async () => {
+      // At noon, so a pause ending at 13:00 is today (after midnight it would show the date).
+      freezeClock(NOON);
+      renderProfile({ ...STORE, orders_paused: true, orders_paused_until: at(13, 0).toISOString() });
       await loaded();
       await open("orders");
-      const time = `${String(until.getHours()).padStart(2, "0")}:${String(until.getMinutes()).padStart(2, "0")}`;
-      expect(within(screen.getByTestId("order-pause")).getByText(`Pauzirano do ${time}`)).toBeInTheDocument();
+      expect(within(screen.getByTestId("order-pause")).getByText("Pauzirano do 13:00")).toBeInTheDocument();
     });
   });
 

@@ -3,6 +3,7 @@ import app from "../src/app.js";
 import bcrypt from "bcrypt";
 import pool from "../src/config/db.js";
 import { creditMonth } from "../src/utils/creditTime.js";
+import { todayInAppTimezone } from "../src/utils/dates.js";
 import { generateOrderCode } from "../src/services/orders/codes.js";
 
 export type Agent = ReturnType<typeof request.agent>;
@@ -100,19 +101,17 @@ export const cityId = async (name: string): Promise<number> => {
   return result.rows[0]!.id;
 };
 
-// Dates relative to today, so the tests never go stale. Built from the local
-// date (not toISOString, which is UTC) so they agree with CURRENT_DATE around midnight.
+// Dates relative to today, so the tests never go stale. Built from today in APP_TIMEZONE (not the
+// process time zone, nor toISOString, which is UTC) so they agree with CURRENT_DATE (the database
+// session runs in APP_TIMEZONE). The day arithmetic is done in UTC, where every day has 24 hours.
 export const futureDate = (days = 30) => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+  const [year, month, day] = todayInAppTimezone().split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 };
 
 // A pickup time the server accepts: today, later than now (a pickup is only for today; test stores
-// have no pickup hours, so any time today fits). Tests sending pickup orders fail in the day's
-// last minute.
+// have no pickup hours, so any time today fits). The day's last minutes are kept free of tests by
+// the guard in tests/setup.ts.
 export const laterToday = () => `${futureDate(0)}T23:59`;
 
 export const productPayload = (overrides: Record<string, unknown> = {}) => ({
