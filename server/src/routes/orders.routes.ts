@@ -18,9 +18,10 @@ import {
   unprepareOrderRoute,
 } from "../controllers/orders.controller.js";
 import { authenticate, authorize } from "../middleware/auth.middleware.js";
+import { rateLimiters } from "../middleware/rateLimit.middleware.js";
 
 const router = express.Router();
-router.post("/", authenticate, authorize("RESTAURANT"), createOrder);
+router.post("/", authenticate, authorize("RESTAURANT"), rateLimiters.demo.orders, createOrder);
 router.get("/mine", authenticate, authorize("RESTAURANT"), getMineOrders);
 router.get("/mine/summary", authenticate, authorize("RESTAURANT"), getMineOrdersSummary);
 router.get("/store", authenticate, authorize("STORE"), getStoreOrders);

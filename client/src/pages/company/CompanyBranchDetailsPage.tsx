@@ -54,6 +54,8 @@ import { CARD_PAGE_SIZE } from "../../utils/pagination.js";
 import { formatSavedFood } from "../../utils/savedFood.js";
 import { formatDateTime } from "../../utils/admin.js";
 import { hoursText } from "../../utils/schedule.js";
+import DemoLockButton from "../../components/common/DemoLockButton.js";
+import { isProtectedDemoAccount, useAppConfig } from "../../hooks/useAppConfig.js";
 import type { BranchDetails, Order, Product } from "../../types/index.js";
 
 type Dialog = "edit" | "password" | "invitation" | "deactivate" | "reactivate" | null;
@@ -177,6 +179,7 @@ function InfoItem({ icon: Icon, label, value }: { icon: LucideIcon; label: strin
 function CompanyBranchDetailsPage() {
   const { id } = useParams();
   const { t, i18n } = useTranslation();
+  const config = useAppConfig();
   const [details, setDetails] = useState<BranchDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -211,13 +214,16 @@ function CompanyBranchDetailsPage() {
 
   const closeDialog = () => setDialog(null);
 
-  // One action at a time; the server's message (or refusal) is a toast, then a reload.
-  const run = async (request: () => Promise<{ data: { message: string } }>) => {
+  // One action at a time; the server's message (or refusal) is a toast, then a reload. An action
+  // that emails the branch says on the demo site that no email went out.
+  const run = async (request: () => Promise<{ data: { message: string } }>, sendsEmail = false) => {
     if (busy) return;
     setBusy(true);
     try {
       const response = await request();
-      toast.success(response.data.message);
+      toast.success(
+        sendsEmail && config.demoMode ? `${response.data.message} ${t("demo.noEmail")}` : response.data.message,
+      );
       closeDialog();
       await load();
     } catch (err) {
@@ -258,6 +264,8 @@ function CompanyBranchDetailsPage() {
   // only possible for an active branch (a blocked or deactivated login cannot use it).
   const neverLoggedIn = !branch.last_login_at;
   const canResendInvitation = neverLoggedIn && branch.status === "active";
+  // A seeded demo branch on the demo site keeps its login and stays active (the server refuses it too).
+  const demoLocked = isProtectedDemoAccount(config, branch.email);
   const savedUnits = formatSavedFood(stats.saved_this_month, t("dashboard.piecesShort"), i18n.language);
   const staffName = `${branch.first_name ?? ""} ${branch.last_name ?? ""}`.trim();
   const tabs = [
@@ -300,9 +308,12 @@ function CompanyBranchDetailsPage() {
           !isDeactivated && (
             <TipButton
               label={t("company.branchDetails.deactivateBranch")}
-              onClick={() => setDialog("deactivate")}
+              {...(demoLocked && { tip: t("demo.notAvailable"), "aria-disabled": true })}
+              onClick={() => !demoLocked && setDialog("deactivate")}
               data-testid="hero-deactivate"
-              className="flex h-12 w-12 cursor-pointer items-center justify-center self-start rounded-full border border-danger-300/70 text-danger-200 transition-colors hover:bg-danger-500/15 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lime"
+              className={`flex h-12 w-12 items-center justify-center self-start rounded-full border border-danger-300/70 text-danger-200 transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lime ${
+                demoLocked ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-danger-500/15"
+              }`}
             >
               <Power className="h-5 w-5" aria-hidden="true" />
             </TipButton>
@@ -314,15 +325,15 @@ function CompanyBranchDetailsPage() {
             <PencilLine className="h-4 w-4" aria-hidden="true" />
             {t("company.branchDetails.edit")}
           </button>
-          <button type="button" onClick={() => setDialog("password")} className={GHOST_BUTTON}>
+          <DemoLockButton locked={demoLocked} onClick={() => setDialog("password")} className={GHOST_BUTTON}>
             <KeyRound className="h-4 w-4" aria-hidden="true" />
             {t("company.branchDetails.setPassword")}
-          </button>
+          </DemoLockButton>
           {canResendInvitation && (
-            <button type="button" onClick={() => setDialog("invitation")} className={GHOST_BUTTON}>
+            <DemoLockButton locked={demoLocked} onClick={() => setDialog("invitation")} className={GHOST_BUTTON}>
               <Send className="h-4 w-4" aria-hidden="true" />
               {t("company.branchDetails.resendInvitation")}
-            </button>
+            </DemoLockButton>
           )}
         </div>
       </CompanyHero>
@@ -424,15 +435,15 @@ function CompanyBranchDetailsPage() {
               <li>{t("company.branchDetails.deactivateLogin")}</li>
               <li>{t("company.branchDetails.deactivateCredits")}</li>
             </ul>
-            <button
-              type="button"
+            <DemoLockButton
+              locked={demoLocked}
               onClick={() => setDialog("deactivate")}
               data-testid="deactivate-branch"
               className={`inline-flex h-11 w-fit cursor-pointer items-center gap-2 rounded-full border border-danger-300 bg-white px-5 text-sm font-bold text-danger-700 transition-colors hover:bg-danger-50 ${FOCUS_RING}`}
             >
               <Power className="h-4 w-4" aria-hidden="true" />
               {t("company.branchDetails.deactivateBranch")}
-            </button>
+            </DemoLockButton>
           </>
         )}
       </section>
@@ -466,7 +477,7 @@ function CompanyBranchDetailsPage() {
           confirmLabel={t("company.branchDetails.confirmSend")}
           cancelLabel={t("admin.common.cancel")}
           busy={busy}
-          onConfirm={() => run(() => api.post(`/company/branches/${branch.id}/invitation`))}
+          onConfirm={() => run(() => api.post(`/company/branches/${branch.id}/invitation`), true)}
           onClose={closeDialog}
         />
       )}

@@ -78,6 +78,25 @@ It replaces an earlier demo and leaves other accounts alone. Log in as `demo.res
 
 On the public demo site set `DEMO_MODE=true` as well: the server then resets the demo every night at 03:00 (Europe/Sarajevo), wiping everything visitors changed, in one transaction. To run that reset by hand: `npm run demo:reset` (it refuses unless `DEMO_MODE=true`, because it empties the whole database). Never set `DEMO_MODE` on a real deployment.
 
+### Public demo site (`DEMO_MODE=true`)
+
+With `DEMO_MODE=true` (and `DEMO_PASSWORD`) the login page shows a **Demo nalozi** card. Visitors pick a role and log in with one click:
+
+| Role on the card | Account | What to try |
+|---|---|---|
+| Restoran | `demo.restoran@josvrijedi.ba` | ordering food from stores |
+| Prodavnica | `demo.trgovina@josvrijedi.ba` | posting products, accepting orders, handover |
+| Centrala firme | `demo.firma@josvrijedi.ba` | branches, their credits and reports |
+| Administrator | `demo.admin@josvrijedi.ba` | users, companies, credits, announcements |
+
+All of them use the password from `DEMO_PASSWORD`, which the card shows (it comes from `GET /api/config`; nothing about the demo is in the client bundle). In demo mode the server also:
+- keeps the logins of all 8 seeded accounts (also `demo.bistro@` and the branch logins) as they are: no password changes, reset links, blocking or deactivation (403 "Not available in the demo version."), and the UI shows these controls locked;
+- creates new accounts only with a temporary password (no invitations);
+- never emails a real inbox: emails are only logged (one line each) or go to a mail catcher with `EMAIL_PROVIDER=smtp`; `EMAIL_PROVIDER=resend` stops the server;
+- adds rate limits on login and on creating things, per IP and user (the numbers are in `docs/backend.md`, Request pipeline).
+
+Everything visitors create disappears at the nightly reset, uploaded files included.
+
 ## Project structure
 
 ```

@@ -10,7 +10,7 @@ import { CardField, FormCard, cardFieldProps, cardInputClass } from "../../compo
 import { CARD, FOCUS_RING } from "../../components/form/cardFormStyles.js";
 import RequiredHint from "../../components/form/RequiredHint.js";
 import CitySelect from "../../components/form/CitySelect.js";
-import SignInMethodPicker, { type SignInMethod } from "../../components/form/SignInMethodPicker.js";
+import SignInMethodPicker, { useSignInMethod } from "../../components/form/SignInMethodPicker.js";
 import ChainLabel from "../../components/store/ChainLabel.js";
 import BranchAvatar from "../../components/company/BranchAvatar.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
@@ -41,7 +41,7 @@ function CompanyCreateBranchPage() {
     email: "",
     password: "",
   });
-  const [method, setMethod] = useState<SignInMethod>("INVITE");
+  const [method, setMethod] = useSignInMethod();
   const [saving, setSaving] = useState(false);
   const { formRef, errorFor, blur, validate } = useFormValidation(
     Object.fromEntries(

@@ -3,7 +3,10 @@ import type { PoolClient } from "pg";
 import pool from "../src/config/db.js";
 import { getBalance } from "../src/services/creditService.js";
 import { DEMO_ACCOUNTS, createDemoData, demoPasswordFromEnv } from "../src/scripts/demoData.js";
-import { resetDemo, startDemoResetJob } from "../src/jobs/demoReset.js";
+import fs from "node:fs";
+import path from "node:path";
+import { removeAllFiles, resetDemo, startDemoResetJob } from "../src/jobs/demoReset.js";
+import { listReportFiles, listStoredFiles, REPORTS_DIR, saveImage } from "../src/services/storage.js";
 
 // The demo is written in a transaction that is always rolled back, so it never stays in the test
 // database (and no other test depends on it).
@@ -126,5 +129,18 @@ describe("demo reset", () => {
     vi.stubEnv("DEMO_PASSWORD", "long-enough");
     startDemoResetJob();
     expect(schedule).toHaveBeenCalledWith("0 3 * * *", expect.any(Function), { timezone: "Europe/Sarajevo" });
+  });
+});
+
+describe("demo reset files", () => {
+  it("removes every uploaded logo, product image and stored report", async () => {
+    const png = { buffer: Buffer.from("not really a png"), mimetype: "image/png" };
+    await saveImage("logos", png, "1-");
+    await saveImage("products", png, "1-");
+    await fs.promises.writeFile(path.join(REPORTS_DIR, "1-demo.csv"), "a,b");
+    expect(await removeAllFiles()).toBeGreaterThanOrEqual(3);
+    expect(await listStoredFiles("logos")).toEqual([]);
+    expect(await listStoredFiles("products")).toEqual([]);
+    expect(await listReportFiles()).toEqual([]);
   });
 });

@@ -47,21 +47,30 @@ import {
 import { getPlans } from "../controllers/credits.controller.js";
 import { authenticate, authorize } from "../middleware/auth.middleware.js";
 import { rateLimiters } from "../middleware/rateLimit.middleware.js";
+import {
+  noInvitationInDemo,
+  protectDemoCompanyParam,
+  protectDemoUserField,
+  protectDemoUserParam,
+} from "../middleware/demo.middleware.js";
 
 const router = express.Router();
 router.use(authenticate, authorize("ADMIN"));
 
+// Demo mode: the protect* guards keep the seeded demo accounts' logins and access as they are, and
+// new accounts get a temporary password (no email leaves the demo site). See demo.middleware.ts.
+
 router.get("/stats", getStats);
 router.get("/users", getUsers);
-router.post("/users", createUser);
+router.post("/users", noInvitationInDemo, rateLimiters.demo.adminCreate, createUser);
 router.get("/users/:id", getUserDetails);
-router.patch("/users/:id/password", rateLimiters.password, resetPassword);
+router.patch("/users/:id/password", protectDemoUserParam("id"), rateLimiters.password, resetPassword);
 // Emailed links (see password.controller.ts): a new invitation while the user never logged in,
 // or a password reset link.
-router.post("/users/:id/invitation", resendInvitation);
-router.post("/users/:id/password-reset-link", sendResetLink);
+router.post("/users/:id/invitation", protectDemoUserParam("id"), resendInvitation);
+router.post("/users/:id/password-reset-link", protectDemoUserParam("id"), sendResetLink);
 router.put("/users/:id/profile", updateUserProfile);
-router.post("/users/:id/block", blockUser);
+router.post("/users/:id/block", protectDemoUserParam("id"), blockUser);
 router.post("/users/:id/unblock", unblockUser);
 router.get("/products", getAdminProducts);
 router.delete("/products/:id", removeProduct);
@@ -73,17 +82,17 @@ router.post("/orders/:id/cancel", cancelAdminOrder);
 router.get("/problems", getAdminProblems);
 router.patch("/problems/:id", updateAdminProblem);
 router.get("/announcements", getAnnouncements);
-router.post("/announcements", createAnnouncement);
+router.post("/announcements", rateLimiters.demo.adminCreate, createAnnouncement);
 router.post("/announcements/:id/end", endAnnouncement);
 router.get("/actions", getAdminActions);
 router.get("/companies", getCompanies);
-router.post("/companies", createCompany);
+router.post("/companies", noInvitationInDemo, rateLimiters.demo.adminCreate, createCompany);
 router.get("/companies/:id", getCompanyDetails);
 router.put("/companies/:id", updateCompany);
-router.post("/companies/:id/block", blockCompany);
+router.post("/companies/:id/block", protectDemoCompanyParam("id"), blockCompany);
 router.post("/companies/:id/unblock", unblockCompany);
-router.post("/companies/:id/branches/attach", attachBranch);
-router.post("/companies/:id/branches/:branchId/deactivate", deactivateBranchByAdmin);
+router.post("/companies/:id/branches/attach", protectDemoUserField("user_id"), attachBranch);
+router.post("/companies/:id/branches/:branchId/deactivate", protectDemoUserParam("branchId"), deactivateBranchByAdmin);
 router.post("/companies/:id/branches/:branchId/reactivate", reactivateBranchByAdmin);
 // The active plans (the same list stores and restaurants see), for the overview's plan filter.
 router.get("/credits/plans", getPlans);

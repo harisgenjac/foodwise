@@ -2,6 +2,7 @@ import { loadEmailConfig } from "../src/email/config.js";
 import { applyRedirect } from "../src/email/redirect.js";
 import {
   createEmailTransport,
+  createDemoLogTransport,
   createLogTransport,
   createResendTransport,
   createSmtpTransport,
@@ -45,6 +46,15 @@ describe("log transport", () => {
     expect(line).toContain("To: store@example.com");
     expect(line).toContain("Subject: Nova rezervacija: 4 kg Piletina");
     expect(line).toContain("Hello");
+  });
+});
+
+describe("demo log transport", () => {
+  it("writes one line with the template and the recipient, never the body", async () => {
+    const log = vi.fn();
+    await createDemoLogTransport(log).send({ ...MESSAGE, text: "https://app/reset?token=secret" }, { template: "INVITATION" });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]![0]).toBe("[email] Demo mode, not sent: INVITATION to store@example.com");
   });
 });
 
@@ -139,6 +149,21 @@ describe("resend transport", () => {
 });
 
 describe("createEmailTransport", () => {
+  it("in demo mode never builds a transport that sends to a real inbox", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      const transport = createEmailTransport(loadEmailConfig({ DEMO_MODE: "true" }));
+      expect(transport.name).toBe("log");
+      await transport.send(MESSAGE, { template: "PASSWORD_RESET" });
+      expect(log).toHaveBeenCalledWith("[email] Demo mode, not sent: PASSWORD_RESET to store@example.com");
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+      fetchSpy.mockRestore();
+    }
+  });
+
   it("picks the transport from EMAIL_PROVIDER", () => {
     expect(createEmailTransport(loadEmailConfig({})).name).toBe("log");
     expect(createEmailTransport(loadEmailConfig({ EMAIL_PROVIDER: "smtp" })).name).toBe("smtp");

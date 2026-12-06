@@ -8,10 +8,10 @@ import { getShopSales, recordShopSale } from "../controllers/shopSales.controlle
 
 const router = express.Router();
 
-router.post('/', authenticate, authorize('STORE'), createProduct);
-router.post('/import', authenticate, authorize('STORE'), rateLimiters.upload, uploadCsvFile, importProducts);
+router.post('/', authenticate, authorize('STORE'), rateLimiters.demo.products, createProduct);
+router.post('/import', authenticate, authorize('STORE'), rateLimiters.demo.products, rateLimiters.upload, rateLimiters.demo.upload, uploadCsvFile, importProducts);
 // A product or template image, uploaded before the form is saved.
-router.post('/images', authenticate, authorize('STORE'), rateLimiters.upload, uploadProductImageFile, uploadProductImage);
+router.post('/images', authenticate, authorize('STORE'), rateLimiters.upload, rateLimiters.demo.upload, uploadProductImageFile, uploadProductImage);
 router.get('/', authenticate, authorize('STORE', 'RESTAURANT'), getProducts);
 // Search: the marketplace grouped by store (before /:id).
 router.get('/by-store', authenticate, authorize('RESTAURANT'), getProductsByStore);

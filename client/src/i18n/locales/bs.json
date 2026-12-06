@@ -3384,5 +3384,37 @@
       "good2": "Prvo se provjere svi redovi. Ako neki ima grešku, vidite koji i ništa se ne uvozi.",
       "good3": "Svaki proizvod troši 1 kredit. Prije uvoza potvrđujete broj proizvoda i kredita."
     }
+  },
+  "demo": {
+    "notAvailable": "Nije dostupno u demo verziji.",
+    "noEmail": "U demo verziji email se ne šalje.",
+    "card": {
+      "divider": "ili isprobajte demo",
+      "title": "Demo nalozi",
+      "subtitle": "Podaci se vraćaju na početno stanje svaku noć u 03:00.",
+      "login": "Prijavi se",
+      "loginAs": "Prijavi se kao: {{role}}",
+      "password": "Lozinka za sve naloge:",
+      "copy": "Kopiraj lozinku",
+      "copied": "Kopirano",
+      "roles": {
+        "RESTAURANT": {
+          "name": "Restoran",
+          "description": "Naručuje hranu od prodavnica"
+        },
+        "STORE": {
+          "name": "Prodavnica",
+          "description": "Objavljuje proizvode i prihvata narudžbe"
+        },
+        "COMPANY": {
+          "name": "Centrala firme",
+          "description": "Upravlja filijalama, kreditima i izvještajima"
+        },
+        "ADMIN": {
+          "name": "Administrator",
+          "description": "Upravlja korisnicima, firmama i kreditima"
+        }
+      }
+    }
   }
 }

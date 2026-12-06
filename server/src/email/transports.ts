@@ -13,6 +13,8 @@ export interface SendOptions {
   // The same key for every attempt of one email, so a retry after a timeout cannot send it twice
   // (Resend honours it; the other transports ignore it).
   idempotencyKey?: string;
+  // The template the email was rendered from (e.g. INVITATION), for the demo log line.
+  template?: string;
 }
 
 // One interface, three transports. send() resolves when the provider accepted the email and
@@ -29,6 +31,15 @@ export const createLogTransport = (log: (line: string) => void = console.log): E
     log(
       `[email] Not sent (EMAIL_PROVIDER=log). From: ${message.from} | To: ${message.to} | Subject: ${message.subject}\n${message.text}`,
     );
+  },
+});
+
+// Demo mode with the log transport: one line per email, the template and the recipient, and never
+// the body (its links would let anyone who reads the log into an account).
+export const createDemoLogTransport = (log: (line: string) => void = console.log): EmailTransport => ({
+  name: "log",
+  send: async (message, options) => {
+    log(`[email] Demo mode, not sent: ${options?.template ?? message.subject} to ${message.to}`);
   },
 });
 
@@ -99,5 +110,5 @@ export const createResendTransport = (
 export const createEmailTransport = (config: EmailConfig): EmailTransport => {
   if (config.provider === "smtp" && config.smtp) return createSmtpTransport(config.smtp);
   if (config.provider === "resend" && config.resend) return createResendTransport(config.resend);
-  return createLogTransport();
+  return config.demoMode ? createDemoLogTransport() : createLogTransport();
 };

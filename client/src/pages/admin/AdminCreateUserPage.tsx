@@ -3,25 +3,17 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import type { LucideIcon } from "lucide-react";
-import { Building2, Info, KeyRound, Lock, Mail, ShieldCheck, Store, UserPlus, UtensilsCrossed } from "lucide-react";
+import { Info, KeyRound, Lock, Mail, ShieldCheck, UserPlus } from "lucide-react";
 import api, { apiErrorMessage } from "../../api/axios.js";
 import PageHeader from "../../components/common/PageHeader.js";
-import SignInMethodPicker, { type SignInMethod } from "../../components/form/SignInMethodPicker.js";
+import SignInMethodPicker, { useSignInMethod } from "../../components/form/SignInMethodPicker.js";
 import { CardField, FormCard, cardFieldProps, cardInputClass } from "../../components/form/FormCard.js";
 import { FOCUS_RING } from "../../components/form/cardFormStyles.js";
 import RequiredHint from "../../components/form/RequiredHint.js";
 import { useFormValidation } from "../../hooks/useFormValidation.js";
 import { isBlank, REQUIRED } from "../../utils/validation.js";
-import { CREATABLE_ROLES } from "../../utils/admin.js";
+import { CREATABLE_ROLES, ROLE_ICONS } from "../../utils/admin.js";
 import type { Role } from "../../types/index.js";
-
-const ROLE_ICONS: Record<Role, LucideIcon> = {
-  STORE: Store,
-  RESTAURANT: UtensilsCrossed,
-  ADMIN: ShieldCheck,
-  COMPANY: Building2,
-};
 
 // The admin enters only the account type, the email and how the user gets in; the user fills in
 // the rest of the profile after the first login.
@@ -30,7 +22,7 @@ function AdminCreateUserPage() {
   const navigate = useNavigate();
   const [role, setRole] = useState<Role>("STORE");
   const [email, setEmail] = useState("");
-  const [method, setMethod] = useState<SignInMethod>("INVITE");
+  const [method, setMethod] = useSignInMethod();
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const idPrefix = useId();

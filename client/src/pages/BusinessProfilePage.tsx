@@ -32,6 +32,8 @@ import { LOCATION_SECTION } from "../components/profile/LocationPicker.js";
 import { SUBSCRIPTION_SECTION, TOPUP_SECTION, nextCreditMonth } from "../utils/credits.js";
 import { translateServerMessage } from "../i18n/serverMessages.js";
 import type { User } from "../types/index.js";
+import { DemoLockNote } from "../components/common/DemoLockButton.js";
+import { isProtectedDemoAccount, useAppConfig } from "../hooks/useAppConfig.js";
 
 // The DOM ids of the sections; the location and credits ones are the targets of existing links
 // (/my-profile#location, #subscription, #topup).
@@ -78,6 +80,7 @@ function BusinessProfilePage() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const { user: sessionUser, refreshUser } = useAuth();
+  const config = useAppConfig();
   const { credits, refresh: refreshCredits } = useCredits();
   const { cities } = useCities();
   const [user, setUser] = useState<User | null>(null);
@@ -486,12 +489,17 @@ function BusinessProfilePage() {
           onToggle={() => toggle("password")}
           invalid={hasErrorIn("password")}
         >
-          <PasswordSection
-            value={draft.password}
-            onChange={(password) => update({ password })}
-            errors={errors}
-            required={passwordRequired}
-          />
+          {/* A seeded demo account on the demo site keeps its password (the server refuses it too). */}
+          {isProtectedDemoAccount(config, sessionUser?.email) ? (
+            <DemoLockNote />
+          ) : (
+            <PasswordSection
+              value={draft.password}
+              onChange={(password) => update({ password })}
+              errors={errors}
+              required={passwordRequired}
+            />
+          )}
         </ProfileSection>
 
         <div className="flex flex-col items-center gap-2 pt-2">

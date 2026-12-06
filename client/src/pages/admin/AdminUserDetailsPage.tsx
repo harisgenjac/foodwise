@@ -28,6 +28,8 @@ import {
 import api, { apiErrorMessage } from "../../api/axios.js";
 import { useAuth } from "../../context/AuthContext.js";
 import LoadingSpinner from "../../components/LoadingSpinner.js";
+import DemoLockButton from "../../components/common/DemoLockButton.js";
+import { isProtectedDemoAccount, useAppConfig } from "../../hooks/useAppConfig.js";
 import Breadcrumbs, { BreadcrumbPlaceholder } from "../../components/Breadcrumbs.js";
 import EmptyCard from "../../components/common/EmptyCard.js";
 import PageHeader from "../../components/common/PageHeader.js";
@@ -49,6 +51,7 @@ function AdminUserDetailsPage() {
   const { id } = useParams();
   const { t } = useTranslation();
   const { user: me } = useAuth();
+  const config = useAppConfig();
   const [user, setUser] = useState<User | null>(null);
   const [counts, setCounts] = useState<AdminUserCounts | null>(null);
   const [actions, setActions] = useState<AdminAction[]>([]);
@@ -80,13 +83,16 @@ function AdminUserDetailsPage() {
     setDialog(null);
   };
 
-  // Runs one admin action once (busy blocks double clicks), then reloads the user.
-  const run = async (request: () => Promise<{ data: { message: string } }>) => {
+  // Runs one admin action once (busy blocks double clicks), then reloads the user. An action that
+  // emails the user says on the demo site that no email went out.
+  const run = async (request: () => Promise<{ data: { message: string } }>, sendsEmail = false) => {
     if (busy) return;
     setBusy(true);
     try {
       const response = await request();
-      toast.success(response.data.message);
+      toast.success(
+        sendsEmail && config.demoMode ? `${response.data.message} ${t("demo.noEmail")}` : response.data.message,
+      );
       closeDialog();
       await load();
     } catch (err) {
@@ -134,6 +140,9 @@ function AdminUserDetailsPage() {
   // An emailed link only helps an account that can sign in; an invitation only before the first login.
   const canGetLink = !user.is_blocked && !user.company_is_blocked && !user.deactivated_at;
   const neverLoggedIn = !user.last_login_at;
+  // A seeded demo account on the demo site: its login and access stay as they are (the server
+  // refuses these actions too).
+  const demoLocked = isProtectedDemoAccount(config, user.email);
 
   const secondaryButton = ROW_BUTTON_SECONDARY;
   // A section's title row, as the overview panels (a 36 px icon tile and the title).
@@ -195,21 +204,21 @@ function AdminUserDetailsPage() {
               <PencilLine className="h-4 w-4" aria-hidden="true" />
               {t("admin.userDetails.editProfile")}
             </button>
-            <button type="button" onClick={() => setDialog("password")} className={secondaryButton}>
+            <DemoLockButton locked={demoLocked} onClick={() => setDialog("password")} className={secondaryButton}>
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               {t("admin.userDetails.setPassword")}
-            </button>
+            </DemoLockButton>
             {canGetLink && (
-              <button type="button" onClick={() => setDialog("resetLink")} className={secondaryButton}>
+              <DemoLockButton locked={demoLocked} onClick={() => setDialog("resetLink")} className={secondaryButton}>
                 <Link2 className="h-4 w-4" aria-hidden="true" />
                 {t("admin.userDetails.sendResetLink")}
-              </button>
+              </DemoLockButton>
             )}
             {canGetLink && neverLoggedIn && (
-              <button type="button" onClick={() => setDialog("invitation")} className={secondaryButton}>
+              <DemoLockButton locked={demoLocked} onClick={() => setDialog("invitation")} className={secondaryButton}>
                 <MailPlus className="h-4 w-4" aria-hidden="true" />
                 {t("admin.userDetails.resendInvitation")}
-              </button>
+              </DemoLockButton>
             )}
             {user.is_blocked ? (
               <button
@@ -222,14 +231,15 @@ function AdminUserDetailsPage() {
               </button>
             ) : (
               !isOwnAccount && (
-                <button
-                  type="button"
+                <DemoLockButton
+                  locked={demoLocked}
+                  align="end"
                   onClick={() => setDialog("block")}
                   className={ROW_BUTTON_DANGER}
                 >
                   <Ban className="h-4 w-4" aria-hidden="true" />
                   {t("admin.userDetails.block")}
-                </button>
+                </DemoLockButton>
               )
             )}
           </div>
@@ -440,7 +450,7 @@ function AdminUserDetailsPage() {
           confirmLabel={t("admin.userDetails.confirmSend")}
           cancelLabel={t("admin.common.cancel")}
           busy={busy}
-          onConfirm={() => run(() => api.post(`/admin/users/${id}/invitation`))}
+          onConfirm={() => run(() => api.post(`/admin/users/${id}/invitation`), true)}
           onClose={closeDialog}
         />
       )}
@@ -454,7 +464,7 @@ function AdminUserDetailsPage() {
           confirmLabel={t("admin.userDetails.confirmSend")}
           cancelLabel={t("admin.common.cancel")}
           busy={busy}
-          onConfirm={() => run(() => api.post(`/admin/users/${id}/password-reset-link`))}
+          onConfirm={() => run(() => api.post(`/admin/users/${id}/password-reset-link`), true)}
           onClose={closeDialog}
         />
       )}
