@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { API_URL, storageState, uniqueName } from "../support/accounts.js";
 import { apiAs, cancelOrder, createProduct, setPinAs, simulateCourier } from "../support/api.js";
-import { sarajevoMinutesNow } from "../support/dates.js";
+import { DELIVERY_READY_MINUTES, PICKUP_SLOT_MINUTES, skipUnlessMinutesLeft } from "../support/timeGuard.js";
 import { emptyCart, open, reload, sentOrderId, storeOrderCard, toast } from "../support/ui.js";
 
 // A restaurant chooses delivery in the cart (the mock provider): standard (as soon as possible,
@@ -58,7 +58,7 @@ const fillCart = async (page: import("@playwright/test").Page, name: string) => 
 
 test("a restaurant orders a standard delivery, and the store accepts it with a ready time", async ({ page, browser }) => {
   // Accepting needs a ready time today (30 minutes ahead here); near midnight there is none left.
-  test.skip(24 * 60 - sarajevoMinutesNow() < 45, "no ready time left today");
+  skipUnlessMinutesLeft(DELIVERY_READY_MINUTES, "no ready time left today");
   await fillCart(page, uniqueName("E2E Dostava Mlijeko"));
 
   await test.step("Dostava u korpi: standardna, 30–40 min, plaćanje kuriru", async () => {
@@ -118,7 +118,7 @@ test("a restaurant orders a standard delivery, and the store accepts it with a r
 
 test("a restaurant schedules a delivery for a time today, and the order shows it", async ({ page, browser }) => {
   // The e2e store picks up all day, so the last slot today is 23:30.
-  test.skip(sarajevoMinutesNow() >= 23 * 60 + 25, "no delivery time left today");
+  skipUnlessMinutesLeft(PICKUP_SLOT_MINUTES, "no delivery time left today");
   const productName = uniqueName("E2E Zakazano Jogurt");
   await fillCart(page, productName);
   await open(page, "/cart");

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { API_URL, storageState, uniqueName } from "../support/accounts.js";
 import { apiAs, createProduct, myId } from "../support/api.js";
 import { emptyCart, open, openProfileSection, pickupSlots, reload, saveProfile, toast } from "../support/ui.js";
-import { sarajevoMinutesNow } from "../support/dates.js";
+import { PICKUP_SLOT_MINUTES, skipUnlessMinutesLeft } from "../support/timeGuard.js";
 
 // A store's order settings: it pauses new orders on My profile, a restaurant sees the pause on
 // the store page and cannot send its cart, and the store resumes there; the
@@ -20,6 +20,9 @@ test.afterEach(async () => {
 });
 
 test("a store pauses orders and a restaurant cannot send them meanwhile", async ({ page, browser }) => {
+  // The last step picks a pickup slot (today; none is left after 23:30). Skipped here, before the
+  // restaurant's context and cart are set up, so a skip leaves nothing behind.
+  skipUnlessMinutesLeft(PICKUP_SLOT_MINUTES, "no pickup time left today");
   const productName = uniqueName("E2E Pauza Sir");
   const storeApi = await apiAs("store");
   const storeId = await myId(storeApi);
@@ -83,8 +86,6 @@ test("a store pauses orders and a restaurant cannot send them meanwhile", async 
   await test.step("Restoran opet može poslati narudžbu", async () => {
     await reload(restaurant);
     await expect(restaurant.getByText(/Ova prodavnica trenutno ne prima narudžbe/)).toHaveCount(0);
-    // Sending needs a pickup time (today; none is left after 23:30).
-    test.skip(sarajevoMinutesNow() >= 23 * 60 + 25, "no pickup time left today");
     await pickupSlots(restaurant).getByRole("button").first().click();
     await expect(restaurant.getByRole("button", { name: "Pošalji narudžbu" })).toBeEnabled();
   });

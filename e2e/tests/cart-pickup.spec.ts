@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { runId, storageState } from "../support/accounts.js";
 import { apiAs, cancelOrder, createProduct } from "../support/api.js";
-import { sarajevoMinutesNow } from "../support/dates.js";
+import { PICKUP_SLOT_MINUTES, skipUnlessMinutesLeft } from "../support/timeGuard.js";
 import { addToCart, emptyCart, myOrderCard, open, pickupSlots, sentOrderId } from "../support/ui.js";
 
 // A pickup from the cart is only for today (docs/product.md): the restaurant picks one of today's
@@ -32,7 +32,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test("a restaurant picks a pickup time today and sends the order", async ({ page }) => {
-  test.skip(sarajevoMinutesNow() >= 23 * 60 + 25, "no pickup time left today");
+  skipUnlessMinutesLeft(PICKUP_SLOT_MINUTES, "no pickup time left today");
   const productName = `E2E Preuzimanje Sir ${runId()}`;
   const storeApi = await apiAs("store");
   await createProduct(storeApi, { name: productName, quantity: 10 });

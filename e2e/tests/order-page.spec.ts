@@ -11,7 +11,7 @@ import {
   sendOrder,
   setPin,
 } from "../support/api.js";
-import { sarajevoMinutesNow } from "../support/dates.js";
+import { DELIVERY_READY_MINUTES, skipUnlessMinutesLeft } from "../support/timeGuard.js";
 import { open, toast } from "../support/ui.js";
 
 // The restaurant's order page (design/order-details/), with the mock delivery provider:
@@ -82,7 +82,7 @@ const expectNoHorizontalScroll = async (page: Page) => {
 
 test("a delivery shows the courier with the vehicle and the countdown, then the restaurant rates the courier", async ({ browser }) => {
   // Accepting needs a ready time today, a little ahead; near midnight there is none left.
-  test.skip(24 * 60 - sarajevoMinutesNow() < 45, "no ready time left today");
+  skipUnlessMinutesLeft(DELIVERY_READY_MINUTES, "no ready time left today");
   await withSeeded("store", (api) => setPin(api, VISOKO));
   const { api, page } = await freshRestaurantPage(browser);
   await setPin(api, { latitude: VISOKO.latitude + 0.015, longitude: VISOKO.longitude + 0.015 });

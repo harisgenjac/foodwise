@@ -9,7 +9,8 @@ import {
   setPin,
   simulateCourier,
 } from "../support/api.js";
-import { sarajevoDate, sarajevoMinutesNow } from "../support/dates.js";
+import { sarajevoDate } from "../support/dates.js";
+import { DELIVERY_READY_MINUTES, skipUnlessMinutesLeft } from "../support/timeGuard.js";
 import { open, searchMarketplace, toast } from "../support/ui.js";
 
 // The whole delivery flow with the mock provider (delivery phase 2), after the store accepted the
@@ -67,7 +68,7 @@ test.afterEach(async () => {
 // restaurant's order page and the store's order page.
 const acceptedDelivery = async (browser: Browser, productPrefix: string): Promise<Setup> => {
   // Accepting needs a ready time today, a little ahead; near midnight there is none left.
-  test.skip(24 * 60 - sarajevoMinutesNow() < 45, "no ready time left today");
+  skipUnlessMinutesLeft(DELIVERY_READY_MINUTES, "no ready time left today");
   await withSeeded("store", (api) => setPin(api, VISOKO));
   const fresh = await createStoreWithoutPlan("RESTAURANT");
   restaurantApi = await request.newContext({ baseURL: API_URL, storageState: fresh.storageState });

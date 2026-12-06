@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { API_URL, storageState, uniqueName } from "../support/accounts.js";
 import { acceptOrder, apiAs, createProduct, createStoreWithoutPlan, prepareOrder, sendOrder } from "../support/api.js";
-import { sarajevoMinutesNow } from "../support/dates.js";
+import { skipUnlessPickupAhead } from "../support/timeGuard.js";
 import { handoverRow, open, toast } from "../support/ui.js";
 
 // Predaja (/pickups): today's orders marked ready in Priprema, the order code box, the handover
@@ -34,8 +34,8 @@ test.afterEach(async () => {
 });
 
 test("Predaja finds a ready pickup by its code, hands it over and shows it under Predano", async ({ page }) => {
-  // A pickup time must still be ahead; near midnight there is no "later today" left.
-  test.skip(sarajevoMinutesNow() > 23 * 60 + 40, "no pickup time left today");
+  // The pickups are sent for 23:50 and 23:55 today and answered by the store before their time.
+  skipUnlessPickupAhead("23:50");
   const productName = uniqueName("E2E Predaja Hljeb");
   const store = await apiAs("store");
   const fresh = await createStoreWithoutPlan("RESTAURANT");

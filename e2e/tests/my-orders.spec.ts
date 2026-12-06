@@ -9,7 +9,7 @@ import {
   sendOrder,
   setPin,
 } from "../support/api.js";
-import { sarajevoMinutesNow } from "../support/dates.js";
+import { DELIVERY_READY_MINUTES, skipUnlessMinutesLeft } from "../support/timeGuard.js";
 import { shiftPickup } from "../support/db.js";
 import { open, toast } from "../support/ui.js";
 
@@ -52,7 +52,7 @@ const expectNoSideScroll = async (page: Page, what: string) => {
 test("a restaurant follows, filters and cancels its orders on My orders", async ({ browser, isMobile }) => {
   test.skip(isMobile, "Desktop flow; the phone width is checked at the end");
   // Accepting the delivery needs a ready time today, a little ahead.
-  test.skip(24 * 60 - sarajevoMinutesNow() < 45, "no ready time left today");
+  skipUnlessMinutesLeft(DELIVERY_READY_MINUTES, "no ready time left today");
 
   const store = await apiAs("store");
   await setPin(store, VISOKO);

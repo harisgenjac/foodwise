@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { API_URL, storageState, uniqueName } from "../support/accounts.js";
 import { acceptOrder, apiAs, cancelOrder, completeOrder, createProduct, createStoreWithoutPlan, sendOrder } from "../support/api.js";
-import { sarajevoMinutesNow } from "../support/dates.js";
+import { skipUnlessPickupAhead } from "../support/timeGuard.js";
 import { open, toast } from "../support/ui.js";
 
 // Priprema (/packing): today's accepted orders by ready time, the item checkboxes, Spremno and
@@ -35,8 +35,8 @@ test.afterEach(async () => {
 });
 
 test("Priprema lists today's orders by ready time, checks items, marks an order ready and prints it", async ({ page }) => {
-  // A pickup time must still be ahead; near midnight there is no "later today" left.
-  test.skip(sarajevoMinutesNow() > 23 * 60 + 40, "no pickup time left today");
+  // The pickups are sent for 23:50 and 23:55 today and answered by the store before their time.
+  skipUnlessPickupAhead("23:50");
   const productName = uniqueName("E2E Priprema Sir");
   const store = await apiAs("store");
   const fresh = await createStoreWithoutPlan("RESTAURANT");

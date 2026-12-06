@@ -1,7 +1,7 @@
 // Small UI helpers shared by the specs. Kept as plain functions, not page objects.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { API_URL } from "./accounts.js";
-import { sarajevoMinutesNow } from "./dates.js";
+import { PICKUP_SLOT_MINUTES, skipUnlessMinutesLeft } from "./timeGuard.js";
 
 // A dialog that closes goes back over its own history entry (so the phone's Back closes dialogs,
 // see useOverlay in the client). That Back runs a moment later, and a navigation started before it
@@ -159,7 +159,7 @@ export const pickupSlots = (page: Page) => page.getByRole("group", { name: /^Vri
 // ("15:30"); the confirmation stays on screen for the caller to check. A pickup is only for today,
 // so the test is skipped after the last slot (23:30, the e2e stores pick up all day).
 export const checkout = async (page: Page, { acceptPartial = true }: { acceptPartial?: boolean } = {}) => {
-  test.skip(sarajevoMinutesNow() >= 23 * 60 + 25, "no pickup time left today");
+  skipUnlessMinutesLeft(PICKUP_SLOT_MINUTES, "no pickup time left today");
   if (!page.url().endsWith("/cart")) await open(page, "/cart");
   const slot = pickupSlots(page).getByRole("button").first();
   const time = ((await slot.textContent()) ?? "").trim();
