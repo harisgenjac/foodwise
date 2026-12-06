@@ -2,7 +2,7 @@ import pool from "../src/config/db.js";
 import { generateOrderCode, ORDER_CODE_ALPHABET, parseOrderCode } from "../src/services/orders/codes.js";
 import { MAX_PENDING_ORDERS, PENDING_LIMIT_ERROR } from "../src/services/orders/send.js";
 import { deriveOrderStatus } from "../src/services/orders/status.js";
-import { WEEKDAYS } from "../src/utils/schedule.js";
+import { localWeekdayAndTime, WEEKDAYS } from "../src/utils/schedule.js";
 import {
   type Agent,
   cleanupUsers,
@@ -137,7 +137,7 @@ describe("POST /api/orders", () => {
 
   it("takes a pickup only today, within the store's pickup hours", async () => {
     const product = await createProduct(store);
-    const today = WEEKDAYS[(new Date().getDay() + 6) % 7]!;
+    const today = localWeekdayAndTime(new Date()).day;
     const setHours = (hours: { open: string; close: string } | null) =>
       pool.query("UPDATE users SET pickup_schedule = $2 WHERE id = $1", [
         product.store_id,
