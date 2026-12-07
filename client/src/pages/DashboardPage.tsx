@@ -1,22 +1,22 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.js';
-import StoreDashboardPage from './StoreDashboardPage.js';
-import RestaurantDashboardPage from './RestaurantDashboardPage.js';
-import CompanyOverviewPage from './company/CompanyOverviewPage.js';
+import { PAGES } from '../routes/lazyPages.js';
 
+// Each role's home is its own chunk: only the user's one is loaded (Layout's Suspense shows the
+// fallback meanwhile).
 function DashboardPage() {
   const { user } = useAuth();
 
   if (user?.role === 'STORE') {
-    return <StoreDashboardPage />;
+    return <PAGES.storeHome />;
   }
 
   if (user?.role === 'RESTAURANT') {
-    return <RestaurantDashboardPage />;
+    return <PAGES.restaurantHome />;
   }
 
   if (user?.role === 'COMPANY') {
-    return <CompanyOverviewPage />;
+    return <PAGES.companyHome />;
   }
 
   if (user?.role === 'ADMIN') {

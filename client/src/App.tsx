@@ -1,62 +1,74 @@
+import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import LoginPage from './pages/LoginPage.js';
-import ForgotPasswordPage from './pages/ForgotPasswordPage.js';
-import ResetPasswordPage from './pages/ResetPasswordPage.js';
 import ProtectedRoute from './components/ProtectedRoute.js';
 import PublicRoute from './components/PublicRoute.js';
-import Layout from './components/Layout.js';
-import DashboardPage from './pages/DashboardPage.js';
-import AddProductPage from './pages/AddProductPage.js';
-import MyProductsPage from './pages/MyProductsPage.js';
-import ImportProductsPage from './pages/ImportProductsPage.js';
-import EditProductPage from './pages/EditProductPage.js';
-import StoreOrdersPage from './pages/StoreOrdersPage.js';
-import SearchPage from './pages/SearchPage.js';
-import StoresPage from './pages/StoresPage.js'
-import StoreDetailsPage from './pages/StoreDetailsPage.js';
-import MyOrdersPage from './pages/MyOrdersPage.js';
-import CartPage from './pages/CartPage.js';
-import MyProfilePage from './pages/MyProfilePage.js'
-import DonateFoodPage from './pages/DonateFoodPage.js';
-import AddDonationPage from './pages/AddDonationPage.js';
-import EditDonationPage from './pages/EditDonationPage.js';
-import SponsorPage from './pages/SponsorPage.js';
-import NotificationsPage from './pages/NotificationsPage.js'
-import ProductDetailsPage from "./pages/ProductDetailsPage.js"
-import OrderDetailsPage from "./pages/OrderDetailsPage.js";
-import HandoverPage from './pages/HandoverPage.js';
-import PreparationPage from './pages/PreparationPage.js';
-import ReportsPage from './pages/ReportsPage.js';
-import CreditsPage from './pages/CreditsPage.js';
-import AdminDashboardPage from './pages/admin/AdminDashboardPage.js';
-import AdminUsersPage from './pages/admin/AdminUsersPage.js';
-import AdminUserDetailsPage from './pages/admin/AdminUserDetailsPage.js';
-import AdminCreateUserPage from './pages/admin/AdminCreateUserPage.js';
-import AdminProductsPage from './pages/admin/AdminProductsPage.js';
-import AdminDonationsPage from './pages/admin/AdminDonationsPage.js';
-import AdminOrdersPage from './pages/admin/AdminOrdersPage.js';
-import AdminOrderDetailsPage from './pages/admin/AdminOrderDetailsPage.js';
-import AdminProblemsPage from './pages/admin/AdminProblemsPage.js';
-import DevTrackingPage from './pages/dev/DevTrackingPage.js';
+import LoadingSpinner from './components/LoadingSpinner.js';
+import ChunkErrorBoundary from './components/ChunkErrorBoundary.js';
 import { DEV_TOOLS } from './utils/devTools.js';
-import AdminAnnouncementsPage from './pages/admin/AdminAnnouncementsPage.js';
-import AdminActionsPage from './pages/admin/AdminActionsPage.js';
-import AdminCreditsPage from './pages/admin/AdminCreditsPage.js';
-import AdminCreditRequestsPage from './pages/admin/AdminCreditRequestsPage.js';
-import AdminCompaniesPage from './pages/admin/AdminCompaniesPage.js';
-import AdminCreateCompanyPage from './pages/admin/AdminCreateCompanyPage.js';
-import AdminCompanyDetailsPage from './pages/admin/AdminCompanyDetailsPage.js';
-import CompanyProfilePage from './pages/company/CompanyProfilePage.js';
-import CompanyBranchesPage from './pages/company/CompanyBranchesPage.js';
-import CompanyCreateBranchPage from './pages/company/CompanyCreateBranchPage.js';
-import CompanyBranchDetailsPage from './pages/company/CompanyBranchDetailsPage.js';
-import CompanyCreditsPage from './pages/company/CompanyCreditsPage.js';
-import CompanyReportsPage from './pages/company/CompanyReportsPage.js';
-import NotFoundPage from './pages/NotFoundPage.js';
+import { PAGES } from './routes/lazyPages.js';
+
+// Every page but the login page is loaded on demand (routes/lazyPages.ts). The pages inside the
+// layout suspend inside it (Layout's own Suspense around <Outlet />), so the header, rail and footer
+// stay; this boundary covers the layout itself and the pages outside it.
+const {
+  layout: Layout,
+  forgotPassword: ForgotPasswordPage,
+  resetPassword: ResetPasswordPage,
+  notFound: NotFoundPage,
+  dashboard: DashboardPage,
+  addProduct: AddProductPage,
+  importProducts: ImportProductsPage,
+  myProducts: MyProductsPage,
+  editProduct: EditProductPage,
+  storeOrders: StoreOrdersPage,
+  handover: HandoverPage,
+  packing: PreparationPage,
+  credits: CreditsPage,
+  search: SearchPage,
+  stores: StoresPage,
+  storeDetails: StoreDetailsPage,
+  myOrders: MyOrdersPage,
+  cart: CartPage,
+  reports: ReportsPage,
+  myProfile: MyProfilePage,
+  donateFood: DonateFoodPage,
+  addDonation: AddDonationPage,
+  editDonation: EditDonationPage,
+  sponsor: SponsorPage,
+  notifications: NotificationsPage,
+  productDetails: ProductDetailsPage,
+  orderDetails: OrderDetailsPage,
+  adminHome: AdminDashboardPage,
+  adminUsers: AdminUsersPage,
+  adminUserDetails: AdminUserDetailsPage,
+  adminCreateUser: AdminCreateUserPage,
+  adminProducts: AdminProductsPage,
+  adminDonations: AdminDonationsPage,
+  adminOrders: AdminOrdersPage,
+  adminOrderDetails: AdminOrderDetailsPage,
+  adminProblems: AdminProblemsPage,
+  adminAnnouncements: AdminAnnouncementsPage,
+  adminActions: AdminActionsPage,
+  adminCredits: AdminCreditsPage,
+  adminCreditRequests: AdminCreditRequestsPage,
+  adminCompanies: AdminCompaniesPage,
+  adminCreateCompany: AdminCreateCompanyPage,
+  adminCompanyDetails: AdminCompanyDetailsPage,
+  companyProfile: CompanyProfilePage,
+  companyBranches: CompanyBranchesPage,
+  companyCreateBranch: CompanyCreateBranchPage,
+  companyBranchDetails: CompanyBranchDetailsPage,
+  companyCredits: CompanyCreditsPage,
+  companyReports: CompanyReportsPage,
+  devTracking: DevTrackingPage,
+} = PAGES;
 
 function App() {
   return (
     <BrowserRouter>
+      <ChunkErrorBoundary fullScreen>
+      <Suspense fallback={<LoadingSpinner fullScreen />}>
       <Routes>
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
@@ -127,6 +139,8 @@ function App() {
         )}
         </Route>
       </Routes>
+      </Suspense>
+      </ChunkErrorBoundary>
     </BrowserRouter>
   );
 }

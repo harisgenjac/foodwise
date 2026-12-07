@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bell, BellOff, CheckCheck, Trash2 } from "lucide-react";
 import LoadingSpinner from "../components/LoadingSpinner.js";
-import ProductPageHeader from "../components/product/ProductPageHeader.js";
-import EmptyState from "../components/product/EmptyState.js";
+import PageHeader from "../components/common/PageHeader.js";
+import EmptyCard from "../components/common/EmptyCard.js";
+import Tabs from "../components/common/Tabs.js";
+import { BUTTON_DANGER, BUTTON_SECONDARY } from "../components/common/buttonStyles.js";
 import NotificationItem from "../components/notifications/NotificationItem.js";
 import ConfirmModal from "../components/common/ConfirmModal.js";
 import { useNotifications } from "../context/NotificationsContext.js";
@@ -14,6 +16,10 @@ import type { NotificationGroup } from "../utils/notifications.js";
 type Filter = "all" | "unread";
 
 const GROUP_ORDER: NotificationGroup[] = ["today", "yesterday", "earlier"];
+
+// The redesigned pages' card (EmptyCard, FilterBar).
+const CARD =
+  "overflow-hidden rounded-[20px] border border-[#EEEDEB] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_16px_rgba(28,25,23,0.04)]";
 
 function NotificationsPage() {
   const { notifications, unreadCount, loading, markAllAsRead, deleteRead } = useNotifications();
@@ -32,90 +38,70 @@ function NotificationsPage() {
   })).filter(({ items }) => items.length > 0);
   const hasRead = notifications.some((n) => n.is_read);
 
-  const tabs: { key: Filter; label: string; count?: number }[] = [
-    { key: "all", label: t("notifications.all") },
-    { key: "unread", label: t("notifications.unread"), count: unreadCount },
-  ];
-
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <ProductPageHeader
-        title={t("notifications.title")}
-        subtitle={t("notifications.subtitle")}
-        icon={Bell}
-        {...(unreadCount > 0 && { count: t("notifications.unreadCount", { count: unreadCount }) })}
-      />
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 pb-16">
+      {/* The title block, and the page's actions on the right (under it on phones). */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PageHeader
+          icon={Bell}
+          title={t("notifications.title")}
+          subtitle={t("notifications.subtitle")}
+          count={unreadCount > 0 ? t("notifications.unreadCount", { count: unreadCount }) : undefined}
+          countTestId="notifications-unread-count"
+          className="min-w-0 flex-[1_1_320px]"
+        />
+        {(unreadCount > 0 || hasRead) && (
+          <div className="flex flex-wrap gap-2.5">
+            {unreadCount > 0 && (
+              <button type="button" onClick={markAllAsRead} className={BUTTON_SECONDARY}>
+                <CheckCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+                {t("notifications.markAllRead")}
+              </button>
+            )}
+            {hasRead && (
+              <button type="button" onClick={() => setConfirmingDelete(true)} className={BUTTON_DANGER}>
+                <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                {t("notifications.deleteRead")}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {notifications.length === 0 ? (
-        <EmptyState
+        <EmptyCard
           icon={BellOff}
           title={t("notifications.noNotificationsTitle")}
-          subtitle={t("notifications.noNotificationsSubtitle")}
+          text={t("notifications.noNotificationsSubtitle")}
+          testId="notifications-empty"
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="inline-flex w-fit rounded-full border border-neutral-100 bg-white p-1 shadow-sm">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setFilter(tab.key)}
-                  className={`inline-flex min-h-11 sm:min-h-0 cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                    filter === tab.key
-                      ? "bg-brand-800 text-white shadow-sm"
-                      : "text-neutral-600 hover:bg-neutral-50"
-                  }`}
-                >
-                  {tab.label}
-                  {!!tab.count && (
-                    <span
-                      className={`rounded-full px-1.5 text-xs font-semibold ${
-                        filter === tab.key ? "bg-white/25 text-white" : "bg-brand-100 text-brand-800"
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+          <Tabs
+            tabs={[
+              { key: "all", label: t("notifications.all") },
+              { key: "unread", label: t("notifications.unread"), count: unreadCount || undefined },
+            ]}
+            active={filter}
+            onChange={setFilter}
+            label={t("notifications.title")}
+            idPrefix="notifications"
+          />
 
-            <div className="flex flex-wrap gap-2">
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={markAllAsRead}
-                  className="inline-flex min-h-11 sm:min-h-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50"
-                >
-                  <CheckCheck className="h-4 w-4" />
-                  {t("notifications.markAllRead")}
-                </button>
-              )}
-              {hasRead && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmingDelete(true)}
-                  className="inline-flex min-h-11 sm:min-h-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-neutral-500 transition-colors hover:bg-danger-50 hover:text-danger-700"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {t("notifications.deleteRead")}
-                </button>
-              )}
-            </div>
+          <div role="tabpanel" id={`notifications-panel-${filter}`} aria-labelledby={`notifications-tab-${filter}`} className="flex flex-col gap-6">
+            {groups.length === 0 ? (
+              <EmptyCard
+                icon={CheckCheck}
+                title={t("notifications.allReadTitle")}
+                text={t("notifications.allReadSubtitle")}
+                testId="notifications-all-read"
+              />
+            ) : (
+              groups.map(({ group, items }) => (
+                <NotificationSection key={group} group={group} items={items} />
+              ))
+            )}
           </div>
-
-          {groups.length === 0 ? (
-            <EmptyState
-              icon={CheckCheck}
-              title={t("notifications.allReadTitle")}
-              subtitle={t("notifications.allReadSubtitle")}
-            />
-          ) : (
-            groups.map(({ group, items }) => (
-              <NotificationSection key={group} title={t(`notifications.groups.${group}`)} items={items} />
-            ))
-          )}
         </>
       )}
 
@@ -139,15 +125,22 @@ function NotificationsPage() {
   );
 }
 
-function NotificationSection({ title, items }: { title: string; items: Notification[] }) {
+// One day group (Danas / Jučer / Ranije): its title and the rows in one card.
+function NotificationSection({ group, items }: { group: NotificationGroup; items: Notification[] }) {
+  const { t } = useTranslation();
+  const headingId = `notifications-group-${group}`;
   return (
-    <section>
-      <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">{title}</h2>
-      <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId} className="mb-2.5 px-1 text-[13px] font-extrabold tracking-wide text-neutral-600 uppercase">
+        {t(`notifications.groups.${group}`)}
+      </h2>
+      <ul className={`${CARD} divide-y divide-[#EEEDEB]`}>
         {items.map((notification) => (
-          <NotificationItem key={notification.id} notification={notification} />
+          <li key={notification.id}>
+            <NotificationItem notification={notification} />
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

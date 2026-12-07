@@ -265,6 +265,7 @@
     "noNotificationsSubtitle": "Notifications about your orders and products will appear here.",
     "all": "All",
     "unread": "Unread",
+    "newBadge": "New",
     "unreadCount_one": "{{count}} unread",
     "unreadCount_other": "{{count}} unread",
     "markAllRead": "Mark all as read",
@@ -581,6 +582,11 @@
     "confirmTextNoBalance_other": "This uses {{count}} credits.",
     "confirmButton_one": "Import {{count}} product",
     "confirmButton_other": "Import {{count}} products"
+  },
+  "chunkError": {
+    "title": "The page did not load",
+    "text": "The app may have just been updated, or the connection dropped. Refresh the page to load the latest version.",
+    "reload": "Refresh page"
   },
   "notFound": {
     "code": "Error 404",

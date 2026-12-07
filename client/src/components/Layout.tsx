@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.js';
 import { getAccountSetup } from '../utils/accountSetup.js';
@@ -15,6 +15,9 @@ import { LiveEventsProvider } from '../context/LiveEventsContext.js';
 import { CreditsProvider } from '../context/CreditsContext.js';
 import { CartProvider } from '../context/CartContext.js';
 import CreditBanner from './credits/CreditBanner.js';
+import LoadingSpinner from './LoadingSpinner.js';
+import ChunkErrorBoundary from './ChunkErrorBoundary.js';
+import { prefetchLikelyNext } from '../routes/prefetch.js';
 
 // The desktop rail's open/collapsed state. Phones ignore it: their drawer always starts closed.
 const SIDEBAR_STORAGE_KEY = 'sidebarOpen';
@@ -51,6 +54,13 @@ function Layout() {
 
   const openMenu = useCallback(() => setIsMenuOpen(true), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
+
+  // Once the account is usable, the pages the role most likely opens next load in the background.
+  const role = user?.role;
+  useEffect(() => {
+    if (!role || setup.locked) return;
+    return prefetchLikelyNext(role);
+  }, [role, setup.locked]);
 
   // The window scrolls (not <main>), so a new page starts at the top.
   useEffect(() => {
@@ -91,7 +101,12 @@ function Layout() {
                   {!setup.locked && <CreditBanner />}
                   <AccountSetupGate />
                 </div>
-                <Outlet />
+                {/* Pages load on demand: only the content area waits (or shows the reload card). */}
+                <ChunkErrorBoundary>
+                  <Suspense fallback={<LoadingSpinner />}>
+                    <Outlet />
+                  </Suspense>
+                </ChunkErrorBoundary>
               </main>
               <div className="contents print:hidden">
                 <Footer flush={flushFooter} bottomNavSpace={bottomNavRole !== null} />

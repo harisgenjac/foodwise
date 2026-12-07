@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import i18n from "../i18n/config.js";
+import en from "../i18n/locales/en.json";
+
+// The app loads English on demand (i18n/languages.ts); tests switch with i18n.changeLanguage("en")
+// directly, so it is there from the start.
+i18n.addResourceBundle("en", "translation", en);
 import { resetCitiesCache } from "../hooks/useCities.js";
 import { resetAppConfigCache } from "../hooks/useAppConfig.js";
 import { freezeClock } from "./clock.js";

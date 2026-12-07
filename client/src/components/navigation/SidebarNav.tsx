@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import SidebarAccount from "./SidebarAccount.js";
+import { prefetchPath } from "../../routes/prefetch.js";
 
 interface SidebarLink {
   to: string;
@@ -181,8 +182,14 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
         to={to}
         aria-label={label}
         aria-current={isActive ? "page" : undefined}
-        onMouseEnter={showTip(label)}
-        onFocus={showTip(label)}
+        onMouseEnter={(event) => {
+          showTip(label)(event);
+          prefetchPath(to, user?.role);
+        }}
+        onFocus={(event) => {
+          showTip(label)(event);
+          prefetchPath(to, user?.role);
+        }}
         onMouseLeave={hideTip}
         onBlur={hideTip}
         onKeyDown={(event) => event.key === "Escape" && hideTip()}

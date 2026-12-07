@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import api from "../api/axios.js";
 import type { User } from '../types/index.js';
+import { prefetchHome } from '../routes/prefetch.js';
 
 
 interface AuthContextType {
@@ -21,6 +22,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const checkAuth = async () => {
       try {
         const response = await api.get("/users/me");
+        // A session is back: the frame and the home page load in parallel, not one after the other.
+        prefetchHome(response.data.user?.role);
         setUser(response.data.user);
       } catch (error) {
         setUser(null);
@@ -56,6 +59,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const login = async (email: string, password: string) => {
     const response = await api.post("/auth/login", { email, password });
+    // The next screen's code (the frame and the role's home) loads while the profile is fetched.
+    prefetchHome(response.data.user?.role);
     setUser(response.data.user);
     try {
       await refreshUser();

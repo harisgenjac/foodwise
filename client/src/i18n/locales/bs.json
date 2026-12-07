@@ -269,6 +269,7 @@
     "noNotificationsSubtitle": "Ovdje će se pojaviti obavijesti o vašim narudžbama i proizvodima.",
     "all": "Sve",
     "unread": "Nepročitane",
+    "newBadge": "Novo",
     "unreadCount_one": "{{count}} nepročitana",
     "unreadCount_few": "{{count}} nepročitane",
     "unreadCount_other": "{{count}} nepročitanih",
@@ -595,6 +596,11 @@
     "confirmButton_one": "Uvezi {{count}} proizvod",
     "confirmButton_few": "Uvezi {{count}} proizvoda",
     "confirmButton_other": "Uvezi {{count}} proizvoda"
+  },
+  "chunkError": {
+    "title": "Stranica se nije učitala",
+    "text": "Aplikacija je možda upravo ažurirana ili je veza prekinuta. Osvježite stranicu da učitate najnoviju verziju.",
+    "reload": "Osvježi stranicu"
   },
   "notFound": {
     "code": "Greška 404",
