@@ -85,10 +85,9 @@ describe("cart times at reference times", () => {
   });
 
   it("lists slots by the local clock on the DST Sundays", () => {
-    // 28 March 2027 at 01:45 CET: the clock skips 02:00-02:59, yet the slots still list 02:00 and
-    // 02:30 (current behaviour; no pickup hours cover that hour in practice).
+    // 28 March 2027 at 01:45 CET: the clock skips 02:00-02:59, so there are no 02:00 and 02:30 slots.
     freezeClock(new Date("2027-03-28T01:45:00+01:00"));
-    expect(todaySlots(null, { closeIncluded: true }).slice(0, 4)).toEqual(["02:00", "02:30", "03:00", "03:30"]);
+    expect(todaySlots(null, { closeIncluded: true }).slice(0, 3)).toEqual(["03:00", "03:30", "04:00"]);
     // 25 October 2026 at 02:10 CET (the second 02:10 of the night).
     freezeClock(new Date("2026-10-25T02:10:00+01:00"));
     expect(todaySlots(null, { closeIncluded: true })[0]).toBe("02:30");

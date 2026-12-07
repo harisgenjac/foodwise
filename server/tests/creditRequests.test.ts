@@ -388,7 +388,7 @@ describe("usage history", () => {
 });
 
 describe("auto-renew", () => {
-  // June 2030 has 30 days: the 29th is 2 days before July starts (London time).
+  // June 2030 has 30 days: the 29th is 2 days before July starts (Sarajevo time).
   const JUNE_28 = new Date("2030-06-28T12:00:00Z");
   const JUNE_29 = new Date("2030-06-29T12:00:00Z");
 

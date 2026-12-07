@@ -155,7 +155,7 @@ Rules:
 - Plans of 20, 50 or 150 credits per **calendar month**, paid offline: the user sends a request and an admin approves it. Unused credits expire at the end of the month. Any plan can be chosen mid-month, at full price. A plan change applies from the next month.
 - Top-ups of 10, 20 or 50 credits go into the current month and are possible **only with an active subscription for that month**. A user can have at most one pending top-up.
 - A store pays 1 credit per published product (also 1 per product in a CSV import, all or nothing). Restaurants pay no credits. Donations are always free.
-- Days and months change at 00:00 London time (01:00 in Sarajevo).
+- Days and months change at 00:00 Sarajevo time, like the business days and the orders.
 - Refunds:
   - Deleting a product, or moving all of it to donations, is refunded only on the same day and only if nothing was ordered (a pending, accepted or picked-up order item keeps the credit spent; rejected or cancelled ones don't count).
   - Each charge is refunded at most once.

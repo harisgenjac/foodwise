@@ -5,7 +5,7 @@ import { inTransaction } from "../utils/transaction.js";
 import { cancelMissedPickup } from "../services/orders/actions.js";
 
 // Cancels the missed pickups: every Confirmed pickup order whose pickup day ended before today
-// (`now`'s date in APP_TIMEZONE, the day boundary of pickups, not the London credit day). Delivery
+// (`now`'s date in APP_TIMEZONE, the day boundary of pickups). Delivery
 // orders are never late. Each order in its own transaction through cancelMissedPickup, which locks
 // it and checks it again (an order the store marks picked up at that moment stays picked up). A
 // second run finds nothing left. Returns how many orders were cancelled.

@@ -77,10 +77,9 @@ describe("TodayCards", () => {
     expect(lineOf("today-pending")).toBe("Prva ističe sutra u 00:30");
   });
 
-  // Bug: utils/storeHome.ts treats tomorrow as now + 24h, wrong on DST days; fix in the follow-up PR.
-  // Saturday 27 March 2027, 23:30: two hours later is Sunday 01:30, but now + 24h is already Monday
-  // 00:30 (the clocks go forward at 02:00), so the line shows the date instead of "sutra".
-  it.fails("says tomorrow for a deadline after midnight on the evening before the spring DST change", () => {
+  // Saturday 27 March 2027, 23:30: two hours later is Sunday 01:30 (the clocks go forward at 02:00
+  // that night, so the day is 23 hours long and now + 24 h would already be Monday).
+  it("says tomorrow for a deadline after midnight on the evening before the spring DST change", () => {
     freezeClock(new Date(2027, 2, 27, 23, 30));
     renderCards({ ...TODAY, first_deadline: inMinutes(120) });
     expect(lineOf("today-pending")).toBe("Prva ističe sutra u 01:30");

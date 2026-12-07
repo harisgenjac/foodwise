@@ -39,6 +39,8 @@ export function todaySlots(
   const slots: string[] = [];
   for (let minutes = Math.max(afterNow, fromOpen); minutes < DAY_MINUTES; minutes += SLOT_MINUTES) {
     if (minutes > close || (!closeIncluded && minutes === close)) break;
+    // Skip a time the clock jumps over today (02:00–02:59 on the spring DST night).
+    if (new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, minutes).getHours() !== Math.floor(minutes / 60)) continue;
     slots.push(timeOf(minutes));
   }
   return slots;

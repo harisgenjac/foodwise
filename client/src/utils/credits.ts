@@ -69,16 +69,26 @@ export const usageTone = (percent: number) => (percent >= 90 ? "danger" : percen
 // From this share of used credits on, the banner tells the user how many are left.
 export const LOW_CREDITS_PERCENT = 80;
 
-// Credit months change at 00:00 London time, like on the server. As YYYY-MM-01.
-export const currentCreditMonth = (now = new Date()) =>
-  `${new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit" })
-    .format(now)
-    .slice(0, 7)}-01`;
+// Credit days and months change at 00:00 in Europe/Sarajevo, like on the server (creditDay and
+// creditMonth in server/src/utils/creditTime.ts; credits.test.ts checks that both agree). The zone
+// is explicit, so a browser in another time zone gets the same month as the server.
+export const CREDIT_TIMEZONE = "Europe/Sarajevo";
 
-// Whole days from today (the credit day, London time like the months) to a YYYY-MM-DD date; 0 on
-// that day itself, never negative.
+const creditDayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: CREDIT_TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+
+// The credit day of an instant as YYYY-MM-DD.
+export const creditDay = (now = new Date()) => creditDayFormat.format(now);
+
+// The credit month of an instant as its first day, YYYY-MM-01.
+export const currentCreditMonth = (now = new Date()) => `${creditDay(now).slice(0, 7)}-01`;
+
+// Whether the credit month has already started (it is not its first day): a plan bought now still
+// costs the full month.
+export const creditMonthStarted = (now = new Date()) => creditDay(now) !== currentCreditMonth(now);
+
+// Whole days from today (the credit day) to a YYYY-MM-DD date; 0 on that day itself, never negative.
 export const creditDaysLeft = (date: string, now = new Date()) => {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const today = creditDay(now);
   const toUtc = (value: string) => Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)));
   return Math.max(0, Math.round((toUtc(date) - toUtc(today)) / 86_400_000));
 };

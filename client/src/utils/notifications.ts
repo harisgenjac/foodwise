@@ -215,6 +215,9 @@ export const getNotificationGroup = (date: string): NotificationGroup => {
   startOfToday.setHours(0, 0, 0, 0);
   const created = new Date(date).getTime();
   if (created >= startOfToday.getTime()) return "today";
-  if (created >= startOfToday.getTime() - 86400 * 1000) return "yesterday";
+  // The previous calendar day (not 24 hours back, which misses on the 23- and 25-hour DST days).
+  const startOfYesterday = new Date(startOfToday);
+  startOfYesterday.setDate(startOfYesterday.getDate() - 1);
+  if (created >= startOfYesterday.getTime()) return "yesterday";
   return "earlier";
 };
