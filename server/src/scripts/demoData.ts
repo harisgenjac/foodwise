@@ -228,10 +228,8 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
   // Today at `hours` when that is still an hour away, otherwise tomorrow.
   const upcoming = (hours: number) => (at(today, hours).getTime() - now.getTime() > HOUR_MS ? at(today, hours) : at(tomorrow, hours));
   // Points in the current credit month, between its start and now (plans, top-ups).
-  const creditMonthStart = new Date(`${creditMonth(now)}T00:00:00Z`);
-  // Europe/London is UTC or UTC+1: the month starts at 00:00 local, so at most an hour before
-  // 00:00 UTC; an hour later is safely inside the month.
-  const monthBegin = creditMonthStart.getTime() + HOUR_MS;
+  // The credit month starts at 00:00 in APP_TIMEZONE; an hour later is safely inside it.
+  const monthBegin = at(creditMonth(now), 1).getTime();
   const inMonth = (fraction: number) => new Date(monthBegin + Math.max(0, now.getTime() - monthBegin) * fraction);
   const previousMonthDay = addDays(creditMonth(now), -1);
   const previousMonthAt = at(`${previousMonthDay.slice(0, 7)}-01`, 9);

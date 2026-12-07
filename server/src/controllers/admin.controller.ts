@@ -170,7 +170,7 @@ export const getStats = async (req: Request, res: Response) => {
        FROM donation_offers`,
     );
 
-    // Subscriptions and credits of the current credit month (Europe/London).
+    // Subscriptions and credits of the current credit month (APP_TIMEZONE).
     const periodMonth = creditMonth(new Date());
     const subscriptions = await pool.query(
       `SELECT

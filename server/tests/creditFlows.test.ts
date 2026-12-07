@@ -26,7 +26,7 @@ const RESTAURANT = "creditflows-restaurant@test.com";
 const ADMIN = "creditflows-admin@test.com";
 
 // A day later on the server clock (only Date is faked, so the database keeps the real time).
-// 25 hours always reach the next London day, also on a 25-hour DST day.
+// 25 hours always reach the next credit day, also on a 25-hour DST day.
 const moveToTomorrow = () => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 25 * 60 * 60 * 1000 });
 };

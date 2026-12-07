@@ -1,10 +1,11 @@
-// Credit days and months change at 00:00 in Europe/London (01:00 in Sarajevo, in winter and summer
-// alike), so by then the day has changed everywhere in Europe. This is separate from APP_TIMEZONE,
-// which keeps driving expiry dates and pickups. Intl handles the DST switches.
-export const CREDIT_TIMEZONE = "Europe/London";
+import { APP_TIMEZONE } from "./dates.js";
 
+// Credit days and months change at 00:00 in APP_TIMEZONE (Europe/Sarajevo), like the business days,
+// the orders and the reports, so a month means the same everywhere in the app. Intl handles the DST
+// switches. The client has the same functions (client/src/utils/credits.ts), checked against these
+// by a client test.
 const dayFormat = new Intl.DateTimeFormat("en-CA", {
-  timeZone: CREDIT_TIMEZONE,
+  timeZone: APP_TIMEZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",

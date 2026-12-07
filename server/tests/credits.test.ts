@@ -18,7 +18,7 @@ const ADMIN = "credits-admin@test.com";
 
 const USER_ACTION = (id: number) => ({ actor: "USER" as const, userId: id });
 
-// Sarajevo wall-clock instants. The credit day changes at 01:00 Sarajevo (00:00 London).
+// Sarajevo wall-clock instants. The credit day changes at 00:00 Sarajevo (APP_TIMEZONE).
 const JAN_10 = new Date("2026-01-10T10:00:00+01:00");
 const JAN_31 = new Date("2026-01-31T10:00:00+01:00");
 const FEB_02 = new Date("2026-02-02T10:00:00+01:00");
@@ -148,9 +148,9 @@ describe("charges", () => {
 
 describe("refunds", () => {
   it.each([
-    ["winter", "2026-01-14T10:00:00+01:00", "2026-01-15T00:59:00+01:00", "2026-01-15T01:01:00+01:00"],
-    ["summer", "2026-07-14T10:00:00+02:00", "2026-07-15T00:59:00+02:00", "2026-07-15T01:01:00+02:00"],
-    ["autumn DST switch", "2026-10-24T10:00:00+02:00", "2026-10-25T00:59:00+02:00", "2026-10-25T01:01:00+02:00"],
+    ["winter", "2026-01-14T10:00:00+01:00", "2026-01-14T23:59:00+01:00", "2026-01-15T00:01:00+01:00"],
+    ["summer", "2026-07-14T10:00:00+02:00", "2026-07-14T23:59:00+02:00", "2026-07-15T00:01:00+02:00"],
+    ["autumn DST switch", "2026-10-24T10:00:00+02:00", "2026-10-24T23:59:00+02:00", "2026-10-25T00:01:00+02:00"],
   ])("refunds a deleted product on the same day only (%s)", async (_, chargedAt, before, after) => {
     const charged = new Date(chargedAt);
     await giveSubscription(storeId, 5, charged);

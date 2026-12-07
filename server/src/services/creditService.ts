@@ -258,7 +258,7 @@ export const listTransactions = async (db: Db, userId: number, page: { limit: nu
   return { transactions: result.rows, total: parseInt(total.rows[0]!.total, 10) };
 };
 
-// Same-day refund rule: a refund is possible only on the credit day (Europe/London) of the charge.
+// Same-day refund rule: a refund is possible only on the credit day (APP_TIMEZONE) of the charge.
 export const isRefundEligible = (chargeCreatedAt: Date, now = new Date()): boolean =>
   creditDay(chargeCreatedAt) === creditDay(now);
 
