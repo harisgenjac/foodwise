@@ -191,6 +191,21 @@ describe("getNotificationGroup", () => {
     expect(getNotificationGroup(new Date(2026, 9, 19, 0, 0).toISOString())).toBe("yesterday");
     expect(getNotificationGroup(new Date(2026, 9, 18, 23, 59).toISOString())).toBe("earlier");
   });
+
+  // Yesterday is the previous calendar day, not 24 hours back: those miss on the DST days.
+  it("takes yesterday as the whole previous day after the spring DST change (a 23-hour day)", () => {
+    // Monday 29 March 2027; Sunday the 28th had only 23 hours.
+    vi.setSystemTime(new Date(2027, 2, 29, 9, 0));
+    expect(getNotificationGroup(new Date(2027, 2, 28, 0, 0).toISOString())).toBe("yesterday");
+    expect(getNotificationGroup(new Date(2027, 2, 27, 23, 30).toISOString())).toBe("earlier");
+  });
+
+  it("takes yesterday as the whole previous day after the autumn DST change (a 25-hour day)", () => {
+    // Monday 26 October 2026; Sunday the 25th had 25 hours.
+    vi.setSystemTime(new Date(2026, 9, 26, 9, 0));
+    expect(getNotificationGroup(new Date(2026, 9, 25, 0, 0).toISOString())).toBe("yesterday");
+    expect(getNotificationGroup(new Date(2026, 9, 24, 23, 59).toISOString())).toBe("earlier");
+  });
 });
 
 describe("branch notifications", () => {
