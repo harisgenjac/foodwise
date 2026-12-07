@@ -25,7 +25,7 @@ const seededStore = makeUser({
   id: 5,
   role: "STORE",
   email: "demo.trgovina@josvrijedi.ba",
-  business_name: "Market Zeleni Ugao",
+  business_name: "Bašta Fresh",
   last_login_at: null,
 });
 const visitorStore = makeUser({ id: 6, role: "STORE", email: "nova@test.com", business_name: "Nova", last_login_at: null });

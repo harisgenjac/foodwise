@@ -107,6 +107,11 @@ describe("Product images", () => {
       expect(product).toMatchObject({ image_url: "suggested:bakery" });
     });
 
+    it("can be a demo photo (the client's file), so an edited demo product keeps it", async () => {
+      const product = await createProduct(storeA, { image_url: "/demo/products/banane.webp" });
+      expect(product).toMatchObject({ image_url: "/demo/products/banane.webp" });
+    });
+
     it("can be the store's own upload", async () => {
       const url = await upload(storeA);
       const product = await createProduct(storeA, { image_url: url });
@@ -119,6 +124,8 @@ describe("Product images", () => {
       ["a logo", "/uploads/logos/1-1.png"],
       ["a path leaving the folder", "/uploads/products/../logos/a.png"],
       ["a missing upload", "/uploads/products/999999-1-ab.png"],
+      ["an unknown demo photo", "/demo/products/torta.webp"],
+      ["a path leaving the demo folder", "/demo/products/../logos/zrno-market.svg"],
     ])("rejects %s", async (_label, value) => {
       const response = await storeA.post("/api/products").send(productPayload({ image_url: value }));
       expect(response.status).toBe(400);

@@ -4,13 +4,19 @@
 // APP_TIMEZONE), so the demo always looks current.
 //
 // The accounts (all with the password in DEMO_PASSWORD):
-// - demo.restoran@josvrijedi.ba  restaurant Restoran Modri Javor (Sarajevo)
-// - demo.trgovina@josvrijedi.ba  independent store Market Zeleni Ugao (Sarajevo)
-// - demo.firma@josvrijedi.ba     headquarters of the chain Svježa Korpica d.o.o., with the branch
-//                                logins filijala.centar@, filijala.ilidza@ and filijala.visoko@
+// - demo.restoran@josvrijedi.ba  restaurant Restoran Ukus (Sarajevo)
+// - demo.trgovina@josvrijedi.ba  independent store Bašta Fresh (Sarajevo)
+// - demo.firma@josvrijedi.ba     headquarters of the chain Zrno Market, with the branch logins
+//                                filijala.visoko@, filijala.kakanj@ and filijala.zenica@
 // - demo.admin@josvrijedi.ba     platform administrator
-// - demo.bistro@josvrijedi.ba    a second restaurant (Bistro Tri Breze), so the stores have more than one
-//                                customer
+// - demo.bistro@josvrijedi.ba    a second restaurant (Bistro Lipa, Visoko), so the stores have more
+//                                than one customer
+// - six more stores with a complete profile only (no products, orders or credits), so the
+//   marketplace has ten: pekara.kora@, mesnica.hrast@, mlijecni.kutak@, vocarna.suncica@,
+//   ribarnica.plavo@ and slasticarna.medena@
+//
+// Every image is a file of the client's build (client/public/demo/, sources in its CREDITS.md):
+// the businesses' logos (a branch shows its company's) and one photo per product.
 //
 // The data follows the app's rules: every product is charged its credit through creditService at
 // the time it was posted (so the plans and the usage add up), orders carry the history rows,
@@ -25,10 +31,12 @@ import { ORDER_CODE_ALPHABET, ORDER_CODE_LENGTH } from "../services/orders/codes
 import { DEMO_ACCOUNTS, DEMO_EMAILS } from "../utils/demo.js";
 import { creditMonth } from "../utils/creditTime.js";
 import { APP_TIMEZONE, todayInAppTimezone } from "../utils/dates.js";
-import { suggestedImageFor } from "../utils/productImages.js";
+import { demoProductImage, type DemoProductImage } from "../utils/productImages.js";
 import { everyDay, grantMonthlyPlan, insertAdmin, insertBusiness, insertCompany, cityLookup } from "./seedAccounts.js";
 
 // The accounts, the password and the demo mode switch live in utils/demo.ts.
+
+const demoLogo = (name: string) => `/demo/logos/${name}.svg`;
 export { DEMO_ACCOUNTS, demoPasswordFromEnv } from "../utils/demo.js";
 
 // ---------- Time (business days and wall-clock hours in APP_TIMEZONE) ----------
@@ -287,43 +295,89 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
   const pickupHours = everyDay("08:00", "20:00");
   const restaurantHours = everyDay("10:00", "23:00");
 
-  const javor = { address: "Ferhadija 12", latitude: 43.8592, longitude: 18.4247 };
+  const ukus = { address: "Ferhadija 12", city: "Sarajevo", latitude: 43.8592, longitude: 18.4247 };
   const restaurantId = await insertBusiness(client, {
     role: "RESTAURANT", email: DEMO_ACCOUNTS.restaurant, firstName: "Emir", lastName: "Softić",
-    businessName: "Restoran Modri Javor", cityId: city("Sarajevo"), address: javor.address, phone: "+38761234567",
-    passwordHash, openingSchedule: restaurantHours,
+    businessName: "Restoran Ukus", cityId: city(ukus.city), address: ukus.address, phone: "+38761234567",
+    passwordHash, openingSchedule: restaurantHours, logoUrl: demoLogo("restoran-ukus"),
     description: "Tradicionalna bosanska kuhinja u srcu Baščaršije. Svaki dan kuhamo svježa jela od lokalnih namirnica.",
-    location: javor, createdAt,
+    location: ukus, createdAt,
   });
-  const breze = { address: "Kolodvorska 8", latitude: 43.8551, longitude: 18.3993 };
+  const lipa = { address: "Čaršijska 14", city: "Visoko", latitude: 43.989, longitude: 18.1785 };
   const bistroId = await insertBusiness(client, {
     role: "RESTAURANT", email: DEMO_ACCOUNTS.bistro, firstName: "Maja", lastName: "Jurić",
-    businessName: "Bistro Tri Breze", cityId: city("Sarajevo"), address: breze.address, phone: "+38762345678",
-    passwordHash, openingSchedule: everyDay("08:00", "22:00"),
-    description: "Mali bistro sa dnevnim menijem, domaćim pecivom i kafom.", location: breze, createdAt,
+    businessName: "Bistro Lipa", cityId: city(lipa.city), address: lipa.address, phone: "+38762345678",
+    passwordHash, openingSchedule: everyDay("08:00", "22:00"), logoUrl: demoLogo("bistro-lipa"),
+    description: "Mali bistro sa dnevnim menijem, domaćim pecivom i kafom.", location: lipa, createdAt,
   });
   const storeId = await insertBusiness(client, {
     role: "STORE", email: DEMO_ACCOUNTS.store, firstName: "Haris", lastName: "Delić",
-    businessName: "Market Zeleni Ugao", cityId: city("Sarajevo"), address: "Zmaja od Bosne 40", phone: "+38733456789",
-    passwordHash, openingSchedule: storeHours, pickupSchedule: pickupHours,
+    businessName: "Bašta Fresh", cityId: city("Sarajevo"), address: "Zmaja od Bosne 40", phone: "+38733456789",
+    passwordHash, openingSchedule: storeHours, pickupSchedule: pickupHours, logoUrl: demoLogo("basta-fresh"),
     description: "Komšijski market sa svježim voćem, povrćem, mesom i pekarskim proizvodima.",
     location: { latitude: 43.8546, longitude: 18.3958 }, deliveryEnabled: true, preparationMinutes: 30, createdAt,
   });
   const { companyId, hqId } = await insertCompany(client, {
-    name: "Svježa Korpica d.o.o.",
-    description: "Lanac supermarketa u Sarajevu i okolini.",
+    name: "Zrno Market",
+    description: "Lanac marketa u Visokom, Kaknju i Zenici.",
+    logoUrl: demoLogo("zrno-market"),
     hq: { firstName: "Selma", lastName: "Kovač", email: DEMO_ACCOUNTS.company, phone: "+38733567890" },
     passwordHash, createdAt,
   });
-  const branch = (email: string, name: string, cityName: string, address: string, latitude: number, longitude: number) =>
+  // The branches have no logo of their own: the app shows the company's.
+  const branch = (email: string, cityName: string, address: string, latitude: number, longitude: number, delivers = false) =>
     insertBusiness(client, {
-      role: "STORE", email, firstName: "Poslovnica", lastName: name, businessName: `Svježa Korpica ${name}`,
+      role: "STORE", email, firstName: "Poslovnica", lastName: cityName, businessName: `Zrno Market ${cityName}`,
       cityId: city(cityName), address, phone: "+38733567800", passwordHash, openingSchedule: storeHours,
       pickupSchedule: pickupHours, companyId, location: { latitude, longitude }, createdAt,
+      ...(delivers && { deliveryEnabled: true, preparationMinutes: 30 }),
     });
-  const centarId = await branch(DEMO_ACCOUNTS.branchCentar, "Centar", "Sarajevo", "Titova 20", 43.8587, 18.4180);
-  const ilidzaId = await branch(DEMO_ACCOUNTS.branchIlidza, "Ilidža", "Ilidža", "Butmirska cesta 15", 43.8285, 18.3105);
-  const visokoId = await branch(DEMO_ACCOUNTS.branchVisoko, "Visoko", "Visoko", "Alije Izetbegovića 5", 43.9886, 18.1779);
+  // Deliveries stay within a city: Bašta Fresh delivers to Restoran Ukus (Sarajevo), Zrno Market
+  // Visoko to Bistro Lipa (Visoko).
+  const zrnoVisokoId = await branch(DEMO_ACCOUNTS.branchVisoko, "Visoko", "Alije Izetbegovića 5", 43.9886, 18.1779, true);
+  const zrnoKakanjId = await branch(DEMO_ACCOUNTS.branchKakanj, "Kakanj", "Alije Izetbegovića 22", 44.1297, 18.12);
+  const zrnoZenicaId = await branch(DEMO_ACCOUNTS.branchZenica, "Zenica", "Maršala Tita 50", 44.2034, 17.9077);
+  // Stores with a complete profile only: no products, orders or credits.
+  const profileOnlyStores = [
+    {
+      email: DEMO_ACCOUNTS.pekaraKora, name: "Pekara Kora", logo: "pekara-kora", city: "Sarajevo", address: "Titova 20",
+      latitude: 43.8587, longitude: 18.418, hours: everyDay("06:00", "20:00"), first: "Adis", last: "Mehić",
+      description: "Porodična pekara: hljeb, peciva i burek iz krušne peći, svaki dan od šest ujutro.",
+    },
+    {
+      email: DEMO_ACCOUNTS.mesnicaHrast, name: "Mesnica Hrast", logo: "mesnica-hrast", city: "Tuzla", address: "Turalibegova 15",
+      latitude: 44.5384, longitude: 18.6763, hours: everyDay("07:00", "19:00"), first: "Samir", last: "Hasić",
+      description: "Svježe meso od domaćih uzgajivača, sušeno meso i roštilj program.",
+    },
+    {
+      email: DEMO_ACCOUNTS.mlijecniKutak, name: "Mliječni kutak", logo: "mlijecni-kutak", city: "Tuzla", address: "Maršala Tita 34",
+      latitude: 44.537, longitude: 18.67, hours: everyDay("07:00", "20:00"), first: "Lejla", last: "Omerović",
+      description: "Domaći mliječni proizvodi: sir, kajmak, jogurt i mlijeko sa okolnih farmi.",
+    },
+    {
+      email: DEMO_ACCOUNTS.vocarnaSuncica, name: "Voćarna Sunčica", logo: "vocarna-suncica", city: "Visoko", address: "Mule Hodžića 8",
+      latitude: 43.988, longitude: 18.177, hours: everyDay("07:00", "20:00"), first: "Amela", last: "Begović",
+      description: "Sezonsko voće i povrće iz Visokog i okoline.",
+    },
+    {
+      email: DEMO_ACCOUNTS.ribarnicaPlavo, name: "Ribarnica Plavo", logo: "ribarnica-plavo", city: "Ilidža", address: "Butmirska cesta 15",
+      latitude: 43.8285, longitude: 18.3105, hours: everyDay("08:00", "18:00"), first: "Damir", last: "Kurtović",
+      description: "Svježa riba i morski plodovi, pastrmka iz domaćih ribnjaka.",
+    },
+    {
+      email: DEMO_ACCOUNTS.slasticarnaMedena, name: "Slastičarna Medena", logo: "slasticarna-medena", city: "Zenica", address: "Masarykova 12",
+      latitude: 44.201, longitude: 17.906, hours: everyDay("09:00", "22:00"), first: "Nermina", last: "Zukić",
+      description: "Torte, kolači i sladoled po domaćim receptima.",
+    },
+  ];
+  for (const store of profileOnlyStores) {
+    await insertBusiness(client, {
+      role: "STORE", email: store.email, firstName: store.first, lastName: store.last, businessName: store.name,
+      cityId: city(store.city), address: store.address, phone: "+38733600000", passwordHash, openingSchedule: store.hours,
+      pickupSchedule: store.hours, description: store.description, logoUrl: demoLogo(store.logo),
+      location: { latitude: store.latitude, longitude: store.longitude }, createdAt,
+    });
+  }
   // Demo accounts send no emails (visitors use made-up addresses).
   await client.query("UPDATE users SET email_notifications = false WHERE users.email = ANY($1)", [DEMO_EMAILS]);
   counts.users = DEMO_EMAILS.length;
@@ -331,9 +385,9 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
   // ----- Credit plans: last month and this month, approved by the admin -----
   const plans: { userId: number; plan: "Basic" | "Standard"; hq: boolean; previous: boolean }[] = [
     { userId: storeId, plan: "Standard", hq: false, previous: true },
-    { userId: centarId, plan: "Standard", hq: true, previous: true },
-    { userId: ilidzaId, plan: "Basic", hq: true, previous: true },
-    { userId: visokoId, plan: "Basic", hq: true, previous: false },
+    { userId: zrnoVisokoId, plan: "Standard", hq: true, previous: true },
+    { userId: zrnoKakanjId, plan: "Basic", hq: true, previous: true },
+    { userId: zrnoZenicaId, plan: "Basic", hq: true, previous: true },
   ];
   for (const { userId, plan, hq, previous } of plans) {
     const requestedBy = hq ? { userId: hqId, source: "COMPANY" as const } : { userId, source: "USER" as const };
@@ -383,7 +437,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     storeOwner: number,
     p: {
       name: string; description: string; category: string; unit: string; original: number; price: number; quantity: number;
-      expiry: string; postedAt: Date; status?: "Available" | "Sold" | "Expired"; updatedAt?: Date;
+      expiry: string; postedAt: Date; status?: "Available" | "Sold" | "Expired"; updatedAt?: Date; image: DemoProductImage;
     },
   ) => {
     const inserted = await client.query<{ id: number }>(
@@ -392,7 +446,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
       [
         storeOwner, p.name, p.description, p.category, p.original, p.price, p.quantity, p.unit, p.expiry,
-        p.status ?? "Available", suggestedImageFor(p.category), wall(p.postedAt), wall(p.updatedAt ?? p.postedAt),
+        p.status ?? "Available", demoProductImage(p.image), wall(p.postedAt), wall(p.updatedAt ?? p.postedAt),
       ],
     );
     const id = inserted.rows[0]!.id;
@@ -402,106 +456,111 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     return products[key]!;
   };
 
-  // Market Zeleni Ugao: on offer (two expire today, one tomorrow).
+  // Bašta Fresh: on offer (two expire today, one tomorrow).
   await post("chicken", storeId, {
     name: "Pileći file", description: "Svježi pileći file, vakumirano pakovanje.", category: "Meat", unit: "kg",
-    original: 14.9, price: 9.9, quantity: 12, expiry: day(2), postedAt: at(day(-1), 8.5),
+    original: 14.9, price: 9.9, quantity: 12, expiry: day(2), postedAt: at(day(-1), 8.5), image: "pileci-file",
   });
   await post("milk", storeId, {
     name: "Mlijeko 2,8% 1 l", description: "Trajno mlijeko, rok uskoro ističe.", category: "Dairy", unit: "kom",
-    original: 2.2, price: 1.4, quantity: 40, expiry: day(3), postedAt: at(day(-1), 8.6),
+    original: 2.2, price: 1.4, quantity: 40, expiry: day(3), postedAt: at(day(-1), 8.6), image: "mlijeko",
   });
   await post("yogurt", storeId, {
     name: "Jogurt 1 kg", description: "Tekući jogurt 2,8% mm.", category: "Dairy", unit: "kom",
-    original: 3.1, price: 1.9, quantity: 25, expiry: today, postedAt: at(day(-1), 8.7),
+    original: 3.1, price: 1.9, quantity: 25, expiry: today, postedAt: at(day(-1), 8.7), image: "jogurt",
   });
   await post("bread", storeId, {
     name: "Bijeli hljeb", description: "Hljeb iz jutarnje ture, pečen u našoj pekari.", category: "Bakery", unit: "kom",
-    original: 1.5, price: 0.7, quantity: 30, expiry: today, postedAt: at(day(-1), 7.5),
+    original: 1.5, price: 0.7, quantity: 30, expiry: today, postedAt: at(day(-1), 7.5), image: "hljeb-bijeli",
   });
   await post("bananas", storeId, {
     name: "Banane", description: "Zrele banane, idealne za kolače i smoothie.", category: "Fruits", unit: "kg",
-    original: 3.2, price: 1.8, quantity: 18, expiry: day(2), postedAt: at(day(-1), 8),
+    original: 3.2, price: 1.8, quantity: 18, expiry: day(2), postedAt: at(day(-1), 8), image: "banane",
   });
   await post("tomatoes", storeId, {
     name: "Paradajz", description: "Domaći paradajz, za salate i umake.", category: "Vegetables", unit: "kg",
-    original: 3.5, price: 1.9, quantity: 15, expiry: tomorrow, postedAt: at(day(-1), 8.2),
+    original: 3.5, price: 1.9, quantity: 15, expiry: tomorrow, postedAt: at(day(-1), 8.2), image: "paradajz",
   });
   await post("juice", storeId, {
-    name: "Sok od jabuke 1 l", description: "100% sok od jabuke, bez dodanog šećera.", category: "Drinks", unit: "kom",
-    original: 2.9, price: 1.6, quantity: 24, expiry: day(10), postedAt: at(day(-2), 10),
+    name: "Sok od narandže 1 l", description: "100% sok od narandže, bez dodanog šećera.", category: "Drinks", unit: "kom",
+    original: 3.2, price: 1.8, quantity: 24, expiry: day(10), postedAt: at(day(-2), 10), image: "sok-od-narandze",
   });
-  await post("peas", storeId, {
-    name: "Smrznuti grašak 1 kg", description: "Duboko smrznuti grašak.", category: "Frozen Food", unit: "pak",
-    original: 4.2, price: 2.6, quantity: 10, expiry: day(20), postedAt: at(day(-5), 11),
+  await post("vegetableMix", storeId, {
+    name: "Smrznuto povrće 1 kg", description: "Mješavina graška, mrkve i kukuruza, duboko smrznuta.", category: "Frozen Food",
+    unit: "pak", original: 4.5, price: 2.7, quantity: 10, expiry: day(20), postedAt: at(day(-5), 11), image: "smrznuto-povrce",
   });
   // Sold out by two orders (below).
   await post("croissants", storeId, {
     name: "Kroasani sa maslacem", description: "Kroasani od jučer, i dalje mekani.", category: "Bakery", unit: "kom",
     original: 1.2, price: 0.6, quantity: 12, expiry: tomorrow, postedAt: at(day(-3), 8), status: "Sold",
-    updatedAt: at(day(-1), 10.2),
+    updatedAt: at(day(-1), 10.2), image: "kroasani",
   });
   // Expired: the midnight job took them off the marketplace after their expiry day.
-  const expired = [
-    { key: "gouda", name: "Sir gauda", category: "Dairy", unit: "kg", original: 16, price: 9.5, quantity: 3, expiryOffset: -1, posted: -6 },
-    { key: "sausages", name: "Goveđe kobasice", category: "Meat", unit: "kg", original: 13, price: 7.9, quantity: 4, expiryOffset: -2, posted: -7 },
-    { key: "lettuce", name: "Zelena salata", category: "Vegetables", unit: "kom", original: 1.5, price: 0.8, quantity: 20, expiryOffset: -3, posted: -5 },
+  const expired: {
+    key: string; name: string; category: string; unit: string; original: number; price: number; quantity: number;
+    expiryOffset: number; posted: number; image: DemoProductImage;
+  }[] = [
+    { key: "trapist", name: "Sir trapist", category: "Dairy", unit: "kg", original: 15, price: 8.9, quantity: 3, expiryOffset: -1, posted: -6, image: "sir-trapist" },
+    { key: "sourCream", name: "Pavlaka 20% 400 g", category: "Dairy", unit: "kom", original: 2.6, price: 1.5, quantity: 6, expiryOffset: -2, posted: -7, image: "pavlaka" },
+    { key: "onions", name: "Crveni luk", category: "Vegetables", unit: "kg", original: 1.8, price: 0.9, quantity: 15, expiryOffset: -3, posted: -5, image: "luk-crveni" },
   ];
   for (const e of expired) {
     const expiredAt = at(day(e.expiryOffset + 1), 0);
     const product = await post(e.key, storeId, {
       name: e.name, description: "Rok trajanja je istekao.", category: e.category, unit: e.unit, original: e.original,
       price: e.price, quantity: e.quantity, expiry: day(e.expiryOffset), postedAt: at(day(e.posted), 9), status: "Expired",
-      updatedAt: expiredAt,
+      updatedAt: expiredAt, image: e.image,
     });
     await notify(storeId, "PRODUCT_EXPIRED", `${e.name} has expired and was removed from the marketplace.`, expiredAt, {
       productId: product.id,
     });
   }
   // From earlier this month, sold out and picked up.
-  await post("drumsticks", storeId, {
-    name: "Pileći bataci", description: "Svježi pileći bataci.", category: "Meat", unit: "kg", original: 9.9, price: 5.9,
-    quantity: 8, expiry: day(-11), postedAt: at(day(-14), 9), status: "Sold", updatedAt: at(day(-14), 12.5),
+  await post("oranges", storeId, {
+    name: "Narandže", description: "Slatke narandže za cijeđenje.", category: "Fruits", unit: "kg", original: 3, price: 1.6,
+    quantity: 8, expiry: day(-11), postedAt: at(day(-14), 9), status: "Sold", updatedAt: at(day(-14), 12.5), image: "narandze",
   });
 
-  // Svježa Korpica Centar.
-  await post("trout", centarId, {
-    name: "Svježa pastrmka", description: "Pastrmka iz domaćeg uzgoja, očišćena.", category: "Fish", unit: "kg",
-    original: 16, price: 10.5, quantity: 8, expiry: tomorrow, postedAt: at(day(-1), 9),
+  // Zrno Market Visoko.
+  await post("salmon", zrnoVisokoId, {
+    name: "Losos file", description: "Svježi file lososa, očišćen, bez kostiju.", category: "Fish", unit: "kg",
+    original: 42, price: 27.9, quantity: 6, expiry: tomorrow, postedAt: at(day(-1), 9), image: "losos-file",
   });
-  await post("mince", centarId, {
-    name: "Mljevena junetina", description: "Svježe mljeveno juneće meso.", category: "Meat", unit: "kg",
-    original: 17.9, price: 11.9, quantity: 10, expiry: day(2), postedAt: at(day(-1), 9.2),
+  await post("mince", zrnoVisokoId, {
+    name: "Mljeveno meso", description: "Svježe mljeveno miješano meso, junetina i teletina.", category: "Meat", unit: "kg",
+    original: 15.9, price: 10.5, quantity: 10, expiry: day(2), postedAt: at(day(-1), 9.2), image: "mljeveno-meso",
   });
-  await post("kajmak", centarId, {
-    name: "Kajmak", description: "Domaći mladi kajmak.", category: "Dairy", unit: "kg",
-    original: 18, price: 12, quantity: 5, expiry: day(4), postedAt: at(day(-4), 9),
+  await post("honey", zrnoVisokoId, {
+    name: "Med livadski 900 g", description: "Domaći livadski med, staklenke sa oštećenom etiketom.", category: "Other", unit: "kom",
+    original: 22, price: 15, quantity: 5, expiry: day(4), postedAt: at(day(-4), 9), image: "med-livadski",
   });
-  await post("potatoes", centarId, {
+  // Zrno Market Zenica.
+  await post("potatoes", zrnoZenicaId, {
     name: "Krompir", description: "Mladi krompir, vreće po 5 kg.", category: "Vegetables", unit: "kg",
-    original: 1.6, price: 0.9, quantity: 50, expiry: day(6), postedAt: at(day(-4), 9.5),
+    original: 1.6, price: 0.9, quantity: 50, expiry: day(6), postedAt: at(day(-4), 9.5), image: "krompir",
   });
-  await post("apples", centarId, {
+  await post("apples", zrnoZenicaId, {
     name: "Jabuke Idared", description: "Jabuke sa manjim oštećenjima kore.", category: "Fruits", unit: "kg",
-    original: 2.4, price: 1.3, quantity: 40, expiry: day(5), postedAt: at(day(-4), 9.6),
+    original: 2.4, price: 1.3, quantity: 40, expiry: day(5), postedAt: at(day(-4), 9.6), image: "jabuke",
   });
-  await post("burek", centarId, {
-    name: "Smrznuti burek", description: "Burek sa mesom, 4 komada u pakovanju.", category: "Frozen Food", unit: "pak",
-    original: 6.5, price: 3.9, quantity: 15, expiry: day(30), postedAt: at(day(-2), 10),
+  // Zrno Market Visoko again.
+  await post("shrimp", zrnoVisokoId, {
+    name: "Smrznuti škampi 500 g", description: "Očišćeni škampi, duboko smrznuti.", category: "Frozen Food", unit: "pak",
+    original: 14, price: 8.9, quantity: 15, expiry: day(30), postedAt: at(day(-2), 10), image: "smrznuti-skampi",
   });
-  await post("smokedTrout", centarId, {
-    name: "Dimljena pastrmka", description: "Hladno dimljena pastrmka.", category: "Fish", unit: "kg",
-    original: 24, price: 15, quantity: 4, expiry: day(-6), postedAt: at(day(-9), 9), status: "Sold",
-    updatedAt: at(day(-8), 9.7),
+  await post("water", zrnoVisokoId, {
+    name: "Mineralna voda 1,5 l", description: "Gazirana mineralna voda, paket sa oštećenom folijom.", category: "Drinks",
+    unit: "kom", original: 1.5, price: 0.8, quantity: 12, expiry: day(-6), postedAt: at(day(-9), 9), status: "Sold",
+    updatedAt: at(day(-8), 9.7), image: "mineralna-voda",
   });
-  // Svježa Korpica Ilidža.
-  await post("rolls", ilidzaId, {
-    name: "Pecivo", description: "Mliječno pecivo iz jutarnje ture.", category: "Bakery", unit: "kom",
-    original: 0.6, price: 0.3, quantity: 60, expiry: today, postedAt: at(day(-1), 7),
+  // Zrno Market Kakanj.
+  await post("cake", zrnoKakanjId, {
+    name: "Čokoladni kolač", description: "Kolač sa tamnom čokoladom, komad.", category: "Bakery", unit: "kom",
+    original: 2.5, price: 1.2, quantity: 20, expiry: today, postedAt: at(day(-1), 7), image: "cokoladni-kolac",
   });
-  await post("kifle", ilidzaId, {
+  await post("kifle", zrnoKakanjId, {
     name: "Kifle", description: "Domaće kifle.", category: "Bakery", unit: "kom", original: 0.5, price: 0.25,
-    quantity: 40, expiry: day(-5), postedAt: at(day(-6), 7), status: "Sold", updatedAt: at(day(-6), 8.3),
+    quantity: 40, expiry: day(-5), postedAt: at(day(-6), 7), status: "Sold", updatedAt: at(day(-6), 8.3), image: "kifle",
   });
 
   // ----- Orders -----
@@ -600,15 +659,15 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
   const store = (at: Date, to: string, storeOwner: number, extra: Partial<HistoryEvent> = {}): HistoryEvent => ({
     at, to, source: "STORE", actorId: storeOwner, ...extra,
   });
-  const deliveryTo = (r: { address: string; latitude: number; longitude: number }, estimatedAt: Date, readyAt: Date) => ({
-    address: `${r.address}, Sarajevo`, latitude: r.latitude, longitude: r.longitude, feeEstimate: DELIVERY_PRICE, estimatedAt, readyAt,
+  const deliveryTo = (r: { address: string; city: string; latitude: number; longitude: number }, estimatedAt: Date, readyAt: Date) => ({
+    address: `${r.address}, ${r.city}`, latitude: r.latitude, longitude: r.longitude, feeEstimate: DELIVERY_PRICE, estimatedAt, readyAt,
   });
 
   // Waiting for the store's answer (pickup tomorrow, so the automatic rejection leaves them alone today).
   for (const o of [
     { storeOwner: storeId, restaurant: restaurantId, lines: [{ product: p("chicken"), ordered: 3 }, { product: p("bananas"), ordered: 4 }], minutes: 20, hours: 17 },
     { storeOwner: storeId, restaurant: bistroId, lines: [{ product: p("milk"), ordered: 10 }], minutes: 50, hours: 11 },
-    { storeOwner: centarId, restaurant: bistroId, lines: [{ product: p("trout"), ordered: 2 }], minutes: 35, hours: 10 },
+    { storeOwner: zrnoVisokoId, restaurant: bistroId, lines: [{ product: p("salmon"), ordered: 2 }], minutes: 35, hours: 10 },
   ]) {
     const createdAt = ago(o.minutes);
     await insertOrder({
@@ -622,9 +681,9 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const createdAt = ago(180);
     const decidedAt = ago(150);
     const order = await insertOrder({
-      storeId: centarId, restaurantId, status: "Confirmed", createdAt, decidedAt, pickupAt: at(tomorrow, 12), updatedAt: decidedAt,
-      lines: [{ product: p("mince"), ordered: 2, status: "Confirmed" }, { product: p("potatoes"), ordered: 10, status: "Confirmed" }],
-      events: [store(decidedAt, "Confirmed", centarId)],
+      storeId: zrnoVisokoId, restaurantId, status: "Confirmed", createdAt, decidedAt, pickupAt: at(tomorrow, 12), updatedAt: decidedAt,
+      lines: [{ product: p("mince"), ordered: 2, status: "Confirmed" }, { product: p("shrimp"), ordered: 2, status: "Confirmed" }],
+      events: [store(decidedAt, "Confirmed", zrnoVisokoId)],
     });
     await notify(restaurantId, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decidedAt, { orderId: order.id });
   }
@@ -656,8 +715,8 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
       { product: p("bread"), ordered: 10, status: "InDelivery" },
     ];
     const order = await insertOrder({
-      storeId, restaurantId: bistroId, status: "InDelivery", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
-      pickupAt: pickedUpAt, updatedAt: pickedUpAt, lines, delivery: deliveryTo(breze, estimatedAt, readyAt),
+      storeId, restaurantId, status: "InDelivery", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
+      pickupAt: pickedUpAt, updatedAt: pickedUpAt, lines, delivery: deliveryTo(ukus, estimatedAt, readyAt),
       events: [
         store(decidedAt, "Confirmed", storeId),
         store(readyAt, "Prepared", storeId),
@@ -668,7 +727,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
       orderId: order.id, status: "PICKED_UP", goods: goods(lines), createdAt: decidedAt, readyAt, courier: COURIERS[0]!,
       assignedAt, pickedUpAt, estimatedDeliveryAt: estimatedAt,
     });
-    await notify(bistroId, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decidedAt, { orderId: order.id });
+    await notify(restaurantId, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decidedAt, { orderId: order.id });
   }
 
   // Picked up two days ago.
@@ -695,8 +754,8 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const deliveredAt = at(day(-1), 11.3);
     const lines: Line[] = [{ product: p("croissants"), ordered: 6, status: "Completed" }];
     const order = await insertOrder({
-      storeId, restaurantId: bistroId, status: "Completed", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
-      pickupAt: pickedUpAt, updatedAt: deliveredAt, lines, delivery: deliveryTo(breze, deliveredAt, readyAt),
+      storeId, restaurantId, status: "Completed", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
+      pickupAt: pickedUpAt, updatedAt: deliveredAt, lines, delivery: deliveryTo(ukus, deliveredAt, readyAt),
       events: [
         store(decidedAt, "Confirmed", storeId),
         store(readyAt, "Prepared", storeId),
@@ -708,9 +767,9 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
       orderId: order.id, status: "DELIVERED", goods: goods(lines), createdAt: decidedAt, readyAt, courier: COURIERS[1]!,
       assignedAt, pickedUpAt, deliveredAt, estimatedDeliveryAt: deliveredAt,
     });
-    await notify(bistroId, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decidedAt, { orderId: order.id });
+    await notify(restaurantId, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decidedAt, { orderId: order.id });
     await notify(storeId, "PRODUCT_SOLD_OUT", "Kroasani sa maslacem is sold out.", decidedAt, { productId: p("croissants").id });
-    for (const userId of [bistroId, storeId]) {
+    for (const userId of [restaurantId, storeId]) {
       await notify(userId, "DELIVERY_DELIVERED", `Order #${order.code} was delivered.`, deliveredAt, { orderId: order.id });
     }
     const ratedAt = at(day(-1), 11.6);
@@ -718,27 +777,27 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
       `INSERT INTO courier_ratings (order_id, delivery_id, restaurant_id, provider, courier_id, courier_name, rating, comment,
                                     created_at, sent_at)
        VALUES ($1, $2, $3, 'mock', $4, $5, 5, 'Brza i ljubazna dostava.', $6, $6)`,
-      [order.id, deliveryId, bistroId, COURIERS[1]!.id, COURIERS[1]!.name, ratedAt],
+      [order.id, deliveryId, restaurantId, COURIERS[1]!.id, COURIERS[1]!.name, ratedAt],
     );
   }
 
-  // Partly accepted three days ago (less kajmak than ordered, the apples rejected), then picked up.
+  // Partly accepted three days ago (fewer potatoes than ordered, the apples rejected), then picked up.
   {
     const createdAt = at(day(-3), 9);
     const decidedAt = at(day(-3), 9.5);
     const pickedUpAt = at(day(-3), 13.1);
     const order = await insertOrder({
-      storeId: centarId, restaurantId, status: "Completed", createdAt, decidedAt, pickedUpAt, pickupAt: at(day(-3), 13),
+      storeId: zrnoZenicaId, restaurantId, status: "Completed", createdAt, decidedAt, pickedUpAt, pickupAt: at(day(-3), 13),
       updatedAt: pickedUpAt,
       lines: [
-        { product: p("kajmak"), ordered: 3, quantity: 2, status: "Completed", reason: "NOT_ENOUGH_STOCK" },
+        { product: p("potatoes"), ordered: 10, quantity: 6, status: "Completed", reason: "NOT_ENOUGH_STOCK" },
         { product: p("apples"), ordered: 5, status: "Rejected", reason: "QUALITY" },
       ],
       events: [
-        store(decidedAt, "Confirmed", centarId, {
+        store(decidedAt, "Confirmed", zrnoZenicaId, {
           items: [{ index: 0, from: "Pending", to: "Confirmed" }, { index: 1, from: "Pending", to: "Rejected" }],
         }),
-        store(pickedUpAt, "Completed", centarId),
+        store(pickedUpAt, "Completed", zrnoZenicaId),
       ],
     });
     await notify(restaurantId, "ORDER_PARTIALLY_ACCEPTED", `Your order #${order.code} was partly accepted.`, decidedAt, { orderId: order.id });
@@ -762,11 +821,11 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const createdAt = at(day(-1), 11);
     const cancelledAt = at(day(-1), 11.4);
     const order = await insertOrder({
-      storeId: centarId, restaurantId, status: "Cancelled", createdAt, pickupAt: at(day(-1), 16), updatedAt: cancelledAt,
+      storeId: zrnoZenicaId, restaurantId, status: "Cancelled", createdAt, pickupAt: at(day(-1), 16), updatedAt: cancelledAt,
       lines: [{ product: p("potatoes"), ordered: 8, status: "Cancelled" }],
       events: [{ at: cancelledAt, to: "Cancelled", source: "RESTAURANT", actorId: restaurantId }],
     });
-    await notify(centarId, "ORDER_CANCELLED", `Order #${order.code} was cancelled by the restaurant.`, cancelledAt, { orderId: order.id });
+    await notify(zrnoZenicaId, "ORDER_CANCELLED", `Order #${order.code} was cancelled by the restaurant.`, cancelledAt, { orderId: order.id });
   }
 
   // Accepted two days ago and never picked up: the midnight job cancelled it.
@@ -776,7 +835,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const missedAt = at(day(-1), 0);
     const order = await insertOrder({
       storeId, restaurantId: bistroId, status: "Cancelled", createdAt, decidedAt, pickupAt: at(day(-2), 16), updatedAt: missedAt,
-      lines: [{ product: p("peas"), ordered: 2, status: "Cancelled" }],
+      lines: [{ product: p("vegetableMix"), ordered: 2, status: "Cancelled" }],
       events: [
         store(decidedAt, "Confirmed", storeId),
         { at: missedAt, to: "Cancelled", source: "SYSTEM", reason: MISSED_PICKUP_REASON },
@@ -798,7 +857,7 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const pickedUpAt = at(day(-13), 10.1);
     const order = await insertOrder({
       storeId, restaurantId, status: "Completed", createdAt, decidedAt, pickedUpAt, pickupAt: at(day(-13), 10), updatedAt: pickedUpAt,
-      lines: [{ product: p("drumsticks"), ordered: 8, status: "Completed" }],
+      lines: [{ product: p("oranges"), ordered: 8, status: "Completed" }],
       events: [store(decidedAt, "Confirmed", storeId), store(pickedUpAt, "Completed", storeId)],
     });
     await notify(restaurantId, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decidedAt, { orderId: order.id });
@@ -812,13 +871,13 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const assignedAt = at(day(-8), 10);
     const pickedUpAt = at(day(-8), 10.4);
     const deliveredAt = at(day(-8), 11.4);
-    const lines: Line[] = [{ product: p("smokedTrout"), ordered: 4, status: "Completed" }];
+    const lines: Line[] = [{ product: p("water"), ordered: 12, status: "Completed" }];
     problemOrder = await insertOrder({
-      storeId: centarId, restaurantId, status: "Completed", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
-      pickupAt: pickedUpAt, updatedAt: deliveredAt, lines, delivery: deliveryTo(javor, at(day(-8), 10.9), readyAt),
+      storeId: zrnoVisokoId, restaurantId: bistroId, status: "Completed", createdAt, decidedAt, preparedAt: readyAt, pickedUpAt,
+      pickupAt: pickedUpAt, updatedAt: deliveredAt, lines, delivery: deliveryTo(lipa, at(day(-8), 10.9), readyAt),
       events: [
-        store(decidedAt, "Confirmed", centarId),
-        store(readyAt, "Prepared", centarId),
+        store(decidedAt, "Confirmed", zrnoVisokoId),
+        store(readyAt, "Prepared", zrnoVisokoId),
         { at: pickedUpAt, to: "InDelivery", source: "PROVIDER" },
         { at: deliveredAt, to: "Completed", source: "PROVIDER" },
       ],
@@ -827,8 +886,8 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
       orderId: problemOrder.id, status: "DELIVERED", goods: goods(lines), createdAt: decidedAt, readyAt, courier: COURIERS[2]!,
       assignedAt, pickedUpAt, deliveredAt, estimatedDeliveryAt: at(day(-8), 10.9),
     });
-    await notify(restaurantId, "ORDER_ACCEPTED", `Your order #${problemOrder.code} was accepted.`, decidedAt, { orderId: problemOrder.id });
-    for (const userId of [restaurantId, centarId]) {
+    await notify(bistroId, "ORDER_ACCEPTED", `Your order #${problemOrder.code} was accepted.`, decidedAt, { orderId: problemOrder.id });
+    for (const userId of [bistroId, zrnoVisokoId]) {
       await notify(userId, "DELIVERY_DELIVERED", `Order #${problemOrder.code} was delivered.`, deliveredAt, { orderId: problemOrder.id });
     }
   }
@@ -837,9 +896,9 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     const decidedAt = at(day(-6), 8.3);
     const pickedUpAt = at(day(-6), 9.1);
     const order = await insertOrder({
-      storeId: ilidzaId, restaurantId: bistroId, status: "Completed", createdAt, decidedAt, pickedUpAt, pickupAt: at(day(-6), 9),
+      storeId: zrnoKakanjId, restaurantId: bistroId, status: "Completed", createdAt, decidedAt, pickedUpAt, pickupAt: at(day(-6), 9),
       updatedAt: pickedUpAt, lines: [{ product: p("kifle"), ordered: 40, status: "Completed" }],
-      events: [store(decidedAt, "Confirmed", ilidzaId), store(pickedUpAt, "Completed", ilidzaId)],
+      events: [store(decidedAt, "Confirmed", zrnoKakanjId), store(pickedUpAt, "Completed", zrnoKakanjId)],
     });
     await notify(bistroId, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decidedAt, { orderId: order.id });
     await notify(bistroId, "ORDER_COMPLETED", `Pickup of order #${order.code} confirmed.`, pickedUpAt, { orderId: order.id });
@@ -849,12 +908,12 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
   {
     const reportedAt = at(day(-8), 12);
     const repliedAt = at(day(-7), 9);
-    const text = "Dostava je kasnila skoro pola sata, riba je stigla tek nakon početka ručka.";
+    const text = "Dostava je kasnila skoro pola sata, voda je stigla tek nakon početka ručka.";
     await client.query(
       `INSERT INTO order_problems (order_id, reporter_id, fulfilment_method, reason, text, status, admin_reply, replied_at,
                                    created_at, updated_at)
        VALUES ($1, $2, 'DELIVERY', 'LATE', $3, 'IN_PROGRESS', $4, $5, $6, $5)`,
-      [problemOrder.id, restaurantId, text, "Hvala na prijavi. Provjeravamo kašnjenje sa dostavnom službom.", repliedAt, reportedAt],
+      [problemOrder.id, bistroId, text, "Hvala na prijavi. Provjeravamo kašnjenje sa dostavnom službom.", repliedAt, reportedAt],
     );
     await notify(adminId, "ORDER_PROBLEM_REPORTED", `A problem was reported with order #${problemOrder.code}.`, reportedAt, {
       orderId: problemOrder.id, details: text,
@@ -874,14 +933,14 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
   {
     // A branch asks its headquarters for extra credits.
     const requestId = await createCreditRequest(client, { request_type: "TOPUP", topup_package_id: packageId(10) }, {
-      userId: ilidzaId, requestedBy: ilidzaId, source: "BRANCH", status: "COMPANY_REVIEW",
+      userId: zrnoKakanjId, requestedBy: zrnoKakanjId, source: "BRANCH", status: "COMPANY_REVIEW",
     }, openAt);
     await client.query("UPDATE credit_requests SET created_at = $2 WHERE credit_requests.id = $1", [requestId, openAt]);
-    await notify(hqId, "BRANCH_TOPUP_REQUESTED", "A branch asks for extra credits.", openAt, { creditRequestId: requestId, branchId: ilidzaId });
+    await notify(hqId, "BRANCH_TOPUP_REQUESTED", "A branch asks for extra credits.", openAt, { creditRequestId: requestId, branchId: zrnoKakanjId });
   }
 
   // ----- Favorites, an announcement -----
-  for (const [restaurant, favorite] of [[restaurantId, storeId], [restaurantId, centarId], [bistroId, storeId]] as const) {
+  for (const [restaurant, favorite] of [[restaurantId, storeId], [restaurantId, zrnoVisokoId], [bistroId, zrnoVisokoId]] as const) {
     await client.query("INSERT INTO favorites (restaurant_id, store_id, created_at) VALUES ($1, $2, $3)", [
       restaurant, favorite, wall(at(day(-30), 12)),
     ]);

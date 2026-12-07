@@ -6,6 +6,9 @@ import { removeStoredFile, storedFileExists, storedFileName } from "../services/
 // - "suggested:<key>": one of the suggested images (the client holds the pictures)
 // - "/uploads/products/<userId>-<...>": a file the user uploaded (POST /api/products/images for a
 //   store's product or template, POST /api/donations/images for a store's or restaurant's donation)
+// - "/demo/products/<name>.webp": one of the demo seed's photos, files of the client's build
+//   (client/public/demo/products/), never in uploads. Accepted from anyone, so a demo product keeps
+//   its photo when it is edited; the client offers them to nobody.
 // Keep the keys in sync with client/src/utils/productImages.ts.
 const SUGGESTED_IMAGE_KEYS = [
   "meat",
@@ -37,6 +40,19 @@ const CATEGORY_IMAGE_KEYS: Record<string, string> = {
 export const suggestedImageFor = (category: string) =>
   `${SUGGESTED_PREFIX}${CATEGORY_IMAGE_KEYS[category] ?? "other"}`;
 
+// The demo seed's product photos (client/public/demo/products/<name>.webp).
+export const DEMO_PRODUCT_IMAGES = [
+  "luk-crveni", "paradajz", "krompir", "jabuke", "banane", "narandze", "jogurt", "pavlaka", "mlijeko", "sir-trapist",
+  "hljeb-bijeli", "kifle", "kroasani", "pileci-file", "mljeveno-meso", "losos-file", "smrznuti-skampi",
+  "smrznuto-povrce", "sok-od-narandze", "mineralna-voda", "med-livadski", "cokoladni-kolac",
+] as const;
+export type DemoProductImage = (typeof DEMO_PRODUCT_IMAGES)[number];
+
+export const demoProductImage = (name: DemoProductImage) => `/demo/products/${name}.webp`;
+
+const isDemoProductImage = (value: string) =>
+  (DEMO_PRODUCT_IMAGES as readonly string[]).some((name) => value === `/demo/products/${name}.webp`);
+
 const isSuggestedImage = (value: string) =>
   value.startsWith(SUGGESTED_PREFIX) && SUGGESTED_IMAGE_KEYS.includes(value.slice(SUGGESTED_PREFIX.length));
 
@@ -56,7 +72,7 @@ export const parseProductImage = async (
 ): Promise<ParsedImage | undefined> => {
   if (value === undefined) return undefined;
   if (value === null || value === "") return { value: null };
-  if (typeof value === "string" && isSuggestedImage(value)) return { value };
+  if (typeof value === "string" && (isSuggestedImage(value) || isDemoProductImage(value))) return { value };
   if (typeof value === "string" && isOwnUpload(value, userId) && (await storedFileExists(value))) {
     return { value };
   }
