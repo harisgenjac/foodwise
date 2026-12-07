@@ -42,7 +42,7 @@ test("an order shows the other party's logo, or the generic image, and its first
       // The store's avatar shows its logo.
       await expect(card.locator('img[src*="/uploads/logos/"]')).toBeVisible();
       for (const name of names.slice(0, 3)) {
-        await expect(card.getByRole("img", { name })).toHaveAttribute("src", /images\.unsplash\.com/);
+        await expect(card.getByRole("img", { name })).toHaveAttribute("src", /^\/assets\/dairy-[\w-]+\.webp$/);
       }
       await expect(card.getByRole("img", { name: names[3]! })).toHaveCount(0);
       await expect(card.getByText("+1", { exact: true })).toBeVisible();

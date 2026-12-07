@@ -161,7 +161,7 @@ describe("security headers", () => {
     const response = await request(app).get("/healthz");
     const csp = response.headers["content-security-policy"];
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("img-src 'self' data: blob: https://images.unsplash.com https://flagcdn.com https://tile.openstreetmap.org");
+    expect(csp).toContain("img-src 'self' data: blob: https://flagcdn.com https://tile.openstreetmap.org");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(response.headers["x-content-type-options"]).toBe("nosniff");
     expect(response.headers["x-powered-by"]).toBeUndefined();
