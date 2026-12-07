@@ -33,7 +33,8 @@ vi.mock("../api/axios.js", async () => {
     interceptors: { response: { use: vi.fn(), eject: vi.fn() } },
   },
   API_ORIGIN: "http://localhost:3000",
-  assetUrl: (path: string) => `http://localhost:3000${path}`,
+  // As the real helper: the demo's images (/demo/...) stay on the client's origin.
+  assetUrl: (path: string) => (path.startsWith("/demo/") ? path : `http://localhost:3000${path}`),
   // The real helper: tests reject with axios-shaped errors (axiosError in ./utils.tsx).
   apiErrorMessage: (err: unknown) => (axios.isAxiosError(err) ? (err.response?.data?.error ?? null) : null),
   };
