@@ -19,7 +19,8 @@ export const RETRY_DELAYS_SECONDS = [60, 300, 1800, 7200] as const;
 // A row still SENDING after this long belongs to a worker that stopped mid-send.
 const STALE_SENDING_MINUTES = 10;
 const EMAIL_BATCH_SIZE = 50;
-const EMAIL_POLL_INTERVAL_MS = 5_000;
+// How often the worker looks for due emails while the site is in use (jobs/frequent.ts).
+export const EMAIL_POLL_INTERVAL_MS = 5_000;
 const MAX_ERROR_LENGTH = 1000;
 // A finished email (sent, failed or skipped) keeps no one-time token: system emails carry the raw
 // token of their link in `data` only until then.
@@ -222,9 +223,8 @@ export const processEmailQueue = async ({
   return result;
 };
 
-// Started from server.ts only (tests call processEmailQueue directly). Runs a pass at once and then
-// every EMAIL_POLL_INTERVAL_MS; a pass still running is never started twice.
-export const startEmailWorker = (config: EmailConfig, transport: EmailTransport = createEmailTransport(config)) => {
+// One worker pass at a time: a pass still running is never started twice. Errors are logged.
+export const createEmailWorker = (config: EmailConfig, transport: EmailTransport = createEmailTransport(config)) => {
   let running = false;
   const tick = async () => {
     if (running) return;
@@ -237,7 +237,14 @@ export const startEmailWorker = (config: EmailConfig, transport: EmailTransport 
       running = false;
     }
   };
-  void tick();
-  const timer = setInterval(() => void tick(), EMAIL_POLL_INTERVAL_MS);
-  return { stop: () => clearInterval(timer), tick };
+  return { tick };
+};
+
+// The earliest moment a PENDING email is due (null: none waits), so a sleeping server can wake for a
+// retry at its time instead of polling.
+export const nextEmailAttemptAt = async (db: Queryable = pool): Promise<Date | null> => {
+  const result = await db.query<{ at: Date | null }>(
+    "SELECT MIN(email_queue.next_attempt_at) AS at FROM email_queue WHERE email_queue.status = 'PENDING'",
+  );
+  return result.rows[0]?.at ?? null;
 };

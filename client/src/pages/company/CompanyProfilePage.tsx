@@ -31,6 +31,8 @@ function CompanyProfilePage() {
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // A logo whose file is gone (uploads do not survive a restart on the free host) shows the avatar.
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const { file: logoFile, preview: logoPreview, select: selectLogo, clear: clearLogo } = useLogoPreview();
 
   useEffect(() => {
@@ -90,7 +92,7 @@ function CompanyProfilePage() {
   if (!company) return <LoadErrorState />;
 
   const savedLogo = company.logo_url ? assetUrl(company.logo_url) : null;
-  const logoSrc = logoPreview ?? savedLogo;
+  const logoSrc = (logoPreview ?? savedLogo) !== failedLogo ? (logoPreview ?? savedLogo) : null;
   const nameHintId = `${idPrefix}-name-hint`;
 
   return (
@@ -157,7 +159,7 @@ function CompanyProfilePage() {
                 className={`relative block h-28 w-28 cursor-pointer rounded-3xl ${FOCUS_RING}`}
               >
                 {logoSrc ? (
-                  <img src={logoSrc} alt="" className="h-full w-full rounded-3xl object-cover" />
+                  <img src={logoSrc} alt="" onError={() => setFailedLogo(logoSrc)} className="h-full w-full rounded-3xl object-cover" />
                 ) : (
                   <BranchAvatar id={company.id} name={company.name} className="h-full w-full rounded-3xl text-[34px]" />
                 )}

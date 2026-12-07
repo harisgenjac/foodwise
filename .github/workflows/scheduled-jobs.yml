@@ -1,0 +1,61 @@
+name: Scheduled jobs
+
+# The backup trigger of the daily jobs (server/src/jobs/daily.ts). The server runs them itself on a
+# 5-minute tick, with catch-up; this call makes sure they run even if the service slept through their
+# time (it wakes it) and asks the server to run every job that is due and not done today.
+#
+# The jobs follow Europe/Sarajevo time; GitHub's cron is UTC. Sarajevo is UTC+1 in winter and UTC+2
+# in summer, so each call runs at both offsets, 15 minutes after the job times:
+#   22:15 / 23:15 UTC -> 00:15 Sarajevo (expiry, missed pickups at 00:00, credit renewals at 00:10)
+#   01:15 / 02:15 UTC -> 03:15 Sarajevo (demo reset at 03:00)
+#   05:15 / 06:15 UTC -> 07:15 Sarajevo (upload cleanup 03:30, report cleanup 04:00, reminders 07:00)
+# The call that lands an hour early finds nothing due and does nothing (a job never runs before its
+# time); the one that lands on time runs what is due; job_runs makes every job run once a day.
+on:
+  schedule:
+    - cron: "15 1,2,5,6,22,23 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Job to run: due (every due job), demo-reset, expire-products, missed-pickups, credit-renewals, upload-cleanup, report-cleanup or reminders"
+        required: true
+        default: due
+      force:
+        description: "Run the demo reset again even if it ran today (demo-reset only)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    name: Trigger the daily jobs
+    if: ${{ vars.APP_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: POST /internal/jobs
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
+          JOB: ${{ github.event.inputs.job || 'due' }}
+          FORCE: ${{ github.event.inputs.force == 'true' && '?force=true' || '' }}
+        # The token goes only into the header (GitHub masks it in the log). --fail: a 404 (wrong
+        # token), a 500 (a job failed) or a timeout fails the run, and GitHub emails the failure.
+        run: |
+          if [ -z "$JOBS_TOKEN" ]; then
+            echo "::error::The JOBS_TOKEN repository secret is not set."
+            exit 1
+          fi
+          case "$JOB" in
+            due|demo-reset|expire-products|missed-pickups|credit-renewals|upload-cleanup|report-cleanup|reminders) ;;
+            *) echo "::error::Unknown job: $JOB"; exit 1 ;;
+          esac
+          curl --fail-with-body --silent --show-error --max-time 600 --retry 2 --retry-delay 15 --retry-connrefused \
+            --request POST --header "Authorization: Bearer ${JOBS_TOKEN}" \
+            --write-out "\nHTTP %{http_code} in %{time_total}s\n" \
+            "${APP_URL%/}/internal/jobs/${JOB}${FORCE}"

@@ -1,11 +1,9 @@
-import cron from "node-cron";
 import { seedReferenceData } from "../scripts/referenceData.js";
 import { createDemoData, generateDemoReports } from "../scripts/demoData.js";
 import { demoPasswordFromEnv, isDemoMode } from "../utils/demo.js";
 import { wipeData } from "../scripts/seedAccounts.js";
 import { listReportFiles, listStoredFiles, removeReportFile, removeStoredFile } from "../services/storage.js";
 import { hashPassword } from "../utils/accounts.js";
-import { APP_TIMEZONE } from "../utils/dates.js";
 import { inTransaction } from "../utils/transaction.js";
 
 // The public demo site (DEMO_MODE=true) goes back to the demo every night: everything visitors
@@ -18,8 +16,7 @@ import { inTransaction } from "../utils/transaction.js";
 // - After the commit, every uploaded file (logos, product images) and every stored report is
 //   deleted (on the demo site all of them belong to demo users), then the demo's ready reports are
 //   generated again.
-// Never runs unless DEMO_MODE is exactly "true".
-export const DEMO_RESET_CRON = "0 3 * * *";
+// Never runs unless DEMO_MODE is exactly "true". Scheduled by jobs/daily.ts (03:00, once a day).
 
 export { isDemoMode };
 
@@ -64,38 +61,4 @@ export const resetDemo = async (): Promise<DemoResetResult> => {
     notifications: counts.notifications + queuedReportIds.length,
     filesRemoved,
   };
-};
-
-let running = false;
-
-// One line when it starts and one when it ends (with the counts), or the error. False when it
-// failed or another reset was still running.
-export const runDemoReset = async (): Promise<boolean> => {
-  if (running) return false;
-  running = true;
-  const started = Date.now();
-  console.log("Demo reset started.");
-  try {
-    const result = await resetDemo();
-    console.log(
-      `Demo reset finished in ${Date.now() - started} ms: ${result.products} products, ${result.orders} orders, ` +
-        `${result.notifications} notifications, ${result.filesRemoved} files removed.`,
-    );
-    return true;
-  } catch (error) {
-    console.error("Demo reset failed:", error);
-    return false;
-  } finally {
-    running = false;
-  }
-};
-
-// From server.ts: every night at 03:00, after the midnight jobs (expiry, missed pickups, credit
-// renewals) and before the upload cleanup at 03:30. Does nothing unless DEMO_MODE=true.
-// Throws when DEMO_MODE is on without a valid DEMO_PASSWORD, so the server does not start.
-export const startDemoResetJob = () => {
-  if (!isDemoMode()) return;
-  demoPasswordFromEnv();
-  cron.schedule(DEMO_RESET_CRON, runDemoReset, { timezone: APP_TIMEZONE });
-  console.log("Demo mode: the demo data is reset every night at 03:00.");
 };

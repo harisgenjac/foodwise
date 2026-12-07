@@ -1,18 +1,25 @@
 import 'dotenv/config';
+import { EnvConfigError, validateEnv } from './config/env.js';
 import app from './app.js';
-import { startExpirationJob } from './jobs/expireProducts.js';
-import { startReminderJob } from './jobs/notificationReminders.js';
-import { startCreditRenewalJob } from './jobs/creditRenewals.js';
-import { startUploadCleanupJob } from './jobs/cleanupUploads.js';
+import pool from './config/db.js';
 import { EmailConfigError, loadEmailConfig, type EmailConfig } from './email/config.js';
-import { startEmailWorker } from './email/queue.js';
-import { startLiveListener } from './live/listener.js';
-import { startAutoRejectJob } from './jobs/autoRejectOrders.js';
-import { startMissedPickupJob } from './jobs/cancelMissedPickups.js';
-import { startCourierRatingJob } from './jobs/courierRatings.js';
-import { startReportCleanupJob } from './jobs/reportRequests.js';
-import { startDemoResetJob } from './jobs/demoReset.js';
 import { DeliveryConfigError, loadDeliveryConfig, type DeliveryConfig } from './delivery/config.js';
+import { setAfterDailyRun, startDailyJobs } from './jobs/daily.js';
+import { kickEmailWorker, startFrequentJobs } from './jobs/frequent.js';
+import { startLiveListenerOnDemand } from './live/onDemand.js';
+import { isDemoMode } from './utils/demo.js';
+
+// A missing or wrong variable stops the server before it listens, with every problem listed
+// (config/env.ts): in production DATABASE_URL, JWT_SECRET, APP_URL, TZ, DEMO_MODE, JOBS_TOKEN...
+try {
+  validateEnv();
+} catch (error) {
+  if (error instanceof EnvConfigError) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  throw error;
+}
 
 const PORT = process.env.PORT || 3000;
 
@@ -45,25 +52,30 @@ try {
   throw error;
 }
 console.log(`Delivery: ${deliveryConfig.provider}`);
+if (isDemoMode()) console.log('Demo mode: the demo data is reset every night at 03:00.');
 
-startExpirationJob();
-startReminderJob();
-startCreditRenewalJob();
-startUploadCleanupJob();
-startEmailWorker(emailConfig);
-startAutoRejectJob();
-startMissedPickupJob();
-startCourierRatingJob();
-startReportCleanupJob();
-// The public demo site only (DEMO_MODE=true): a missing DEMO_PASSWORD stops the server here.
-try {
-  startDemoResetJob();
-} catch (error) {
-  console.error(`Demo configuration error: ${(error as Error).message}`);
-  process.exit(1);
-}
-startLiveListener();
+// Background work (docs/backend.md, Jobs): the daily jobs on a 5-minute tick with catch-up, the
+// frequent work only while the site is in use, the live-events listener only while a stream needs it.
+startFrequentJobs(emailConfig);
+setAfterDailyRun(kickEmailWorker);
+startDailyJobs();
+const live = startLiveListenerOnDemand();
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+
+// Render stops an instance with SIGTERM (a deploy, a restart): stop taking requests, close the
+// database connections and exit. A run still going is simply caught up by the next start.
+const shutdown = (signal: string) => {
+  console.log(`${signal} received, shutting down.`);
+  server.close();
+  server.closeAllConnections?.();
+  void live
+    .stop()
+    .then(() => pool.end())
+    .finally(() => process.exit(0));
+  setTimeout(() => process.exit(0), 10_000).unref();
+};
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));

@@ -1,8 +1,6 @@
-import cron from "node-cron";
 import type { PoolClient } from "pg";
 import pool from "../config/db.js";
 import { creditDay, creditMonth, nextMonth } from "../utils/creditTime.js";
-import { APP_TIMEZONE } from "../utils/dates.js";
 import { createNotification, notifyAdminsOfCreditRequest, notifyCompanyHqOfCredit } from "../utils/notifications.js";
 import { notBlocked } from "../utils/visibility.js";
 
@@ -146,18 +144,4 @@ export const runCreditRenewals = async (now = new Date()) => {
   } finally {
     client.release();
   }
-};
-
-const runRenewals = async () => {
-  try {
-    await runCreditRenewals();
-  } catch (error) {
-    console.error("Error running credit renewal job:", error);
-  }
-};
-
-export const startCreditRenewalJob = () => {
-  // Catch up on a run missed while the server was down; every run is idempotent.
-  runRenewals();
-  cron.schedule("10 0 * * *", runRenewals, { timezone: APP_TIMEZONE });
 };

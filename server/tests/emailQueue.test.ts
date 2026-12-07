@@ -5,7 +5,8 @@ import {
   processEmailQueue,
   RETRY_DELAYS_SECONDS,
   retryDelaySeconds,
-  startEmailWorker,
+  createEmailWorker,
+  nextEmailAttemptAt,
 } from "../src/email/queue.js";
 import { loadEmailConfig } from "../src/email/config.js";
 import { createNotification } from "../src/utils/notifications.js";
@@ -359,18 +360,25 @@ describe("a failing email service never breaks the order item", () => {
   it("the worker logs a pass that fails and keeps running", async () => {
     const transport: EmailTransport = { name: "log", send: vi.fn() };
     const query = vi.spyOn(pool, "query").mockRejectedValueOnce(new Error("database is down") as never);
-    const worker = startEmailWorker(loadEmailConfig({}), transport);
+    const worker = createEmailWorker(loadEmailConfig({}), transport);
     try {
-      await vi.waitFor(() =>
-        expect(consoleError).toHaveBeenCalledWith("Error while processing the email queue:", expect.any(Error)),
-      );
+      await worker.tick();
+      expect(consoleError).toHaveBeenCalledWith("Error while processing the email queue:", expect.any(Error));
     } finally {
-      worker.stop();
       query.mockRestore();
     }
     // The next pass works again.
     await orderChicken();
     await worker.tick();
     expect(transport.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("knows when the next email is due, so an idle server can wake for a retry", async () => {
+    await orderChicken();
+    const due = await nextEmailAttemptAt();
+    expect(due).toBeInstanceOf(Date);
+    expect(Math.abs(due!.getTime() - Date.now())).toBeLessThan(60_000);
+    await pool.query("DELETE FROM email_queue");
+    expect(await nextEmailAttemptAt()).toBeNull();
   });
 });

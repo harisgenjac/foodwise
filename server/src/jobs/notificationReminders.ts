@@ -1,6 +1,4 @@
-import cron from "node-cron";
 import pool from "../config/db.js";
-import { APP_TIMEZONE } from "../utils/dates.js";
 import { enqueueNotificationEmails, insertedIds } from "../email/queue.js";
 
 // Sends the daily reminders. Each one is sent at most once per product or
@@ -56,18 +54,4 @@ export const sendReminders = async (): Promise<{ expiringSoon: number; pickupTod
   } finally {
     client.release();
   }
-};
-
-const runReminders = async () => {
-  try {
-    await sendReminders();
-  } catch (error) {
-    console.error("Error running reminder job:", error);
-  }
-};
-
-export const startReminderJob = () => {
-  // Catch up on a morning run missed while the server was down.
-  runReminders();
-  cron.schedule("0 7 * * *", runReminders, { timezone: APP_TIMEZONE });
 };

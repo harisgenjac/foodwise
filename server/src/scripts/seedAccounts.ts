@@ -11,9 +11,10 @@ export interface Queryable {
   query<R = Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: R[] }>;
 }
 
-// Tables that keep their rows: node-pg-migrate's own and the reference data the base seed writes
+// Tables that keep their rows: node-pg-migrate's own, the daily jobs' run log (job_runs: after the
+// demo reset the server must still know it ran today) and the reference data the base seed writes
 // (cities, plans, top-up packages; referenceData.ts).
-export const KEPT_TABLES = ["pgmigrations", "cities", "plans", "topup_packages"];
+export const KEPT_TABLES = ["pgmigrations", "job_runs", "cities", "plans", "topup_packages"];
 
 // Empties every other table. TRUNCATE fires no row triggers, so the append-only credit ledger
 // empties too. The ids restart unless `restartIdentity` is false: the demo reset keeps counting,

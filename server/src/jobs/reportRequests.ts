@@ -1,6 +1,4 @@
-import cron from "node-cron";
 import pool from "../config/db.js";
-import { APP_TIMEZONE } from "../utils/dates.js";
 import { listReportFiles, removeReportFile } from "../services/storage.js";
 
 // A request still QUEUED or RUNNING after this long belongs to a job that stopped with its server
@@ -59,29 +57,4 @@ export const cleanupReportRequests = async (now = new Date()): Promise<ReportCle
   }
 
   return { expired: expired.rowCount ?? 0, failed: failed.rowCount ?? 0, orphansRemoved };
-};
-
-let running = false;
-
-const runCleanup = async () => {
-  if (running) return;
-  running = true;
-  try {
-    const result = await cleanupReportRequests();
-    if (result.expired + result.failed + result.orphansRemoved > 0) {
-      console.log(
-        `Report cleanup: ${result.expired} expired, ${result.failed} stale marked failed, ${result.orphansRemoved} unused files removed.`,
-      );
-    }
-  } catch (error) {
-    console.error("Error running the report cleanup job:", error);
-  } finally {
-    running = false;
-  }
-};
-
-// From server.ts only (tests call cleanupReportRequests): at startup and every hour.
-export const startReportCleanupJob = () => {
-  void runCleanup();
-  cron.schedule("0 * * * *", runCleanup, { timezone: APP_TIMEZONE });
 };

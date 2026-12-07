@@ -25,8 +25,17 @@ function sharedChunkName(id: string): string | null {
   return 'core'
 }
 
+// index.html's link previews (og:url, og:image, the canonical link) need the public origin: APP_URL
+// at build time (Render passes the service's variables to the build). Without it the links stay
+// relative to the page.
+const appUrl = (process.env.APP_URL ?? '').trim().replace(/\/+$/, '')
+const appUrlInHtml = {
+  name: 'app-url-in-html',
+  transformIndexHtml: (html: string) => html.replaceAll('__APP_URL__', appUrl),
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), appUrlInHtml],
   build: {
     rolldownOptions: {
       output: {

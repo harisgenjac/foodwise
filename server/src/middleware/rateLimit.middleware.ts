@@ -9,11 +9,13 @@ type RateLimits = {
   password: number; // password changes and resets per user, every 15 minutes
   upload: number; // logo uploads and CSV imports per user, every hour
   forgotPassword: number; // reset link requests per IP, every hour
+  jobs: number; // job trigger calls (POST /internal/jobs/:name) per IP, every 15 minutes, before the token check
+  readiness: number; // GET /readyz per IP, every 15 minutes (it queries the database and would keep Neon awake)
 };
 
 // The app polls notifications every 50 s and a page loads several endpoints at once, so the
 // general limit stays far above normal use.
-const DEFAULT_RATE_LIMITS: RateLimits = { api: 1000, login: 10, password: 10, upload: 30, forgotPassword: 10 };
+const DEFAULT_RATE_LIMITS: RateLimits = { api: 1000, login: 10, password: 10, upload: 30, forgotPassword: 10, jobs: 20, readiness: 30 };
 
 // Only on the public demo site (DEMO_MODE=true), on top of the limits above: every visitor shares the
 // same demo accounts, so these count per IP and user together (per user alone, one visitor would use
@@ -108,6 +110,8 @@ export const createRateLimiters = (
     password: limiter("password", 15 * MINUTE, limits.password, userKey),
     upload: limiter("upload", HOUR, limits.upload, userKey),
     forgotPassword: limiter("forgotPassword", HOUR, limits.forgotPassword, ip, false, sameAsForgotPassword),
+    jobs: limiter("jobs", 15 * MINUTE, limits.jobs, ip),
+    readiness: limiter("readiness", 15 * MINUTE, limits.readiness, ip),
     demo: {
       login: demoLimiter("demoLogin", 15 * MINUTE, demoLimits.login, ip),
       products: demoLimiter("demoProducts", HOUR, demoLimits.products, ipAndUserKey),

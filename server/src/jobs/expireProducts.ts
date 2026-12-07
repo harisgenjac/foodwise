@@ -1,6 +1,4 @@
-import cron from "node-cron";
 import pool from "../config/db.js";
-import { APP_TIMEZONE } from "../utils/dates.js";
 import { createNotification } from "../utils/notifications.js";
 import { cancelPendingItemsOfProducts, lockOrdersHoldingProducts } from "../services/orders/cascades.js";
 
@@ -70,18 +68,4 @@ export const expireProducts = async (): Promise<number> => {
   } finally {
     client.release();
   }
-};
-
-const runExpiration = async () => {
-  try {
-    await expireProducts();
-  } catch (error) {
-    console.error("Error running expiration job:", error);
-  }
-};
-
-export const startExpirationJob = () => {
-  // Catch up on any midnight runs missed while the server was down.
-  runExpiration();
-  cron.schedule("0 0 * * *", runExpiration, { timezone: APP_TIMEZONE });
 };
