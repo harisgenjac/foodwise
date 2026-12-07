@@ -1,6 +1,4 @@
-import cron from "node-cron";
 import pool from "../config/db.js";
-import { APP_TIMEZONE } from "../utils/dates.js";
 import { createNotification } from "../utils/notifications.js";
 import { inTransaction } from "../utils/transaction.js";
 import { formatOrderCode, type OrderRow } from "../services/orders/codes.js";
@@ -44,24 +42,10 @@ export const autoRejectOrders = async (): Promise<number> => {
   return rejected;
 };
 
-let running = false;
-
-// One run at a time: a slow run is not started again by the next minute's tick.
-const runAutoReject = async () => {
-  if (running) return;
-  running = true;
-  try {
-    const rejected = await autoRejectOrders();
-    if (rejected > 0) console.log(`Rejected ${rejected} orders the store did not answer in time.`);
-  } catch (error) {
-    console.error("Error running the automatic rejection job:", error);
-  } finally {
-    running = false;
-  }
-};
-
-// From server.ts only (tests call autoRejectOrders): at startup, to catch up, then every minute.
-export const startAutoRejectJob = () => {
-  void runAutoReject();
-  cron.schedule("* * * * *", runAutoReject, { timezone: APP_TIMEZONE });
+// The next answer deadline of a Pending order (null: none waits), so a sleeping server can wake for it.
+export const nextAutoRejectAt = async (): Promise<Date | null> => {
+  const result = await pool.query<{ at: Date | null }>(
+    `SELECT MIN(${AUTO_REJECT_AT}) AS at FROM orders WHERE orders.status = 'Pending'`,
+  );
+  return result.rows[0]?.at ?? null;
 };

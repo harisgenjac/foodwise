@@ -19,6 +19,20 @@ export const MAX_STREAMS_PER_USER = 10;
 // The open streams of this server process, by user id.
 const streams = new Map<number, Set<Response>>();
 
+// The number of open streams, and listeners told when it changes (live/onDemand.ts opens the
+// database listener only while a stream is open).
+let openStreams = 0;
+const countListeners = new Set<(count: number) => void>();
+export const streamCount = () => openStreams;
+export const onStreamCountChange = (listener: (count: number) => void) => {
+  countListeners.add(listener);
+  return () => countListeners.delete(listener);
+};
+const countChanged = (delta: number) => {
+  openStreams += delta;
+  for (const listener of [...countListeners]) listener(openStreams);
+};
+
 const format = (event: LiveEvent) => `event: ${event.kind}\ndata: ${JSON.stringify(event)}\n\n`;
 
 export const addStream = (userId: number, res: Response) => {
@@ -30,16 +44,18 @@ export const addStream = (userId: number, res: Response) => {
   if (userStreams.size >= MAX_STREAMS_PER_USER) {
     const oldest = userStreams.values().next().value!;
     userStreams.delete(oldest);
+    countChanged(-1);
     oldest.end();
   }
   userStreams.add(res);
+  countChanged(1);
 };
 
 export const removeStream = (userId: number, res: Response) => {
   const userStreams = streams.get(userId);
-  if (!userStreams) return;
-  userStreams.delete(res);
+  if (!userStreams || !userStreams.delete(res)) return;
   if (userStreams.size === 0) streams.delete(userId);
+  countChanged(-1);
 };
 
 export const sendToUsers = (userIds: Iterable<number>, event: LiveEvent) => {

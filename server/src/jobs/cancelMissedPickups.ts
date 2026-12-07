@@ -1,6 +1,5 @@
-import cron from "node-cron";
 import pool from "../config/db.js";
-import { APP_TIMEZONE, todayInAppTimezone } from "../utils/dates.js";
+import { todayInAppTimezone } from "../utils/dates.js";
 import { inTransaction } from "../utils/transaction.js";
 import { cancelMissedPickup } from "../services/orders/actions.js";
 
@@ -24,28 +23,4 @@ export const cancelMissedPickups = async (now: Date = new Date()): Promise<numbe
     if (order) cancelled++;
   }
   return cancelled;
-};
-
-let running = false;
-
-// One run at a time.
-const runCancelMissedPickups = async () => {
-  if (running) return;
-  running = true;
-  try {
-    const cancelled = await cancelMissedPickups();
-    if (cancelled > 0) console.log(`Cancelled ${cancelled} orders that were not picked up.`);
-  } catch (error) {
-    console.error("Error running the missed pickup job:", error);
-  } finally {
-    running = false;
-  }
-};
-
-// From server.ts only (tests call cancelMissedPickups): at startup, to catch a run missed while the
-// server was down, then at 00:00 in APP_TIMEZONE (node-cron follows the zone across DST; in
-// Europe/Sarajevo the clocks change at 02:00/03:00, so midnight always exists).
-export const startMissedPickupJob = () => {
-  void runCancelMissedPickups();
-  cron.schedule("0 0 * * *", runCancelMissedPickups, { timezone: APP_TIMEZONE });
 };

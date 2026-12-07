@@ -1,6 +1,4 @@
-import cron from "node-cron";
 import pool from "../config/db.js";
-import { APP_TIMEZONE } from "../utils/dates.js";
 import { listStoredFiles, removeStoredFile } from "../services/storage.js";
 
 // A product image is uploaded before its form is saved, so a form left unsaved leaves a file no
@@ -28,16 +26,4 @@ export const removeUnusedProductImages = async (now = new Date()): Promise<numbe
     removed += 1;
   }
   return removed;
-};
-
-const runCleanup = async () => {
-  try {
-    await removeUnusedProductImages();
-  } catch (error) {
-    console.error("Error running upload cleanup job:", error);
-  }
-};
-
-export const startUploadCleanupJob = () => {
-  cron.schedule("30 3 * * *", runCleanup, { timezone: APP_TIMEZONE });
 };

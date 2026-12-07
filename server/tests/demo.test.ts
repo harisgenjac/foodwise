@@ -1,11 +1,12 @@
-import cron from "node-cron";
 import type { PoolClient } from "pg";
 import pool from "../src/config/db.js";
 import { getBalance } from "../src/services/creditService.js";
 import { DEMO_ACCOUNTS, createDemoData, demoPasswordFromEnv } from "../src/scripts/demoData.js";
 import fs from "node:fs";
 import path from "node:path";
-import { removeAllFiles, resetDemo, startDemoResetJob } from "../src/jobs/demoReset.js";
+import { removeAllFiles, resetDemo } from "../src/jobs/demoReset.js";
+import { findDailyJob, runDailyJob } from "../src/jobs/daily.js";
+import { envProblems } from "../src/config/env.js";
 import { listReportFiles, listStoredFiles, REPORTS_DIR, saveImage } from "../src/services/storage.js";
 
 // The demo is written in a transaction that is always rolled back, so it never stays in the test
@@ -103,32 +104,27 @@ describe("demo reset", () => {
     vi.restoreAllMocks();
   });
 
-  it("never runs or schedules without DEMO_MODE=true", async () => {
-    const schedule = vi.spyOn(cron, "schedule");
+  it("never runs without DEMO_MODE=true", async () => {
+    const job = findDailyJob("demo-reset")!;
     for (const value of ["", "false", "1", "TRUE"]) {
       vi.stubEnv("DEMO_MODE", value);
       vi.stubEnv("DEMO_PASSWORD", "long-enough");
-      startDemoResetJob();
+      expect(await runDailyJob(job, { force: true })).toBe("disabled");
       await expect(resetDemo()).rejects.toThrow(/DEMO_MODE=true/);
     }
-    expect(schedule).not.toHaveBeenCalled();
   });
 
   it("refuses to start in demo mode without DEMO_PASSWORD", () => {
-    const schedule = vi.spyOn(cron, "schedule");
-    vi.stubEnv("DEMO_MODE", "true");
-    vi.stubEnv("DEMO_PASSWORD", "");
-    expect(() => startDemoResetJob()).toThrow(/DEMO_PASSWORD/);
-    expect(schedule).not.toHaveBeenCalled();
+    expect(envProblems({ DATABASE_URL: "postgres://x", JWT_SECRET: "s", DEMO_MODE: "true", DEMO_PASSWORD: "" })).toEqual([
+      expect.stringMatching(/^DEMO_PASSWORD is missing or not valid/),
+    ]);
   });
 
-  it("schedules the reset at 03:00 in the app time zone in demo mode", () => {
-    const schedule = vi.spyOn(cron, "schedule").mockReturnValue({} as ReturnType<typeof cron.schedule>);
-    vi.spyOn(console, "log").mockImplementation(() => undefined);
+  it("is the daily job at 03:00 in the app time zone in demo mode", () => {
     vi.stubEnv("DEMO_MODE", "true");
-    vi.stubEnv("DEMO_PASSWORD", "long-enough");
-    startDemoResetJob();
-    expect(schedule).toHaveBeenCalledWith("0 3 * * *", expect.any(Function), { timezone: "Europe/Sarajevo" });
+    const job = findDailyJob("demo-reset")!;
+    expect(job.at).toBe("03:00");
+    expect(job.enabled!()).toBe(true);
   });
 });
 
