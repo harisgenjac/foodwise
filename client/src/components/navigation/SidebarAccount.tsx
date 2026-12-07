@@ -81,7 +81,8 @@ function SidebarAccount({ expanded, onNavigate, replace = false }: SidebarAccoun
             }}
             aria-expanded={menuOpen}
             aria-haspopup="true"
-            aria-label={t("sidebar.languageCurrent", { language: current.label })}
+            // The name holds the visible code too (WCAG 2.5.3 Label in Name).
+            aria-label={t("sidebar.languageCurrent", { language: current.label, code: current.code.toUpperCase() })}
             title={t("sidebar.language")}
             className={`${buttonBase} ${expanded ? "h-12 w-full" : "h-11 w-11"} ${menuOpen ? active : idle}`}
           >

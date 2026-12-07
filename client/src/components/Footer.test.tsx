@@ -3,6 +3,7 @@ import Footer, { FOOTER_CONTACT_URL, FOOTER_INFO_LINKS, FOOTER_LEGAL_LINKS, FOOT
 import i18n from "../i18n/config.js";
 import { apiMock, makeUser, renderWithProviders, t } from "../test/utils.js";
 import { NOW } from "../test/clock.js";
+import { BRAND_NAME } from "../utils/brand.js";
 
 describe("Footer", () => {
   const renderFooter = (props: { flush?: boolean; bottomNavSpace?: boolean } = {}) =>
@@ -11,7 +12,9 @@ describe("Footer", () => {
   it("shows the logo, the information and legal links, the social accounts and the copyright", () => {
     renderFooter();
 
-    expect(screen.getByRole("button", { name: t("footer.toTop") })).toBeInTheDocument();
+    // The name starts with the visible brand name (WCAG 2.5.3 Label in Name).
+    const toTop = screen.getByRole("button", { name: "Još vrijedi, na vrh stranice" });
+    expect(toTop).toHaveTextContent(BRAND_NAME);
     const info = screen.getByRole("navigation", { name: t("footer.infoLabel") });
     // The first text node is the visible label (the external link adds a screen reader hint after it).
     expect(within(info).getAllByRole("link").map((link) => link.firstChild?.textContent)).toEqual(
@@ -70,7 +73,7 @@ describe("Footer", () => {
         </>,
         { route: "/orders", path: "/orders", user: makeUser() },
       );
-      fireEvent.click(screen.getByRole("button", { name: t("footer.toTop") }));
+      fireEvent.click(screen.getByRole("button", { name: t("footer.toTop", { brand: BRAND_NAME }) }));
       expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
       const heading = screen.getByRole("heading", { name: "Narudžbe" });
       expect(heading).toHaveFocus();
@@ -80,7 +83,7 @@ describe("Footer", () => {
     it("jumps without animation when the user prefers reduced motion", () => {
       vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
       renderFooter();
-      fireEvent.click(screen.getByRole("button", { name: t("footer.toTop") }));
+      fireEvent.click(screen.getByRole("button", { name: t("footer.toTop", { brand: BRAND_NAME }) }));
       expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
     });
   });

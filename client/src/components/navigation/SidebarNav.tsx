@@ -176,11 +176,14 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
     // /admin, /admin/users and /admin/companies would otherwise also be active on their sub-pages.
     const end = to === "/admin" || to === "/admin/users" || to === "/admin/companies";
     const isActive = matchPath({ path: to, end }, pathname) !== null || alsoActive.some((prefix) => pathname.startsWith(prefix));
+    // The badge's count is part of the link's name ("Narudžbe, 5 na čekanju"); the badge only shows it.
+    const hasBadge = badge !== undefined && badge > 0;
+    const name = hasBadge ? t("sidebar.badgePending", { label, count: badge }) : label;
     return (
     <li key={to}>
       <Link
         to={to}
-        aria-label={label}
+        aria-label={name}
         aria-current={isActive ? "page" : undefined}
         onMouseEnter={(event) => {
           showTip(label)(event);
@@ -212,9 +215,13 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
             )}
             <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={1.8} />
             {expanded && <span className="truncate">{label}</span>}
-            {badge !== undefined && badge > 0 && (
+            {/* Keeps the label and the count apart as words in the visible text ("Narudžbe 5", which the
+                name contains; WCAG 2.5.3). Whitespace between flex items is not rendered. */}
+            {expanded && hasBadge && " "}
+            {hasBadge && (
               <span
                 data-testid="sidebar-badge"
+                aria-hidden="true"
                 className={`rounded-full text-xs font-semibold text-white ${badgeTone === "accent" ? "bg-accent-700" : "bg-brand-800"} ${
                   expanded ? "ml-auto px-2 py-0.5" : "absolute right-2 top-1 h-2 w-2"
                 }`}

@@ -84,7 +84,8 @@ test("the sidebar lists the store's pages in order, ends with My profile and the
   await expect(sidebar.getByRole("navigation").getByRole("link")).toHaveText([
     "Početna",
     "Moji proizvodi",
-    /^Narudžbe(\d+)?$/,
+    // With orders waiting, the badge's count after a space ("Narudžbe 3").
+    /^Narudžbe( \d+)?$/,
     "Priprema",
     "Predaja",
     "Krediti",

@@ -74,7 +74,7 @@ describe("MobileDrawer", () => {
     expect(within(account).getByRole("link", { name: "Moj profil" })).toHaveAttribute("href", "/my-profile");
     // 48 px buttons, side by side.
     expect(within(account).getByRole("link", { name: "Moj profil" })).toHaveClass("h-12", "flex-1");
-    expect(within(account).getByRole("button", { name: "Jezik: Bosanski" })).toHaveClass("h-12");
+    expect(within(account).getByRole("button", { name: "Jezik: Bosanski, BS. Promijeni jezik" })).toHaveClass("h-12");
     expect(within(drawer).getByRole("button", { name: t("sidebar.closeMenu") })).toHaveFocus();
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(document.documentElement.style.overflow).toBe("hidden");
@@ -130,7 +130,7 @@ describe("MobileDrawer", () => {
     await userEvent.tab({ shift: true });
     expect(within(drawer).getAllByRole("link")[0]).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(within(drawer).getByRole("button", { name: "Jezik: Bosanski" })).toHaveFocus();
+    expect(within(drawer).getByRole("button", { name: "Jezik: Bosanski, BS. Promijeni jezik" })).toHaveFocus();
     await userEvent.tab();
     expect(within(drawer).getAllByRole("link")[0]).toHaveFocus();
   });
@@ -147,10 +147,10 @@ describe("MobileDrawer", () => {
     const account = within(drawer).getByTestId("sidebar-account");
     expect(account.closest("[inert]")).toBeNull();
     // Switching the language works while locked.
-    await userEvent.click(within(account).getByRole("button", { name: "Jezik: Bosanski" }));
+    await userEvent.click(within(account).getByRole("button", { name: "Jezik: Bosanski, BS. Promijeni jezik" }));
     await userEvent.click(within(account).getByRole("button", { name: "English" }));
     expect(i18n.language).toBe("en");
-    expect(within(account).getByRole("button", { name: "Language: English" })).toBeInTheDocument();
+    expect(within(account).getByRole("button", { name: "Language: English, EN. Change language" })).toBeInTheDocument();
     // My profile is reachable too (the drawer closes on the link).
     await userEvent.click(within(account).getByRole("link", { name: "My profile" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/my-profile");

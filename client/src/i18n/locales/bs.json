@@ -33,7 +33,8 @@
     "donateFoodStore": "Doniraj hranu",
     "handover": "Predaja",
     "language": "Jezik",
-    "languageCurrent": "Jezik: {{language}}"
+    "languageCurrent": "Jezik: {{language}}, {{code}}. Promijeni jezik",
+    "badgePending": "{{label}}, {{count}} na čekanju"
   },
   "breadcrumbs": {
     "label": "Putanja",
@@ -41,6 +42,10 @@
   },
   "header": {
     "notificationsLabel": "Notifikacije",
+    "notificationsLabelCount_one": "Notifikacije, {{count}} nepročitana",
+    "notificationsLabelCount_few": "Notifikacije, {{count}} nepročitane",
+    "notificationsLabelCount_other": "Notifikacije, {{count}} nepročitanih",
+    "notificationsLabelOverflow": "Notifikacije, više od 9 nepročitanih",
     "noNotifications": "Nemate notifikacija.",
     "viewAllNotifications": "Vidi sve notifikacije",
     "logout": "Odjavi se",
@@ -53,6 +58,7 @@
     "cartLabelCount_one": "Korpa, {{count}} proizvod",
     "cartLabelCount_few": "Korpa, {{count}} proizvoda",
     "cartLabelCount_other": "Korpa, {{count}} proizvoda",
+    "cartLabelOverflow": "Korpa, više od 9 proizvoda",
     "search": "Pretraži proizvode ili prodavnice",
     "searchStore": "Pretraži svoje proizvode"
   },
@@ -637,7 +643,7 @@
     "pickDateFor": "Odaberi datum: {{field}}"
   },
   "footer": {
-    "toTop": "Na vrh stranice",
+    "toTop": "{{brand}}, na vrh stranice",
     "newTab": "(otvara se u novoj kartici)",
     "infoLabel": "Informacije",
     "socialLabel": "Društvene mreže",
