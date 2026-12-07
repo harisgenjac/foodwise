@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Menu } from "lucide-react";
 import { BOTTOM_NAV_ITEMS, type BottomNavRole } from "./bottomNavItems.js";
+import { prefetchPath } from "../../routes/prefetch.js";
 
 interface BottomNavProps {
   role: BottomNavRole;
@@ -35,6 +36,10 @@ function BottomNav({ role, onOpenMore, isMoreOpen, locked = false }: BottomNavPr
             <NavLink
               to={to}
               end={to === "/dashboard"}
+              // A touch (or hover) starts loading the page before the tap ends.
+              onTouchStart={() => prefetchPath(to, role)}
+              onMouseEnter={() => prefetchPath(to, role)}
+              onFocus={() => prefetchPath(to, role)}
               className={({ isActive }) =>
                 `${itemStyle} ${isActive ? "font-medium text-brand-800" : "text-neutral-500 hover:text-neutral-900"}`
               }
