@@ -9,7 +9,7 @@ vi.mock("../src/middleware/rateLimit.middleware.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../src/middleware/rateLimit.middleware.js")>();
   return {
     ...original,
-    rateLimiters: original.createRateLimiters({ api: 30, login: 3, password: 2, upload: 2, forgotPassword: 2, jobs: 2 }, true, {
+    rateLimiters: original.createRateLimiters({ api: 30, login: 3, password: 2, upload: 2, forgotPassword: 2, jobs: 2, readiness: 2 }, true, {
       login: 4,
       products: 2,
       orders: 2,
@@ -110,6 +110,21 @@ describe("rate limits", () => {
     expect(blocked.body.error).toBe(TOO_MANY);
 
     expect((await restaurant.post("/api/users/me/logo")).status).toBe(400);
+  });
+
+  it("limits /readyz per IP, but never /healthz", async () => {
+    for (let i = 0; i < 2; i++) expect((await request(app).get("/readyz")).status).toBe(200);
+    const blocked = await request(app).get("/readyz");
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toEqual({ error: TOO_MANY });
+    for (let i = 0; i < 5; i++) expect((await request(app).get("/healthz")).status).toBe(200);
+  });
+
+  it("limits the job trigger per IP before the token check", async () => {
+    for (let i = 0; i < 2; i++) expect((await request(app).post("/internal/jobs/due")).status).toBe(404);
+    const blocked = await request(app).post("/internal/jobs/due");
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toEqual({ error: TOO_MANY });
   });
 
   it("limits reset link requests per IP with the normal answer and no email", async () => {
