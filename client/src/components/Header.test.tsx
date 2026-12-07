@@ -78,7 +78,7 @@ describe("Header logout", () => {
 
 describe("Header on phones", () => {
   // Header plus a link outside it, mounted on every path so a page change keeps it rendered.
-  const renderWithLink = () =>
+  const renderWithLink = (unreadCount = 1) =>
     renderWithProviders(
       <NotificationsProvider enabled>
         <Header isSidebarOpen onToggleSidebar={() => {}} />
@@ -89,11 +89,32 @@ describe("Header on phones", () => {
         route: "/dashboard",
         path: "*",
         user,
-        get: { "/notifications": { notifications: [makeNotification()], unreadCount: 1 } },
+        get: { "/notifications": { notifications: [makeNotification()], unreadCount } },
       },
     );
 
-  const bell = () => screen.getByRole("button", { name: t("header.notificationsLabel") });
+  const bell = () => screen.getByRole("button", { name: new RegExp(`^${t("header.notificationsLabel")}`) });
+
+  it("puts the unread count in the bell's name and hides the badge from screen readers", async () => {
+    renderWithLink();
+    const named = await screen.findByRole("button", { name: "Notifikacije, 1 nepročitana" });
+    expect(within(named).getByText("1")).toHaveAttribute("aria-hidden", "true");
+    // Bosnian plural forms.
+    expect(t("header.notificationsLabelCount", { count: 3 })).toBe("Notifikacije, 3 nepročitane");
+    expect(t("header.notificationsLabelCount", { count: 12 })).toBe("Notifikacije, 12 nepročitanih");
+    expect(t("header.notificationsLabelCount", { count: 21 })).toBe("Notifikacije, 21 nepročitana");
+  });
+
+  it("says more than 9 in the bell's name when the badge shows 9+", async () => {
+    renderWithLink(12);
+    const named = await screen.findByRole("button", { name: "Notifikacije, više od 9 nepročitanih" });
+    expect(within(named).getByText("9+")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("names the bell without a count when nothing is unread", async () => {
+    renderHeader();
+    expect(await screen.findByRole("button", { name: "Notifikacije" })).toBeInTheDocument();
+  });
 
   it("gives the bell and the profile button 44 px touch targets below md", async () => {
     renderHeader();
@@ -168,6 +189,13 @@ describe("Header cart", () => {
     const link = await screen.findByRole("link", { name: t("header.cartLabelCount", { count: 2 }) });
     expect(link).toHaveAttribute("href", "/cart");
     expect(link).toHaveTextContent("2");
+    expect(within(link).getByText("2")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("says more than 9 in the cart's name when the badge shows 9+", async () => {
+    renderFor("RESTAURANT", makeCart(Array.from({ length: 10 }, (_, index) => makeCartLine({ product_id: index + 1 }))));
+    const link = await screen.findByRole("link", { name: "Korpa, više od 9 proizvoda" });
+    expect(within(link).getByText("9+")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("shows no badge for an empty cart", async () => {

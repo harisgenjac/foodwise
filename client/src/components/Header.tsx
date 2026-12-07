@@ -64,6 +64,13 @@ function HeaderSearch({ role }: { role: keyof typeof SEARCH }) {
   );
 }
 
+// The name of a header button with a count badge (the cart, the bell): the count is part of the name
+// and the badge only shows it (aria-hidden). Above 9 the badge shows "9+", so the name says "more
+// than 9", keeping the visible text in the name (WCAG 2.5.3 Label in Name).
+const BADGE_MAX = 9;
+const badgeName = (count: number, plain: string, withCount: (count: number) => string, overflow: string) =>
+  count <= 0 ? plain : count > BADGE_MAX ? overflow : withCount(count);
+
 interface HeaderProps {
   // The desktop rail (md and up).
   isSidebarOpen: boolean;
@@ -192,7 +199,7 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
         {user?.role === "RESTAURANT" && (
           <Link
             to="/cart"
-            aria-label={cartCount > 0 ? t("header.cartLabelCount", { count: cartCount }) : t("header.cartLabel")}
+            aria-label={badgeName(cartCount, t("header.cartLabel"), (count) => t("header.cartLabelCount", { count }), t("header.cartLabelOverflow"))}
             aria-disabled={locked || undefined}
             tabIndex={locked ? -1 : undefined}
             className={`relative flex h-11 w-11 items-center justify-center md:h-auto md:w-auto md:p-2 rounded-full text-neutral-600 hover:bg-neutral-100 transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${
@@ -201,8 +208,8 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
           >
             <ShoppingCart className="h-5 w-5" strokeWidth={1.8} />
             {cartCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-800 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                {cartCount > 9 ? "9+" : cartCount}
+              <span aria-hidden="true" className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-800 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                {cartCount > BADGE_MAX ? `${BADGE_MAX}+` : cartCount}
               </span>
             )}
           </Link>
@@ -213,15 +220,20 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
             ref={bellRef}
             onClick={() => setIsNotifOpen(!isNotifOpen)}
             disabled={locked}
-            aria-label={t("header.notificationsLabel")}
+            aria-label={badgeName(
+              unreadCount,
+              t("header.notificationsLabel"),
+              (count) => t("header.notificationsLabelCount", { count }),
+              t("header.notificationsLabelOverflow"),
+            )}
             aria-expanded={isNotifOpen}
             // 44 px touch target below md; the icon keeps its size.
             className="relative flex h-11 w-11 items-center justify-center md:h-auto md:w-auto md:p-2 rounded-full text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-300"
           >
             <Bell className="h-5 w-5" strokeWidth={1.8} />
             {unreadCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-800 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                {unreadCount > 9 ? "9+" : unreadCount}
+              <span aria-hidden="true" className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-800 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                {unreadCount > BADGE_MAX ? `${BADGE_MAX}+` : unreadCount}
               </span>
             )}
           </button>

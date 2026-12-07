@@ -165,7 +165,8 @@ function Footer({ flush = false, bottomNavSpace = false }: FooterProps) {
         <button
           type="button"
           onClick={scrollToTop}
-          aria-label={t("footer.toTop")}
+          // The name starts with the visible brand name (WCAG 2.5.3 Label in Name).
+          aria-label={t("footer.toTop", { brand: BRAND_NAME })}
           className={`inline-flex cursor-pointer items-center gap-3 rounded-lg text-white md:justify-self-start ${FOCUS}`}
         >
           <Logo variant="mark" decorative className="h-14 w-14" />

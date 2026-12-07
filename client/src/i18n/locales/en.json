@@ -33,7 +33,8 @@
     "donateFoodStore": "Donate food",
     "handover": "Handover",
     "language": "Language",
-    "languageCurrent": "Language: {{language}}"
+    "languageCurrent": "Language: {{language}}, {{code}}. Change language",
+    "badgePending": "{{label}}, {{count}} pending"
   },
   "breadcrumbs": {
     "label": "Breadcrumb",
@@ -41,6 +42,9 @@
   },
   "header": {
     "notificationsLabel": "Notifications",
+    "notificationsLabelCount_one": "Notifications, {{count}} unread",
+    "notificationsLabelCount_other": "Notifications, {{count}} unread",
+    "notificationsLabelOverflow": "Notifications, more than 9 unread",
     "noNotifications": "You have no notifications.",
     "viewAllNotifications": "View all notifications",
     "logout": "Log out",
@@ -52,6 +56,7 @@
     "cartLabel": "Cart",
     "cartLabelCount_one": "Cart, {{count}} product",
     "cartLabelCount_other": "Cart, {{count}} products",
+    "cartLabelOverflow": "Cart, more than 9 products",
     "search": "Search products or stores",
     "searchStore": "Search your products"
   },
@@ -623,7 +628,7 @@
     "pickDateFor": "Pick a date: {{field}}"
   },
   "footer": {
-    "toTop": "Back to top of page",
+    "toTop": "{{brand}}, back to top of page",
     "newTab": "(opens in a new tab)",
     "infoLabel": "Information",
     "socialLabel": "Social media",

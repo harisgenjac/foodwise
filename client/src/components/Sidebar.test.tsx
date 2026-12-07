@@ -74,9 +74,10 @@ describe("Sidebar", () => {
 
   it("shows the headquarters how many branch top-ups wait for it", async () => {
     renderSidebar(makeUser({ role: "COMPANY", company_id: 3, phone: "035 000 111" }), { branchRequests: 2 });
-    const credits = await screen.findByRole("link", { name: new RegExp(t("sidebar.companyCredits")) });
+    // The count is part of the link's name; the badge itself is hidden from screen readers.
+    const credits = await screen.findByRole("link", { name: "Krediti i pretplate, 2 na čekanju" });
     expect(credits).toHaveAttribute("href", "/company/credits");
-    expect(await within(credits).findByText("2")).toBeInTheDocument();
+    expect(await within(credits).findByText("2")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("keeps the admin's links, without My profile in the list", async () => {
@@ -100,10 +101,12 @@ describe("Sidebar", () => {
 
   it("shows a store how many orders wait for its answer, in orange, and nothing without any", async () => {
     renderSidebar(makeUser({ role: "STORE" }), { pendingOrders: 3 });
-    const orders = await screen.findByRole("link", { name: t("sidebar.orders") });
+    // The count is part of the link's name; the badge itself is hidden from screen readers.
+    const orders = await screen.findByRole("link", { name: "Narudžbe, 3 na čekanju" });
     const badge = await within(orders).findByTestId("sidebar-badge");
     expect(badge).toHaveTextContent("3");
     expect(badge).toHaveClass("bg-accent-700");
+    expect(badge).toHaveAttribute("aria-hidden", "true");
     expect(apiMock.get).toHaveBeenCalledWith("/orders/store", { params: { status: "Pending", limit: 1 } });
   });
 
@@ -111,6 +114,7 @@ describe("Sidebar", () => {
     renderSidebar(makeUser({ role: "STORE" }));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/orders/store", expect.anything()));
     expect(screen.queryByTestId("sidebar-badge")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Narudžbe" })).toHaveAttribute("href", "/orders");
   });
 
   it("ends with the My profile button and the language button, for every role", async () => {
@@ -126,7 +130,7 @@ describe("Sidebar", () => {
       expect(profile).toHaveAttribute("title", "Moj profil");
       // Only the icon: no name, role or avatar.
       expect(within(account()).queryByText("Amir Hodžić")).not.toBeInTheDocument();
-      const language = within(account()).getByRole("button", { name: "Jezik: Bosanski" });
+      const language = within(account()).getByRole("button", { name: "Jezik: Bosanski, BS. Promijeni jezik" });
       expect(language).toHaveAttribute("title", "Jezik");
       expect(language).toHaveTextContent("BS");
       unmount();
@@ -142,7 +146,7 @@ describe("Sidebar", () => {
 
   it("switches the interface language from the language menu, which opens above the button and closes on Escape", async () => {
     renderSidebar(makeUser({ role: "RESTAURANT", business_name: "Ukus" }));
-    const button = await within(account()).findByRole("button", { name: "Jezik: Bosanski" });
+    const button = await within(account()).findByRole("button", { name: "Jezik: Bosanski, BS. Promijeni jezik" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
@@ -159,14 +163,14 @@ describe("Sidebar", () => {
     expect(i18n.language).toBe("en");
     expect(within(account()).queryByTestId("language-menu")).not.toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Search" })).toBeInTheDocument();
-    expect(within(account()).getByRole("button", { name: "Language: English" })).toHaveTextContent("EN");
+    expect(within(account()).getByRole("button", { name: "Language: English, EN. Change language" })).toHaveTextContent("EN");
   });
 
   it("collapsed: two 44 px squares, icon and flag only, and the menu opens to the right", async () => {
     renderSidebar(makeUser({ role: "STORE", business_name: "Market" }), { open: false });
     const profile = await within(account()).findByRole("link", { name: "Moj profil" });
     expect(profile).toHaveClass("h-11", "w-11");
-    const language = within(account()).getByRole("button", { name: "Jezik: Bosanski" });
+    const language = within(account()).getByRole("button", { name: "Jezik: Bosanski, BS. Promijeni jezik" });
     expect(language).toHaveClass("h-11", "w-11");
     expect(language).not.toHaveTextContent("BS");
     await userEvent.click(language);
@@ -206,7 +210,7 @@ describe("Sidebar", () => {
     expect(nav).toHaveAttribute("aria-disabled", "true");
     expect(account().closest("[inert]")).toBeNull();
     expect(profile).toHaveAttribute("href", "/my-profile");
-    await userEvent.click(within(account()).getByRole("button", { name: "Jezik: Bosanski" }));
+    await userEvent.click(within(account()).getByRole("button", { name: "Jezik: Bosanski, BS. Promijeni jezik" }));
     await userEvent.click(within(account()).getByRole("button", { name: "English" }));
     expect(i18n.language).toBe("en");
     // The order count is not loaded for a locked account.
