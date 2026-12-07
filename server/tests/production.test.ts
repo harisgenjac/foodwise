@@ -165,6 +165,8 @@ describe("security headers", () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(response.headers["x-content-type-options"]).toBe("nosniff");
     expect(response.headers["x-powered-by"]).toBeUndefined();
+    // The client on another port (development, e2e) loads uploaded images from the API's.
+    expect(response.headers["cross-origin-resource-policy"]).toBe("same-site");
   });
 
   it("refuses a JSON body over 100 kB", async () => {
