@@ -265,6 +265,7 @@
     "noNotificationsSubtitle": "Notifications about your orders and products will appear here.",
     "all": "All",
     "unread": "Unread",
+    "newBadge": "New",
     "unreadCount_one": "{{count}} unread",
     "unreadCount_other": "{{count}} unread",
     "markAllRead": "Mark all as read",

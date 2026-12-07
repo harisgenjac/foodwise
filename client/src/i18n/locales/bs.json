@@ -269,6 +269,7 @@
     "noNotificationsSubtitle": "Ovdje će se pojaviti obavijesti o vašim narudžbama i proizvodima.",
     "all": "Sve",
     "unread": "Nepročitane",
+    "newBadge": "Novo",
     "unreadCount_one": "{{count}} nepročitana",
     "unreadCount_few": "{{count}} nepročitane",
     "unreadCount_other": "{{count}} nepročitanih",
