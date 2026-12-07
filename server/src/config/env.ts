@@ -16,6 +16,9 @@ const read = (env: NodeJS.ProcessEnv, name: string): string | null => {
   return value ? value : null;
 };
 
+// http://localhost or 127.0.0.1: a production build run on a developer's machine.
+const isLocalUrl = (value: string) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(value);
+
 const isHttpUrl = (value: string) => {
   try {
     const url = new URL(value);
@@ -66,15 +69,25 @@ export const envProblems = (env: NodeJS.ProcessEnv = process.env): string[] => {
   if (production) {
     if (!port) problems.push("PORT is required in production.");
     if (!appUrl) problems.push("APP_URL is required in production (the site's public origin, e.g. https://example.onrender.com).");
-    else if (!appUrl.startsWith("https://")) problems.push("APP_URL must use https in production.");
+    else if (!appUrl.startsWith("https://") && !isLocalUrl(appUrl)) problems.push("APP_URL must use https in production.");
     if (demoMode === null) problems.push('DEMO_MODE is required in production ("true" on the public demo site, otherwise "false").');
     if (!jobsToken) problems.push("JOBS_TOKEN is required in production (the bearer token of POST /internal/jobs/:name).");
-    // Node reads TZ for every Date it formats or builds from local parts: it must be the business
-    // time zone, so nothing depends on the host's (UTC on most hosts).
-    const tz = read(env, "TZ");
-    if (tz !== APP_TIMEZONE) problems.push(`TZ must be ${APP_TIMEZONE} in production (the business time zone), got "${tz ?? ""}".`);
+    // Node reads TZ for every Date it formats or builds from local parts: set to the business time
+    // zone, nothing depends on the host's (UTC on most hosts). Another zone only warns (envWarnings):
+    // the database's times are read in APP_TIMEZONE whatever the process's zone (config/db.ts).
+    if (!read(env, "TZ")) problems.push(`TZ is required in production (${APP_TIMEZONE}, the business time zone).`);
   }
   return problems;
+};
+
+// Settings that work but are not the intended ones, logged at startup.
+export const envWarnings = (env: NodeJS.ProcessEnv = process.env): string[] => {
+  const warnings: string[] = [];
+  const tz = read(env, "TZ");
+  if (env.NODE_ENV === "production" && tz && tz !== APP_TIMEZONE) {
+    warnings.push(`TZ is ${tz}, not ${APP_TIMEZONE}. Times stay right (the database's are read in ${APP_TIMEZONE}), but set TZ=${APP_TIMEZONE}.`);
+  }
+  return warnings;
 };
 
 // Throws EnvConfigError listing every problem.
@@ -83,4 +96,5 @@ export const validateEnv = (env: NodeJS.ProcessEnv = process.env) => {
   if (problems.length > 0) {
     throw new EnvConfigError(`Environment not valid:\n- ${problems.join("\n- ")}`);
   }
+  for (const warning of envWarnings(env)) console.warn(`Warning: ${warning}`);
 };

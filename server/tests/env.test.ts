@@ -1,4 +1,4 @@
-import { envProblems, validateEnv } from "../src/config/env.js";
+import { envProblems, envWarnings, validateEnv } from "../src/config/env.js";
 
 // The startup check of the environment (config/env.ts).
 const PRODUCTION = {
@@ -32,14 +32,13 @@ describe("envProblems", () => {
       "APP_URL is required in production (the site's public origin, e.g. https://example.onrender.com).",
       'DEMO_MODE is required in production ("true" on the public demo site, otherwise "false").',
       "JOBS_TOKEN is required in production (the bearer token of POST /internal/jobs/:name).",
-      'TZ must be Europe/Sarajevo in production (the business time zone), got "".',
+      "TZ is required in production (Europe/Sarajevo, the business time zone).",
     ]);
   });
 
   it.each([
     [{ JWT_SECRET: "too-short" }, "JWT_SECRET must be at least 32 characters long in production."],
     [{ JOBS_TOKEN: "short" }, "JOBS_TOKEN must be at least 32 characters long."],
-    [{ TZ: "UTC" }, 'TZ must be Europe/Sarajevo in production (the business time zone), got "UTC".'],
     [{ APP_URL: "http://josvrijedi.onrender.com" }, "APP_URL must use https in production."],
     [{ APP_URL: "https://josvrijedi.onrender.com/app" }, expect.stringMatching(/^APP_URL must be the site's origin/)],
     [{ DEMO_MODE: "yes" }, 'DEMO_MODE must be "true" or "false", got "yes".'],
@@ -49,9 +48,22 @@ describe("envProblems", () => {
     expect(envProblems({ ...PRODUCTION, ...override })).toEqual([problem]);
   });
 
+  it("allows http only for a local production run", () => {
+    expect(envProblems({ ...PRODUCTION, APP_URL: "http://localhost:3100" })).toEqual([]);
+    expect(envProblems({ ...PRODUCTION, APP_URL: "http://127.0.0.1:3100" })).toEqual([]);
+  });
+
+  it("only warns about another TZ: the database's times are read in Europe/Sarajevo anyway", () => {
+    expect(envProblems({ ...PRODUCTION, TZ: "UTC" })).toEqual([]);
+    expect(envWarnings({ ...PRODUCTION, TZ: "UTC" })).toEqual([
+      "TZ is UTC, not Europe/Sarajevo. Times stay right (the database's are read in Europe/Sarajevo), but set TZ=Europe/Sarajevo.",
+    ]);
+    expect(envWarnings(PRODUCTION)).toEqual([]);
+  });
+
   it("validateEnv throws with every problem, one per line", () => {
-    expect(() => validateEnv({ ...PRODUCTION, TZ: "UTC", JOBS_TOKEN: "" })).toThrow(
-      'Environment not valid:\n- JOBS_TOKEN is required in production (the bearer token of POST /internal/jobs/:name).\n- TZ must be Europe/Sarajevo in production (the business time zone), got "UTC".',
+    expect(() => validateEnv({ ...PRODUCTION, TZ: "", JOBS_TOKEN: "" })).toThrow(
+      "Environment not valid:\n- JOBS_TOKEN is required in production (the bearer token of POST /internal/jobs/:name).\n- TZ is required in production (Europe/Sarajevo, the business time zone).",
     );
   });
 });

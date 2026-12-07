@@ -90,7 +90,9 @@ if (production) {
           level: res.statusCode >= 500 ? "error" : "info",
           msg: "request",
           method: req.method,
-          path: req.path,
+          // originalUrl: req.path is relative to the router by the time the answer is sent. No query
+          // string, which can hold tokens.
+          path: req.originalUrl.split("?")[0],
           status: res.statusCode,
           ms: Date.now() - started,
           ip: req.ip,
