@@ -8,11 +8,9 @@ import { MockProvider } from "../src/delivery/mock.js";
 
 // The startup test imports server.ts with everything it starts mocked.
 vi.mock("../src/app.js", () => ({ default: { listen: vi.fn() } }));
-vi.mock("../src/jobs/expireProducts.js", () => ({ startExpirationJob: vi.fn() }));
-vi.mock("../src/jobs/notificationReminders.js", () => ({ startReminderJob: vi.fn() }));
-vi.mock("../src/jobs/creditRenewals.js", () => ({ startCreditRenewalJob: vi.fn() }));
-vi.mock("../src/jobs/cleanupUploads.js", () => ({ startUploadCleanupJob: vi.fn() }));
-vi.mock("../src/email/queue.js", () => ({ startEmailWorker: vi.fn() }));
+vi.mock("../src/jobs/daily.js", () => ({ startDailyJobs: vi.fn(), setAfterDailyRun: vi.fn() }));
+vi.mock("../src/jobs/frequent.js", () => ({ startFrequentJobs: vi.fn(), kickEmailWorker: vi.fn() }));
+vi.mock("../src/live/onDemand.js", () => ({ startLiveListenerOnDemand: vi.fn(() => ({ stop: vi.fn() })) }));
 
 describe("loadDeliveryConfig", () => {
   it("defaults to the mock with the development secret", () => {

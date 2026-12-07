@@ -1,0 +1,57 @@
+import { envProblems, validateEnv } from "../src/config/env.js";
+
+// The startup check of the environment (config/env.ts).
+const PRODUCTION = {
+  NODE_ENV: "production",
+  PORT: "10000",
+  DATABASE_URL: "postgresql://user:pass@ep-example.eu-central-1.aws.neon.tech/app?sslmode=require",
+  JWT_SECRET: "x".repeat(48),
+  APP_URL: "https://josvrijedi.onrender.com",
+  TZ: "Europe/Sarajevo",
+  DEMO_MODE: "true",
+  DEMO_PASSWORD: "demo-password",
+  JOBS_TOKEN: "t".repeat(40),
+};
+
+describe("envProblems", () => {
+  it("accepts a complete production environment", () => {
+    expect(envProblems(PRODUCTION)).toEqual([]);
+    expect(envProblems({ ...PRODUCTION, DEMO_MODE: "false", DEMO_PASSWORD: "" })).toEqual([]);
+  });
+
+  it("needs only DATABASE_URL and JWT_SECRET outside production", () => {
+    expect(envProblems({ DATABASE_URL: "postgres://localhost/db", JWT_SECRET: "short" })).toEqual([]);
+    expect(envProblems({})).toEqual(["DATABASE_URL is required (the PostgreSQL connection string).", "JWT_SECRET is required."]);
+  });
+
+  it("lists every missing production variable", () => {
+    expect(envProblems({ NODE_ENV: "production" })).toEqual([
+      "DATABASE_URL is required (the PostgreSQL connection string).",
+      "JWT_SECRET is required.",
+      "PORT is required in production.",
+      "APP_URL is required in production (the site's public origin, e.g. https://example.onrender.com).",
+      'DEMO_MODE is required in production ("true" on the public demo site, otherwise "false").',
+      "JOBS_TOKEN is required in production (the bearer token of POST /internal/jobs/:name).",
+      'TZ must be Europe/Sarajevo in production (the business time zone), got "".',
+    ]);
+  });
+
+  it.each([
+    [{ JWT_SECRET: "too-short" }, "JWT_SECRET must be at least 32 characters long in production."],
+    [{ JOBS_TOKEN: "short" }, "JOBS_TOKEN must be at least 32 characters long."],
+    [{ TZ: "UTC" }, 'TZ must be Europe/Sarajevo in production (the business time zone), got "UTC".'],
+    [{ APP_URL: "http://josvrijedi.onrender.com" }, "APP_URL must use https in production."],
+    [{ APP_URL: "https://josvrijedi.onrender.com/app" }, expect.stringMatching(/^APP_URL must be the site's origin/)],
+    [{ DEMO_MODE: "yes" }, 'DEMO_MODE must be "true" or "false", got "yes".'],
+    [{ DEMO_PASSWORD: "" }, expect.stringMatching(/^DEMO_PASSWORD is missing or not valid/)],
+    [{ PORT: "http" }, 'PORT must be a port number (1-65535), got "http".'],
+  ])("explains a wrong value: %o", (override, problem) => {
+    expect(envProblems({ ...PRODUCTION, ...override })).toEqual([problem]);
+  });
+
+  it("validateEnv throws with every problem, one per line", () => {
+    expect(() => validateEnv({ ...PRODUCTION, TZ: "UTC", JOBS_TOKEN: "" })).toThrow(
+      'Environment not valid:\n- JOBS_TOKEN is required in production (the bearer token of POST /internal/jobs/:name).\n- TZ must be Europe/Sarajevo in production (the business time zone), got "UTC".',
+    );
+  });
+});

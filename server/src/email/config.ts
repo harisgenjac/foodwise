@@ -10,7 +10,7 @@ export interface EmailConfig {
   from: string;
   // When set, every email goes to this address instead of its recipient (see redirect.ts).
   redirectTo: string | null;
-  // The frontend origin the links in emails point to: the first CLIENT_ORIGIN.
+  // The frontend origin the links in emails point to: the first CLIENT_ORIGIN, else APP_URL.
   appUrl: string;
   smtp: { host: string; port: number } | null;
   resend: { apiKey: string } | null;
@@ -99,7 +99,7 @@ export const loadEmailConfig = (env: NodeJS.ProcessEnv = process.env): EmailConf
       : null;
 
   const appUrl =
-    (read(env, "CLIENT_ORIGIN") ?? DEFAULT_APP_URL)
+    (read(env, "CLIENT_ORIGIN") ?? read(env, "APP_URL") ?? DEFAULT_APP_URL)
       .split(",")
       .map((origin) => origin.trim())
       .find(Boolean)

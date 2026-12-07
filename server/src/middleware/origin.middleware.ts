@@ -1,7 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 
-// CLIENT_ORIGIN may list several origins, comma-separated (for example a deployed frontend and a preview).
-export const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
+// The origins the browser may call the API from. In production the server serves the client itself,
+// so the only one is APP_URL (same origin). CLIENT_ORIGIN overrides it and may list several,
+// comma-separated (local development: the Vite dev server, the default).
+export const allowedOrigins = (process.env.CLIENT_ORIGIN || process.env.APP_URL || "http://localhost:5173")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);

@@ -9,7 +9,7 @@ vi.mock("../src/middleware/rateLimit.middleware.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../src/middleware/rateLimit.middleware.js")>();
   return {
     ...original,
-    rateLimiters: original.createRateLimiters({ api: 30, login: 3, password: 2, upload: 2, forgotPassword: 2 }, true, {
+    rateLimiters: original.createRateLimiters({ api: 30, login: 3, password: 2, upload: 2, forgotPassword: 2, jobs: 2 }, true, {
       login: 4,
       products: 2,
       orders: 2,

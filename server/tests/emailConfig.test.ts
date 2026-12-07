@@ -7,10 +7,9 @@ import {
 
 // The startup test imports server.ts with everything it starts mocked.
 vi.mock("../src/app.js", () => ({ default: { listen: vi.fn() } }));
-vi.mock("../src/jobs/expireProducts.js", () => ({ startExpirationJob: vi.fn() }));
-vi.mock("../src/jobs/notificationReminders.js", () => ({ startReminderJob: vi.fn() }));
-vi.mock("../src/jobs/creditRenewals.js", () => ({ startCreditRenewalJob: vi.fn() }));
-vi.mock("../src/email/queue.js", () => ({ startEmailWorker: vi.fn() }));
+vi.mock("../src/jobs/daily.js", () => ({ startDailyJobs: vi.fn(), setAfterDailyRun: vi.fn() }));
+vi.mock("../src/jobs/frequent.js", () => ({ startFrequentJobs: vi.fn(), kickEmailWorker: vi.fn() }));
+vi.mock("../src/live/onDemand.js", () => ({ startLiveListenerOnDemand: vi.fn(() => ({ stop: vi.fn() })) }));
 
 const RESEND = {
   EMAIL_PROVIDER: "resend",
@@ -162,8 +161,8 @@ describe("server startup", () => {
     );
     const app = (await import("../src/app.js")).default;
     expect(app.listen).not.toHaveBeenCalled();
-    const { startEmailWorker } = await import("../src/email/queue.js");
-    expect(startEmailWorker).not.toHaveBeenCalled();
+    const { startFrequentJobs } = await import("../src/jobs/frequent.js");
+    expect(startFrequentJobs).not.toHaveBeenCalled();
   });
 
   it("starts with resend and a redirect, and starts the email worker", async () => {
@@ -171,8 +170,8 @@ describe("server startup", () => {
     await import("../src/server.js");
     expect(exit).not.toHaveBeenCalled();
     expect(consoleLog).toHaveBeenCalledWith("Emails: resend, every email redirected to inbox@example.com");
-    const { startEmailWorker } = await import("../src/email/queue.js");
-    expect(startEmailWorker).toHaveBeenCalledWith(expect.objectContaining({ provider: "resend" }));
+    const { startFrequentJobs } = await import("../src/jobs/frequent.js");
+    expect(startFrequentJobs).toHaveBeenCalledWith(expect.objectContaining({ provider: "resend" }));
     const app = (await import("../src/app.js")).default;
     expect(app.listen).toHaveBeenCalled();
   });

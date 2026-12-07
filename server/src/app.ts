@@ -1,6 +1,7 @@
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import cookieParser from "cookie-parser";
+import compression from "compression";
 import cors from "cors";
 import authRoutes from "./routes/auth.routes.js";
 import productsRoutes from "./routes/products.routes.js";
@@ -25,13 +26,87 @@ import { HttpError } from "./utils/httpError.js";
 import { allowedOrigins, checkOrigin } from "./middleware/origin.middleware.js";
 import { rateLimiters } from "./middleware/rateLimit.middleware.js";
 import { UPLOADS_DIR, UPLOADS_URL_PREFIX } from "./services/storage.js";
+import { serveClient } from "./web/clientApp.js";
+import helmet from "helmet";
+import healthRoutes from "./routes/health.routes.js";
+import internalRoutes from "./routes/internal.routes.js";
+import { trackActivity } from "./jobs/activity.js";
 
 const app = express();
 
-// Behind a proxy (Render: TRUST_PROXY=1) req.ip must be the client's address, not the proxy's,
-// or every user would share one rate limit. Off by default (local development).
-const trustProxyHops = Number(process.env.TRUST_PROXY);
+const production = process.env.NODE_ENV === "production";
+
+// Behind a proxy (Render) req.ip must be the client's address, not the proxy's, or every user would
+// share one rate limit. TRUST_PROXY is the number of proxy hops; production defaults to 1 (Render),
+// development to none.
+const trustProxyHops = Number(process.env.TRUST_PROXY ?? (production ? 1 : 0));
 app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops > 0 ? trustProxyHops : false);
+app.disable("x-powered-by");
+
+// Security headers (helmet). The Content Security Policy allows only what the client really loads:
+// its own files, the Unsplash category photos, the flag icons of the language switcher and the
+// OpenStreetMap tiles of the location map. 'unsafe-inline' styles: react-hot-toast injects a <style>.
+export const CSP_DIRECTIVES = {
+  defaultSrc: ["'self'"],
+  scriptSrc: ["'self'"],
+  styleSrc: ["'self'", "'unsafe-inline'"],
+  imgSrc: ["'self'", "data:", "blob:", "https://images.unsplash.com", "https://flagcdn.com", "https://tile.openstreetmap.org"],
+  fontSrc: ["'self'", "data:"],
+  connectSrc: ["'self'"],
+  manifestSrc: ["'self'"],
+  objectSrc: ["'none'"],
+  baseUri: ["'self'"],
+  formAction: ["'self'"],
+  frameAncestors: ["'none'"],
+  // Only over https (a local production run on http://localhost must not upgrade its own requests).
+  upgradeInsecureRequests: process.env.APP_URL?.startsWith("https://") ? [] : null,
+};
+app.use(
+  helmet({
+    contentSecurityPolicy: { useDefaults: false, directives: CSP_DIRECTIVES },
+    // The OpenStreetMap tiles and Unsplash photos are cross-origin images without CORP headers.
+    crossOriginEmbedderPolicy: false,
+    hsts: production && process.env.APP_URL?.startsWith("https://") ? { maxAge: 15552000 } : false,
+  }),
+);
+
+// gzip or brotli for text answers (the client's JS and CSS, JSON). The live-events stream is left
+// alone: compression would hold its events back.
+app.use(
+  compression({
+    filter: (req, res) => req.path !== "/api/events" && compression.filter(req, res),
+  }),
+);
+
+// One JSON line per API, job and readiness request in production (not the static files or the
+// keep-alive ping): method, path, status, duration and the client's IP.
+if (production) {
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (!/^\/(api|internal|readyz)(\/|$)/.test(req.path)) return next();
+    const started = Date.now();
+    res.on("finish", () => {
+      console.log(
+        JSON.stringify({
+          level: res.statusCode >= 500 ? "error" : "info",
+          msg: "request",
+          method: req.method,
+          path: req.path,
+          status: res.statusCode,
+          ms: Date.now() - started,
+          ip: req.ip,
+        }),
+      );
+    });
+    next();
+  });
+}
+
+// The health checks come first: no rate limit, no CORS, and they never count as someone using the
+// site (jobs/activity.ts).
+app.use(healthRoutes);
+app.use(trackActivity);
+// The job trigger (GitHub Actions): its own rate limit and bearer token, no body.
+app.use("/internal", internalRoutes);
 
 app.use(
   cors({
@@ -49,7 +124,8 @@ app.use("/api", (_req, res, next) => {
 });
 // Before express.json(): a webhook's signature covers its raw body.
 app.use("/api/delivery/webhooks", deliveryWebhookRoutes);
-app.use(express.json());
+// Bodies are small JSON objects (files go through multer with its own limits).
+app.use(express.json({ limit: "100kb" }));
 // Express 5 leaves req.body undefined when a request has no body; controllers destructure it.
 app.use((req: Request, res: Response, next: NextFunction) => {
   req.body ??= {};
@@ -84,6 +160,9 @@ app.use(UPLOADS_URL_PREFIX, express.static(UPLOADS_DIR, {
   setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
 }));
 
+// Production: the same service serves the built client (one origin, see web/clientApp.ts).
+if (production) serveClient(app);
+
 app.use((req: Request, res: Response) => {
   res.status(404).json({ error: "Route not found." });
 });
@@ -100,7 +179,18 @@ app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
   if (error instanceof SyntaxError && "type" in error && error.type === "entity.parse.failed") {
     return res.status(400).json({ error: "Invalid request format." });
   }
-  console.error("Unhandled error:", error);
+  if (error instanceof Error && "type" in error && error.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request is too large." });
+  }
+  // The answer never carries the error itself; the log does (one JSON line in production).
+  if (production) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    console.error(
+      JSON.stringify({ level: "error", msg: "unhandled", method: req.method, path: req.path, error: err.message, stack: err.stack }),
+    );
+  } else {
+    console.error("Unhandled error:", error);
+  }
   return res.status(500).json({ error: "A server error occurred." });
 });
 

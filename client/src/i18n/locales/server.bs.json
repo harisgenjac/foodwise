@@ -262,6 +262,7 @@
   "Read notifications deleted.": "Pročitane notifikacije su obrisane.",
   "Registration successful.": "Registracija je uspješna.",
   "Request approved.": "Zahtjev je odobren.",
+  "Request is too large.": "Zahtjev je prevelik.",
   "Request not found.": "Zahtjev nije pronađen.",
   "Request origin not allowed.": "Zahtjev s ove adrese nije dozvoljen.",
   "Request rejected.": "Zahtjev je odbijen.",
