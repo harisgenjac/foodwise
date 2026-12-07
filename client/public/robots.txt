@@ -1,0 +1,12 @@
+# Još vrijedi: the public pages (the landing page, login) may be indexed; the app behind the login
+# and the API may not.
+User-agent: *
+Allow: /$
+Allow: /login
+Disallow: /api/
+Disallow: /internal/
+Disallow: /uploads/
+Disallow: /dashboard
+Disallow: /orders
+Disallow: /products
+Disallow: /admin

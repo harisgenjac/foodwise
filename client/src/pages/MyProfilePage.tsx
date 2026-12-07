@@ -76,6 +76,8 @@ function AccountProfilePage() {
 
   const RoleIcon = isCompany ? Building2 : ShieldCheck;
   const initials = `${firstName[0] ?? ""}${lastName[0] ?? ""}`;
+  // A logo whose file is gone (uploads do not survive a restart on the free host) shows the initials.
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-16">
@@ -86,8 +88,8 @@ function AccountProfilePage() {
         <div className="flex flex-col gap-5 px-6 pb-6 sm:flex-row sm:items-end">
           <div className="-mt-14 shrink-0">
             <span className="relative block h-28 w-28 overflow-hidden rounded-2xl border-4 border-white bg-brand-100 shadow-md">
-              {logoUrl ? (
-                <img src={assetUrl(logoUrl)} alt={initials} className="h-full w-full object-cover" />
+              {logoUrl && logoUrl !== failedLogo ? (
+                <img src={assetUrl(logoUrl)} alt={initials} onError={() => setFailedLogo(logoUrl)} className="h-full w-full object-cover" />
               ) : (
                 <span className="flex h-full w-full items-center justify-center text-3xl font-bold text-brand-800">{initials}</span>
               )}

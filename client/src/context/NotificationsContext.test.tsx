@@ -62,6 +62,25 @@ describe("NotificationsContext", () => {
     clearIntervalSpy.mockRestore();
   });
 
+  it("does not poll while the tab is hidden and reloads when it is shown again", async () => {
+    const setIntervalSpy = vi.spyOn(window, "setInterval");
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    await setup();
+    const call = setIntervalSpy.mock.calls.find(([, delay]) => delay === 50_000);
+    await act(async () => {
+      (call![0] as () => void)();
+    });
+    expect(apiMock.get).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue("visible");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/notifications"));
+    visibility.mockRestore();
+    setIntervalSpy.mockRestore();
+  });
+
   it("marks one notification as read optimistically", async () => {
     apiMock.patch.mockResolvedValue({ data: {} });
     const { result } = await setup();

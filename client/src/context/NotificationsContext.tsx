@@ -137,11 +137,20 @@ export const NotificationsProvider = ({
   useEffect(() => {
     if (!enabled) return;
     fetchNotifications();
-    const intervalId = setInterval(fetchNotifications, POLL_INTERVAL_MS);
+    // No polling while the tab is hidden: a forgotten background tab would otherwise keep the server
+    // and its database awake all night. Coming back to the tab loads them at once.
+    const intervalId = setInterval(() => {
+      if (document.visibilityState !== "hidden") void fetchNotifications();
+    }, POLL_INTERVAL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void fetchNotifications();
+    };
     window.addEventListener("focus", fetchNotifications);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(intervalId);
       window.removeEventListener("focus", fetchNotifications);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [fetchNotifications, enabled]);
 

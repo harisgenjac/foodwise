@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { Building2, Camera, Lock, Mail, MapPin, Phone, UserRound } from "lucide-react";
@@ -49,7 +49,10 @@ function BasicInfoSection({
 
   const savedLogo = logoUrl ? assetUrl(logoUrl) : null;
   const companyLogo = isBranch && !logoUrl && companyLogoUrl ? assetUrl(companyLogoUrl) : null;
-  const logoSrc = preview ?? savedLogo ?? companyLogo;
+  // A logo whose file is gone (uploads do not survive a restart on the free host) shows the initials.
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const candidateLogo = preview ?? savedLogo ?? companyLogo;
+  const logoSrc = candidateLogo !== failedLogo ? candidateLogo : null;
   const initials =
     (draft.businessName.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("") ||
       `${draft.firstName[0] ?? ""}${draft.lastName[0] ?? ""}`).toUpperCase();
@@ -77,7 +80,12 @@ function BasicInfoSection({
         <div className="relative">
           <span className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl bg-brand-800 text-3xl font-extrabold text-white">
             {logoSrc ? (
-              <img src={logoSrc} alt={t("profile.basic.logoAlt")} className="h-full w-full object-cover" />
+              <img
+                src={logoSrc}
+                alt={t("profile.basic.logoAlt")}
+                onError={() => setFailedLogo(logoSrc)}
+                className="h-full w-full object-cover"
+              />
             ) : (
               <span aria-hidden="true">{initials}</span>
             )}
