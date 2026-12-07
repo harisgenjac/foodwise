@@ -80,6 +80,8 @@ On the public demo site set `DEMO_MODE=true` as well: the server then resets the
 
 ### Public demo site (`DEMO_MODE=true`)
 
+**Live demo:** _URL to be added after the first deploy_ (`https://<service>.onrender.com`). It runs on free hosting (Render, Neon, GitHub Actions); the setup is in [`docs/deploy.md`](docs/deploy.md). In production the root `npm run install:prod && npm run build` builds it and `npm start` runs the release step (migrations and seeds) and the server, which also serves the client.
+
 With `DEMO_MODE=true` (and `DEMO_PASSWORD`) the login page shows a **Demo nalozi** card. Visitors pick a role and log in with one click:
 
 | Role on the card | Account | What to try |
@@ -101,7 +103,7 @@ Everything visitors create disappears at the nightly reset, uploaded files inclu
 
 ```
 foodwise/
-├── package.json        root scripts (dev, build, install:all)
+├── package.json        root scripts (dev, build, install:all, install:prod, start)
 ├── docker-compose.yml  Mailpit for local emails
 ├── docs/               detailed documentation
 ├── server/             Express API (src/, migrations/, tests/)
@@ -115,3 +117,4 @@ foodwise/
 - [`docs/development-plan.md`](docs/development-plan.md): roadmap, ideas backlog, open questions
 - [`docs/backend.md`](docs/backend.md): API, database schema, auth, emails, environment variables, scripts, tests, seed, CI
 - [`docs/frontend.md`](docs/frontend.md): routes, components, hooks, i18n, UI conventions, end-to-end tests
+- [`docs/deploy.md`](docs/deploy.md): deploying the public demo site (Render, Neon, GitHub Actions)
