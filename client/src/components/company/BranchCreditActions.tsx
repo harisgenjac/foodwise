@@ -5,7 +5,7 @@ import api from "../../api/axios.js";
 import Modal, { ModalBody, ModalHeader } from "../product/Modal.js";
 import SubscribeModal from "../credits/SubscribeModal.js";
 import TopupModal from "../credits/TopupModal.js";
-import { formatCreditMonth, nextCreditMonth } from "../../utils/credits.js";
+import { creditMonthStarted, formatCreditMonth, nextCreditMonth } from "../../utils/credits.js";
 import type { CreditRequest, Plan, TopupPackage } from "../../types/index.js";
 import { formatPriceNumber } from "../../utils/format.js";
 
@@ -173,7 +173,7 @@ function BranchCreditActions({
           plan={selectedPlan}
           period={period}
           month={month}
-          monthStarted={new Date().getDate() > 1}
+          monthStarted={creditMonthStarted()}
           endpoint={endpoint}
           branchName={branch.name}
           onClose={() => setSelectedPlan(null)}

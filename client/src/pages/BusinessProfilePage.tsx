@@ -29,7 +29,7 @@ import {
   type SectionId,
 } from "../components/businessProfile/draft.js";
 import { LOCATION_SECTION } from "../components/profile/LocationPicker.js";
-import { SUBSCRIPTION_SECTION, TOPUP_SECTION, nextCreditMonth } from "../utils/credits.js";
+import { SUBSCRIPTION_SECTION, TOPUP_SECTION, creditMonthStarted, nextCreditMonth } from "../utils/credits.js";
 import { translateServerMessage } from "../i18n/serverMessages.js";
 import type { User } from "../types/index.js";
 import { DemoLockNote } from "../components/common/DemoLockButton.js";
@@ -523,7 +523,7 @@ function BusinessProfilePage() {
           plan={draft.credits.plan}
           period={credits.subscription ? "next" : "current"}
           month={requestMonth}
-          monthStarted={new Date().getDate() > 1}
+          monthStarted={creditMonthStarted()}
           onClose={() => setConfirmingPlan(false)}
           onConfirm={(autoRenew) => save(autoRenew)}
         />
