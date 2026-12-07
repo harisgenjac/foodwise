@@ -114,4 +114,46 @@ describe("TodayCards", () => {
     expect(screen.getByTestId("store-today").querySelector('[aria-busy="true"]')).toBeInTheDocument();
     expect(screen.queryByTestId("today-pending")).not.toBeInTheDocument();
   });
+
+  describe("on a phone, one horizontal row", () => {
+    // jsdom has no matchMedia: the phone width (below sm) is stubbed.
+    const phoneWidth = (matches: boolean) =>
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("is a region named Danas that the arrow keys can scroll, with the cards in the same order", () => {
+      phoneWidth(true);
+      renderCards(TODAY);
+
+      // The section is named Danas by its heading too; the row is the inner region.
+      const row = screen.getByTestId("today-cards");
+      expect(row).toHaveAttribute("role", "region");
+      expect(row).toHaveAccessibleName(t("storeHome.today.title"));
+      expect(row).toHaveAttribute("tabindex", "0");
+      expect(row).toHaveClass("overflow-x-auto", "snap-x", "snap-mandatory", "-mx-4", "sm:grid-cols-2");
+      expect(within(row).getAllByRole("link").map((link) => link.dataset.testid)).toEqual([
+        "today-pending",
+        "today-prepare",
+        "today-hand-over",
+        "today-expiring",
+        "today-credits",
+      ]);
+    });
+
+    it("is a plain grid from the tablet width up (no region, no tab stop)", () => {
+      phoneWidth(false);
+      renderCards(TODAY);
+
+      const row = screen.getByTestId("today-cards");
+      expect(row).not.toHaveAttribute("role");
+      expect(row).not.toHaveAttribute("aria-label");
+      expect(row).not.toHaveAttribute("tabindex");
+    });
+  });
 });
