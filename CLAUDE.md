@@ -11,7 +11,7 @@ Još vrijedi is a B2B marketplace where stores sell near-expiry food at a discou
 | The app as it is today: users and roles, how it behaves, business rules, the humanitarian purpose, naming and tone | `docs/product.md` |
 | The future: planned features, phases, ideas backlog, decided-against items, open questions | `docs/development-plan.md` |
 | E2E tests: Playwright, the e2e database and seed, locators, the CI job and traces | `docs/frontend.md` (section E2E tests) |
-| Hosting the public demo: Render, Neon, GitHub Actions settings, first deploy, troubleshooting | `docs/deploy.md` (how the code behaves in production: `docs/backend.md`, section Production) |
+| Hosting the public demo: Render, Neon, GitHub Actions settings, first deploy, troubleshooting | `docs/deploy.md` (local only, git-ignored; how the code behaves in production: `docs/backend.md`, section Production) |
 
 Do not load them all by default. A feature that spans both sides (for example a new endpoint plus a page) needs `backend.md` and `frontend.md`. Open `product.md` when a business rule is unclear, and `development-plan.md` for priorities and planned work. These docs were written from the code: if the code and a doc disagree, trust the code and fix the doc in the same change.
 
@@ -33,7 +33,7 @@ food-saver-app/
 ├── README.md        setup and run instructions for humans (keep in sync with scripts and env vars)
 ├── package.json     root scripts only (dev/build/install:all for both sides)
 ├── docker-compose.yml  Mailpit (catches local and e2e emails)
-├── docs/            backend.md, frontend.md, product.md, development-plan.md, deploy.md (only these five; each fact lives in one)
+├── docs/            backend.md, frontend.md, product.md, development-plan.md, deploy.md (only these five; each fact lives in one; deploy.md is local only, git-ignored, never on GitHub)
 ├── design/          local only (git-ignored): approved design references, one subfolder per page; components match them (see design/README.md)
 ├── server/          Express 5 + TypeScript + PostgreSQL (src/, migrations/, tests/, uploads/)
 ├── client/          React 19 + Vite + TypeScript + Tailwind + react-i18next (src/, brand/ = logo files and palette)
@@ -80,7 +80,7 @@ More commands (tests, seed, lint, type-check) are in the two technical docs.
   - `docs/frontend.md`: routes, components, hooks, types, i18n structure, UI conventions
   - `docs/product.md`: finished features and changed business rules (the current app only)
   - `docs/development-plan.md`: tick finished tasks; record changed plans, new ideas and product decisions
-  - `docs/deploy.md`: a new or changed production env var, build or start command, workflow or hosting step
+  - `docs/deploy.md` (local only, git-ignored: update the file, it is never committed): a new or changed production env var, build or start command, workflow or hosting step
   If a doc and the code disagree, trust the code and fix the doc. Do not leave known-wrong text behind.
 
 

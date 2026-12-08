@@ -80,7 +80,7 @@ On the public demo site set `DEMO_MODE=true` as well: the server then resets the
 
 ### Public demo site (`DEMO_MODE=true`)
 
-**Live demo:** <https://josvrijedi.onrender.com>. It runs on free hosting (Render, Neon, GitHub Actions); the setup is in [`docs/deploy.md`](docs/deploy.md). In production the root `npm run install:prod && npm run build` builds it and `npm start` runs the release step (migrations and seeds) and the server, which also serves the client.
+**Live demo:** <https://josvrijedi.onrender.com>. It runs on free hosting (Render, Neon, GitHub Actions); the hosting setup notes are kept outside the repository. In production the root `npm run install:prod && npm run build` builds it and `npm start` runs the release step (migrations and seeds) and the server, which also serves the client.
 
 With `DEMO_MODE=true` (and `DEMO_PASSWORD`) the login page shows a **Demo nalozi** card. Visitors pick a role and log in with one click:
 
@@ -118,4 +118,3 @@ foodwise/
 - [`docs/development-plan.md`](docs/development-plan.md): roadmap, ideas backlog, open questions
 - [`docs/backend.md`](docs/backend.md): API, database schema, auth, emails, environment variables, scripts, tests, seed, CI
 - [`docs/frontend.md`](docs/frontend.md): routes, components, hooks, i18n, UI conventions, end-to-end tests
-- [`docs/deploy.md`](docs/deploy.md): deploying the public demo site (Render, Neon, GitHub Actions)

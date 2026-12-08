@@ -18,7 +18,7 @@ Finished work, described in `product.md`:
 - **Cleanup before the next phase** (Nov 18, 2026): the free-text hour columns dropped, unused code, files and i18n keys removed, a targeted code cleanup, one TypeScript baseline migration instead of 54, `npm run db:reset`, the new seeds (`seed`, `seed:demo`) with account helpers shared with the e2e seed, and these four docs.
 - **Before deploy** (Dec 5, 2026): dead code and unused endpoints removed; the migrations squashed into one initial schema (checked identical with `pg_dump`), the reference data in `npm run seed:base`; the old fake data replaced by a small demo (`npm run seed:demo`, password from `DEMO_PASSWORD`) and a nightly demo reset at 03:00 that runs only with `DEMO_MODE=true`.
 - **Time fixes** (Dec 7, 2026): tests no longer depend on the time of day (a test clock, a midnight guard for the database), "sutra" and "jučer" are calendar days also on DST days, the cart offers no slot the clock skips, and a decision changed: credit days and months follow Europe/Sarajevo (00:00), like the business days and orders, instead of Europe/London (01:00 Sarajevo) as first agreed in the credits spec. The renewal job runs at 00:10 Sarajevo; old transactions keep their month (no migration).
-- **Production setup** (Dec 7, 2026): ready for the free stack (Render web service serving the API and the client, Neon, GitHub Actions for the keep-alive ping and a backup trigger of the daily jobs), see `docs/deploy.md`. Daily jobs recorded in `job_runs` and caught up after sleep; frequent work and the live listener only while the site is in use, so Neon can sleep. Not deployed yet.
+- **Production setup** (Dec 7, 2026): ready for the free stack (Render web service serving the API and the client, Neon, GitHub Actions for the keep-alive ping and a backup trigger of the daily jobs), see `docs/deploy.md` (local only, git-ignored). Daily jobs recorded in `job_runs` and caught up after sleep; frequent work and the live listener only while the site is in use, so Neon can sleep. Not deployed yet.
 
 ## Orders and delivery
 
@@ -216,7 +216,7 @@ Older ideas moved here from `product.md`. Agreed as possible directions, not pla
 
 ### Platform
 
-- [ ] Public launch (deploy) with proper image storage. The demo site's hosting is prepared (`docs/deploy.md`); uploads still live on the server's temporary disk.
+- [ ] Public launch (deploy) with proper image storage. The demo site's hosting is prepared (`docs/deploy.md`, local only); uploads still live on the server's temporary disk.
 - [ ] The footer's pages and accounts: O nama, Podrška, Kontakt, Postani partner, Uslovi korištenja, Politika privatnosti, Politika kolačića, Kako računamo uticaj, Pomoć, and the Instagram, Facebook, LinkedIn, TikTok and YouTube accounts (the footer's links are placeholders that do not navigate today; their `href`s go in the lists in `client/src/components/Footer.tsx`).
 - [x] Donation images: a donation gets its own image instead of the category photo (done with the donation pages' redesign, 2026-12-02).
 
