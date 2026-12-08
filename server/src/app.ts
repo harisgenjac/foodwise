@@ -71,7 +71,7 @@ app.use(
     // and loads /uploads from the API's (a port does not change the site). Other sites still cannot.
     crossOriginResourcePolicy: { policy: "same-site" },
     // Not helmet's no-referrer: OpenStreetMap refuses tile requests without a Referer (its tile usage
-    // policy), so the map showed "Access blocked". Cross-site requests send only the origin.
+    // policy), so the map showed its Access blocked tiles. Cross-site requests send only the origin.
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     hsts: production && process.env.APP_URL?.startsWith("https://") ? { maxAge: 15552000 } : false,
   }),
