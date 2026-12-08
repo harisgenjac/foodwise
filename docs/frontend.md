@@ -669,8 +669,9 @@ Ports 3100 and 4173 must be free, but the normal dev servers can keep running.
 ### CI and failed runs
 
 The `E2E` job in `.github/workflows/ci.yml` runs when `server/`, `client/` or `e2e/` changed (or the workflow or root package files):
-- It runs a `postgres:15` service with `food_saver_e2e_db` and writes `.env.e2e` with test-only values.
-- It runs `npm ci` in all three packages and caches the Chromium and WebKit downloads (`~/.cache/ms-playwright`, keyed by the Playwright version). It installs both with `--with-deps` on a cache miss, and only the system dependencies on a hit.
+- It runs inside Playwright's image (`mcr.microsoft.com/playwright:v<version>-noble`), which already has Chromium, WebKit and their system packages, so nothing is installed with `apt-get` (the Ubuntu mirror made `install-deps` take 6–25 minutes). The image tag must equal the `@playwright/test` version in `e2e/package-lock.json`: a step fails with the tag to use when they differ, so a Playwright upgrade changes both.
+- It runs a `postgres:15` service with `food_saver_e2e_db` and a Mailpit service, reached by their names (`postgres`, `mailpit`) since the job is a container, and writes `.env.e2e` with test-only values.
+- It runs `npm ci` in all three packages.
 - It runs `npm run typecheck` and `npm run e2e` in `e2e/`.
 
 On failure, it uploads the `e2e-report` artifact (`playwright-report/` and `test-results/`, kept 14 days). To inspect it:
