@@ -511,3 +511,49 @@ describe("MockProvider couriers, estimates and ratings", () => {
     expect(provider.ratingsFor("dlv_3")).toEqual([]);
   });
 });
+
+describe("MockProvider for the demo site (demo: true)", () => {
+  beforeEach(() => {
+    provider = new MockProvider({ webhookSecret: SECRET, now: () => clock, publicBaseUrl: BASE, demo: true });
+  });
+
+  const eventOf = (mock: MockProvider, deliveryId: string, type: Parameters<MockProvider["simulate"]>[1]) => {
+    const call = mock.simulate(deliveryId, type);
+    return mock.parseWebhook(call.rawBody, call.headers);
+  };
+
+  it("keeps the expected pickup at the assignment, and the order's page is the tracking page", async () => {
+    const { delivery_id } = await provider.createDelivery(deliveryRequest(), "k1");
+    // Ready 10:30: the courier is expected at 10:35 as booked, arriving at 11:06 as booked.
+    expect(eventOf(provider, delivery_id, "delivery.courier_assigned")).toMatchObject({
+      estimated_pickup_at: "2026-11-16T10:35:00.000Z",
+      estimated_delivery_at: "2026-11-16T11:06:00.000Z",
+      tracking_url: `${BASE}/orders/42`,
+    });
+  });
+
+  it("is at the store 2 minutes after a late assignment and 3 minutes from the store to the restaurant", async () => {
+    const { delivery_id } = await provider.createDelivery(deliveryRequest(), "k1");
+    clock = new Date("2026-11-16T12:00:00.000Z");
+    expect(eventOf(provider, delivery_id, "delivery.courier_assigned")).toMatchObject({
+      estimated_pickup_at: "2026-11-16T12:02:00.000Z",
+      estimated_delivery_at: "2026-11-16T12:05:00.000Z",
+    });
+    clock = new Date("2026-11-16T12:03:00.000Z");
+    expect(eventOf(provider, delivery_id, "delivery.picked_up")).toMatchObject({
+      estimated_pickup_at: "2026-11-16T12:03:00.000Z",
+      estimated_delivery_at: "2026-11-16T12:06:00.000Z",
+    });
+  });
+
+  it("keeps a scheduled delivery's times", async () => {
+    const { delivery_id } = await provider.createDelivery(
+      deliveryRequest({ mode: "SCHEDULED", deliver_at: "2026-11-16T13:00:00.000Z" }),
+      "k1",
+    );
+    expect(eventOf(provider, delivery_id, "delivery.courier_assigned")).toMatchObject({
+      estimated_pickup_at: "2026-11-16T12:29:00.000Z",
+      estimated_delivery_at: "2026-11-16T13:00:00.000Z",
+    });
+  });
+});

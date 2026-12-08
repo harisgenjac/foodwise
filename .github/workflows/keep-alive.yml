@@ -2,9 +2,9 @@ name: Keep alive
 
 # Render's free web service sleeps after 15 minutes without a request. A ping every 10 minutes keeps
 # the public site awake, so the in-process jobs keep their times. /healthz never touches the
-# database, so Neon still suspends when nobody uses the site (docs/deploy.md).
+# database, so Neon still suspends when nobody uses the site (docs/deploy.md, kept locally).
 # GitHub may delay a scheduled run by several minutes, and disables schedules after 60 days without
-# activity in the repository: see docs/deploy.md, Troubleshooting.
+# activity in the repository: see docs/deploy.md (kept locally), Troubleshooting.
 on:
   schedule:
     - cron: "*/10 * * * *"

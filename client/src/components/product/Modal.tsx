@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useOverlay, useVisibleViewport } from "../../hooks/useOverlay.js";
 
 interface ModalProps {
@@ -15,13 +16,14 @@ interface ModalProps {
 // built from ModalHeader, ModalBody and ModalFooter, only the body scrolls, so the title and the
 // buttons stay in view. A <form> around the body and footer takes `modalFormStyle`. Escape, a
 // backdrop click and Back close it; the page underneath does not scroll, Tab stays inside, and focus
-// returns to the button that opened it (useOverlay).
+// returns to the button that opened it (useOverlay). It renders into document.body (a portal), so
+// no stacking context of the page that opens it (a card, the Leaflet map) can cover it.
 function Modal({ onClose, children, labelledBy, widthClassName = "max-w-md" }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   useOverlay({ onClose, containerRef: panelRef });
   const visible = useVisibleViewport();
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
       data-testid="modal-backdrop"
@@ -39,7 +41,8 @@ function Modal({ onClose, children, labelledBy, widthClassName = "max-w-md" }: M
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

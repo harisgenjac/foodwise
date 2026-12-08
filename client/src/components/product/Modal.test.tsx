@@ -45,6 +45,19 @@ function Opener({ onClose = () => {} }: { onClose?: () => void }) {
 }
 
 describe("Modal layout", () => {
+  it("renders into document.body, outside the element that opens it", () => {
+    const { container } = render(
+      <div className="isolate overflow-hidden" data-testid="card">
+        <Dialog onClose={() => {}} />
+      </div>,
+    );
+    const backdrop = screen.getByTestId("modal-backdrop");
+    expect(backdrop.parentElement).toBe(document.body);
+    expect(container.contains(screen.getByRole("dialog", { name: "Naslov" }))).toBe(false);
+    expect(screen.getByTestId("card")).toBeEmptyDOMElement();
+    expect(backdrop).toHaveClass("z-50");
+  });
+
   it("fits the visible screen and scrolls only the body, with the title and the buttons outside it", () => {
     render(<Dialog onClose={() => {}} />);
     const backdrop = screen.getByTestId("modal-backdrop");

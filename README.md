@@ -80,7 +80,7 @@ On the public demo site set `DEMO_MODE=true` as well: the server then resets the
 
 ### Public demo site (`DEMO_MODE=true`)
 
-**Live demo:** <https://josvrijedi.onrender.com>. It runs on free hosting (Render, Neon, GitHub Actions); the setup is in [`docs/deploy.md`](docs/deploy.md). In production the root `npm run install:prod && npm run build` builds it and `npm start` runs the release step (migrations and seeds) and the server, which also serves the client.
+**Live demo:** <https://josvrijedi.onrender.com>. It runs on free hosting (Render, Neon, GitHub Actions); the hosting setup notes are kept outside the repository. In production the root `npm run install:prod && npm run build` builds it and `npm start` runs the release step (migrations and seeds) and the server, which also serves the client.
 
 With `DEMO_MODE=true` (and `DEMO_PASSWORD`) the login page shows a **Demo nalozi** card. Visitors pick a role and log in with one click:
 
@@ -95,7 +95,8 @@ All of them use the password from `DEMO_PASSWORD`, which the card shows (it come
 - keeps the logins of all 14 seeded accounts (also `demo.bistro@`, the branch logins and the six profile-only stores) as they are: no password changes, reset links, blocking or deactivation (403 "Not available in the demo version."), and the UI shows these controls locked;
 - creates new accounts only with a temporary password (no invitations);
 - never emails a real inbox: emails are only logged (one line each) or go to a mail catcher with `EMAIL_PROVIDER=smtp`; `EMAIL_PROVIDER=resend` stops the server;
-- adds rate limits on login and on creating things, per IP and user (the numbers are in `docs/backend.md`, Request pipeline).
+- adds rate limits on login and on creating things, per IP and user (the numbers are in `docs/backend.md`, Request pipeline);
+- plays every delivery through with the mock courier while the site is in use: a courier a minute after the store accepts, the pickup a minute after the store marks the order ready in Priprema (or at the expected pickup time), delivered 3 minutes later, with the order pages of both sides updating live (`docs/backend.md`, Demo mode).
 
 Everything visitors create disappears at the nightly reset, uploaded files included.
 
@@ -117,4 +118,3 @@ foodwise/
 - [`docs/development-plan.md`](docs/development-plan.md): roadmap, ideas backlog, open questions
 - [`docs/backend.md`](docs/backend.md): API, database schema, auth, emails, environment variables, scripts, tests, seed, CI
 - [`docs/frontend.md`](docs/frontend.md): routes, components, hooks, i18n, UI conventions, end-to-end tests
-- [`docs/deploy.md`](docs/deploy.md): deploying the public demo site (Render, Neon, GitHub Actions)

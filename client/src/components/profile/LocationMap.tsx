@@ -56,7 +56,9 @@ function LocationMap({ value, center, onChange, label }: LocationMapProps) {
   const start = value ?? center;
   return (
     <div
-      className="h-64 overflow-hidden rounded-xl border border-neutral-200 sm:h-80"
+      // isolate: Leaflet's panes and controls (z-index 400–1000) stay inside the map, under dialogs
+      // and the header.
+      className="isolate h-64 overflow-hidden rounded-xl border border-neutral-200 sm:h-80"
       role="application"
       aria-label={label}
       data-testid="location-map"

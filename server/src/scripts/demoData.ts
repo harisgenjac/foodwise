@@ -701,8 +701,10 @@ export const createDemoData = async (client: PoolClient, passwordHash: string, n
     await notify(restaurantId, "ORDER_ACCEPTED", `Your order #${order.code} was accepted.`, decidedAt, { orderId: order.id });
   }
 
-  // On its way: the courier picked it up and is heading to the restaurant (static: the mock
-  // provider keeps its deliveries in memory, so this one never moves on).
+  // On its way: the courier picked it up and is heading to the restaurant. On the demo site
+  // (DEMO_MODE=true) the demo courier (jobs/demoCourier.ts) treats it like any other delivery: its
+  // pickup is more than 3 minutes ago, so the first run after the reset that finds the site in use
+  // delivers it and the order becomes Completed. Without demo mode it stays as it is.
   {
     const createdAt = ago(70);
     const decidedAt = ago(65);

@@ -2,14 +2,12 @@ import type { Request, Response } from "express";
 import pool from "../config/db.js";
 import { getDeliveryProvider } from "../delivery/config.js";
 import { MockProvider, type SimulateOptions } from "../delivery/mock.js";
+import { asProviderDelivery, STORED_DELIVERY_COLUMNS, type StoredDelivery } from "../delivery/stored.js";
 import {
   DELIVERY_FAILURE_CODES,
   DeliveryError,
-  type CourierVehicle,
-  type Delivery,
   type DeliveryEventType,
   type DeliveryFailureCode,
-  type DeliveryStatus,
 } from "../delivery/types.js";
 import { receiveDeliveryWebhook } from "../services/deliveryEvents.js";
 import { getOrderDetails } from "../services/orders/queries.js";
@@ -73,53 +71,13 @@ const parseStepOptions = (step: DeliveryEventType, body: Record<string, unknown>
   return options;
 };
 
-interface SimulatedRow {
+// The order's parties and its delivery as we stored it (the delivery's columns are null without one).
+type SimulatedRow = Omit<StoredDelivery, "provider_delivery_id"> & {
   store_id: number;
   restaurant_id: number;
   provider: string | null;
   provider_delivery_id: string | null;
-  status: DeliveryStatus | null;
-  price: string | null;
-  ready_at: Date | null;
-  estimated_pickup_at: Date | null;
-  estimated_delivery_at: Date | null;
-  courier_id: string | null;
-  courier_name: string | null;
-  courier_phone: string | null;
-  courier_photo_url: string | null;
-  courier_vehicle: CourierVehicle | null;
-  courier_assigned_at: Date | null;
-  failure_code: DeliveryFailureCode | null;
-  failure_reason: string | null;
-  tracking_url: string | null;
-}
-
-// The mock forgets its deliveries on a restart (node --watch restarts on every build); our row
-// gives it back the delivery as we know it.
-const asMockDelivery = (orderId: number, row: SimulatedRow): Delivery => ({
-  delivery_id: row.provider_delivery_id!,
-  external_order_id: orderId,
-  status: row.status!,
-  price: row.price!,
-  currency: "BAM",
-  ready_at: row.ready_at!.toISOString(),
-  estimated_pickup_at: row.estimated_pickup_at!.toISOString(),
-  estimated_delivery_at: row.estimated_delivery_at!.toISOString(),
-  courier:
-    row.courier_name && row.courier_phone
-      ? {
-          id: row.courier_id ?? "mock_courier_unknown",
-          name: row.courier_name,
-          phone: row.courier_phone,
-          photo_url: row.courier_photo_url,
-          vehicle: row.courier_vehicle,
-        }
-      : null,
-  courier_assigned_at: row.courier_assigned_at?.toISOString() ?? null,
-  failure_code: row.failure_code,
-  failure_reason: row.failure_reason,
-  tracking_url: row.tracking_url,
-});
+};
 
 // POST /api/delivery/mock/orders/:id/simulate (development only, with the mock provider): plays
 // the courier for an order's delivery. The mock signs the webhook it would send and it goes
@@ -138,12 +96,7 @@ export const simulateCourier = async (req: Request, res: Response) => {
   try {
     const row = (
       await pool.query<SimulatedRow>(
-        `SELECT orders.store_id, orders.restaurant_id, deliveries.provider, deliveries.provider_delivery_id,
-                deliveries.status, deliveries.price::text AS price, deliveries.ready_at, deliveries.estimated_pickup_at,
-                deliveries.estimated_delivery_at, deliveries.courier_id, deliveries.courier_name,
-                deliveries.courier_phone, deliveries.courier_photo_url, deliveries.courier_vehicle,
-                deliveries.courier_assigned_at, deliveries.failure_code, deliveries.failure_reason,
-                deliveries.tracking_url
+        `SELECT orders.store_id, orders.restaurant_id, deliveries.provider, ${STORED_DELIVERY_COLUMNS}
          FROM orders LEFT JOIN deliveries ON deliveries.order_id = orders.id
          WHERE orders.id = $1`,
         [orderId],
@@ -156,7 +109,9 @@ export const simulateCourier = async (req: Request, res: Response) => {
     if (row.provider !== provider.name || row.provider_delivery_id === null) {
       return res.status(409).json({ error: "This order has no delivery to simulate." });
     }
-    if (!provider.has(row.provider_delivery_id)) provider.remember(asMockDelivery(orderId, row));
+    if (!provider.has(row.provider_delivery_id)) {
+      provider.remember(asProviderDelivery({ ...row, provider_delivery_id: row.provider_delivery_id }));
+    }
     const webhook = provider.simulate(row.provider_delivery_id, step, options);
     await receiveDeliveryWebhook(provider, webhook.rawBody, webhook.headers);
     const order = await getOrderDetails(orderId, userId);
