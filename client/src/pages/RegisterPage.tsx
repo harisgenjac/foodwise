@@ -7,6 +7,7 @@ import LanguageSwitcher from "../components/LanguageSwitcher.js";
 import { Lock, Mail, Store, UserRound, UtensilsCrossed } from "lucide-react";
 import Logo from "../components/brand/Logo.js";
 import { BRAND_NAME } from "../utils/brand.js";
+import loginBackground from "../assets/login-background.webp";
 import FormField, { inputStyle } from "../components/form/FormField.js";
 
 function RegisterPage() {
@@ -48,10 +49,7 @@ function RegisterPage() {
     <div className="min-h-dvh flex">
       <div
         className="relative hidden lg:flex lg:w-1/2 bg-cover bg-center"
-        style={{
-          backgroundImage:
-            "url('https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200')",
-        }}
+        style={{ backgroundImage: `url('${loginBackground}')` }}
       >
         <div className="absolute inset-0 bg-black/50" />
         <div className="relative z-10 flex flex-col justify-center px-16 text-white">

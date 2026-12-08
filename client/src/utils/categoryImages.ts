@@ -1,12 +1,23 @@
-export const CATEGORY_IMAGES: Record<string, string> = {
-  Meat: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=800',
-  Fish: 'https://images.unsplash.com/photo-1510130387422-82bed34b37e9?w=800',
-  Dairy: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=800',
-  Vegetables: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=800',
-  Fruits: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=800',
-  Bakery: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800',
-  Drinks: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?w=800',
-  'Frozen Food': 'https://images.unsplash.com/photo-1790861286904-a5158b131c62?w=800',
-  Other: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800',
-};
+import meat from "../assets/categories/meat.webp";
+import fish from "../assets/categories/fish.webp";
+import dairy from "../assets/categories/dairy.webp";
+import vegetables from "../assets/categories/vegetables.webp";
+import fruits from "../assets/categories/fruits.webp";
+import bakery from "../assets/categories/bakery.webp";
+import drinks from "../assets/categories/drinks.webp";
+import frozen from "../assets/categories/frozen.webp";
+import other from "../assets/categories/other.webp";
 
+// One photo per category, bundled with the app (800×600 WebP; sources in public/demo/CREDITS.md).
+// The suggested product images use them (utils/productImages.ts).
+export const CATEGORY_IMAGES: Record<string, string> = {
+  Meat: meat,
+  Fish: fish,
+  Dairy: dairy,
+  Vegetables: vegetables,
+  Fruits: fruits,
+  Bakery: bakery,
+  Drinks: drinks,
+  'Frozen Food': frozen,
+  Other: other,
+};

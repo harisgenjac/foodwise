@@ -17,7 +17,7 @@ const SEEDED = [
   DEMO_ACCOUNTS.restaurant,
   DEMO_ACCOUNTS.store,
   DEMO_ACCOUNTS.company,
-  DEMO_ACCOUNTS.branchCentar,
+  DEMO_ACCOUNTS.branchVisoko,
 ];
 
 let companyId: number;
@@ -28,7 +28,7 @@ beforeEach(async () => {
   await insertUser(DEMO_ACCOUNTS.restaurant, "RESTAURANT");
   await insertUser(DEMO_ACCOUNTS.store, "STORE");
   await insertUser(DEMO_ACCOUNTS.company, "COMPANY", null, null, companyId);
-  await insertUser(DEMO_ACCOUNTS.branchCentar, "STORE", "Demo Branch", 1000, companyId);
+  await insertUser(DEMO_ACCOUNTS.branchVisoko, "STORE", "Demo Branch", 1000, companyId);
   await insertUser(VISITOR_ADMIN, "ADMIN", null);
   await insertUser(VISITOR_STORE, "STORE");
 });
@@ -142,7 +142,7 @@ function adminActions(): Array<[string, () => Promise<GuardedAction>]> {
     [
       "an admin deactivating a seeded branch",
       async () => {
-        const id = await userId(DEMO_ACCOUNTS.branchCentar);
+        const id = await userId(DEMO_ACCOUNTS.branchVisoko);
         return asAdmin((admin) => admin.post(`/api/admin/companies/${companyId}/branches/${id}/deactivate`));
       },
     ],
@@ -165,21 +165,21 @@ function companyActions(): Array<[string, () => Promise<GuardedAction>]> {
     [
       "the headquarters setting a seeded branch's password",
       async () => {
-        const id = await userId(DEMO_ACCOUNTS.branchCentar);
+        const id = await userId(DEMO_ACCOUNTS.branchVisoko);
         return asHeadquarters((hq) => hq.patch(`/api/company/branches/${id}/password`).send({ password: "temporary-1" }));
       },
     ],
     [
       "the headquarters resending a seeded branch's invitation",
       async () => {
-        const id = await userId(DEMO_ACCOUNTS.branchCentar);
+        const id = await userId(DEMO_ACCOUNTS.branchVisoko);
         return asHeadquarters((hq) => hq.post(`/api/company/branches/${id}/invitation`));
       },
     ],
     [
       "the headquarters deactivating a seeded branch",
       async () => {
-        const id = await userId(DEMO_ACCOUNTS.branchCentar);
+        const id = await userId(DEMO_ACCOUNTS.branchVisoko);
         return asHeadquarters((hq) => hq.post(`/api/company/branches/${id}/deactivate`));
       },
     ],

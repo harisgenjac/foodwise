@@ -41,6 +41,6 @@ describe("GET /api/config", () => {
     ]);
     expect(response.body.config.demo.password).toBe(DEMO_PASSWORD);
     expect(response.body.config.demo.protectedEmails).toEqual(DEMO_EMAILS);
-    expect(response.body.config.demo.protectedEmails).toHaveLength(8);
+    expect(response.body.config.demo.protectedEmails).toHaveLength(14);
   });
 });

@@ -221,11 +221,16 @@ test("the store home has no horizontal scroll at 375 px", async ({ page }) => {
   await expect(page.getByTestId("home-stat-value").first()).toHaveText(/\S/);
   await expect(page.getByTestId("store-home-order").first()).toBeVisible();
   await expect(page.getByTestId("store-home-product").first()).toBeVisible();
-  // The Danas cards stack in one column on a phone.
-  const [first, second] = await page.getByTestId("store-today").getByRole("link").evaluateAll((links) =>
-    links.slice(0, 2).map((link) => link.getBoundingClientRect().left),
+  // On a phone the Danas cards are one row that scrolls sideways inside itself (a region named Danas);
+  // the page itself still has no horizontal scroll.
+  const row = page.getByRole("region", { name: "Danas" }).and(page.getByTestId("today-cards"));
+  await expect(row).toHaveAttribute("tabindex", "0");
+  const [first, second] = await row.getByRole("link").evaluateAll((links) =>
+    links.slice(0, 2).map((link) => link.getBoundingClientRect()),
   );
-  expect(first).toBe(second);
+  expect(second!.top).toBe(first!.top);
+  expect(second!.left).toBeGreaterThan(first!.right);
+  expect(await row.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 

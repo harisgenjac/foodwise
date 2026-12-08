@@ -64,17 +64,43 @@ const deadlineLine = (deadline: string, now: number, t: ReturnType<typeof useTra
 
 const timeOf = (value: string) => formatTime(value);
 
+// Below sm the cards are one horizontal row that scrolls (snapping card by card) and bleeds to the
+// screen edges: -mx-4/px-4 match the page gutter of StoreDashboardPage. The row hides its scrollbar but
+// still scrolls by touch, trackpad and shift+wheel; py-2 leaves room for the shadows and focus rings.
+// From sm up it is the grid as before (two columns on a tablet, five on desktop).
+const ROW =
+  "-mx-4 -my-2 grid scroll-px-4 auto-cols-[min(260px,72vw)] grid-flow-col gap-4 overflow-x-auto px-4 py-2 snap-x snap-mandatory [scrollbar-width:none] motion-safe:scroll-smooth focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 *:snap-start [&::-webkit-scrollbar]:hidden sm:mx-0 sm:my-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-2 sm:overflow-visible sm:p-0 lg:grid-cols-5";
+
+const PHONE_QUERY = "(max-width: 639.98px)";
+
+// True below Tailwind's sm breakpoint; the row is a keyboard-scrollable region only there.
+function usePhoneWidth() {
+  const [phone, setPhone] = useState(() => window.matchMedia?.(PHONE_QUERY).matches === true);
+  useEffect(() => {
+    const query = window.matchMedia?.(PHONE_QUERY);
+    if (!query) return;
+    const update = () => setPhone(query.matches === true);
+    update();
+    // Safari before 14 has only addListener; without either the first answer stays.
+    if (typeof query.addEventListener !== "function") return;
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return phone;
+}
+
 interface TodayCardsProps {
   today: StoreHomeToday | null;
 }
 
 // "Danas" on the store home page: the title with today's date and five equal link cards (one row on
-// desktop, two columns on a tablet, one on a phone): orders waiting for an answer, to prepare today,
+// desktop, two columns on a tablet, a horizontal slider on a phone): orders waiting for an answer, to prepare today,
 // to hand over, products expiring today, and this month's credits. Pulse cards while loading.
 function TodayCards({ today }: TodayCardsProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const { credits } = useCredits();
+  const phone = usePhoneWidth();
   // The deadline line counts down by itself.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -110,13 +136,19 @@ function TodayCards({ today }: TodayCardsProps) {
         <span className="text-[15px] text-neutral-600">{dateText}</span>
       </div>
       {today === null ? (
-        <div aria-busy="true" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div aria-busy="true" className={ROW}>
           {Array.from({ length: 5 }, (_, index) => (
             <div key={index} className="h-[172px] animate-pulse rounded-[18px] bg-neutral-100" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div
+          data-testid="today-cards"
+          className={ROW}
+          // On a phone the row scrolls: a named region the arrow keys can scroll (focus on a card
+          // scrolls it into view by itself).
+          {...(phone ? { role: "region", "aria-label": t("storeHome.today.title"), tabIndex: 0 } : {})}
+        >
           <TodayCard
             testId="today-pending"
             to="/orders?status=Pending"

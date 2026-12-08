@@ -80,7 +80,7 @@ In Render's **Logs**, roughly in this order:
 ```
 [release] Migrations: ran 1796509990934_initial-schema, 1796659360420_job-runs.
 [release] Base seed: 23 cities, 3 plans, 3 top-up packages.
-[release] Demo seed: 8 accounts, 22 products, 15 orders.
+[release] Demo seed: 14 accounts, 22 products, 15 orders.
 [release] Done in … ms.
 Emails: log (demo mode: no email goes to a real inbox)
 Delivery: mock

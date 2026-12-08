@@ -15,14 +15,21 @@ export const DEMO_ACCOUNTS = {
   bistro: "demo.bistro@josvrijedi.ba",
   store: "demo.trgovina@josvrijedi.ba",
   company: "demo.firma@josvrijedi.ba",
-  branchCentar: "filijala.centar@josvrijedi.ba",
-  branchIlidza: "filijala.ilidza@josvrijedi.ba",
   branchVisoko: "filijala.visoko@josvrijedi.ba",
+  branchKakanj: "filijala.kakanj@josvrijedi.ba",
+  branchZenica: "filijala.zenica@josvrijedi.ba",
+  // Stores with a profile only (no products, orders or credits).
+  pekaraKora: "pekara.kora@josvrijedi.ba",
+  mesnicaHrast: "mesnica.hrast@josvrijedi.ba",
+  mlijecniKutak: "mlijecni.kutak@josvrijedi.ba",
+  vocarnaSuncica: "vocarna.suncica@josvrijedi.ba",
+  ribarnicaPlavo: "ribarnica.plavo@josvrijedi.ba",
+  slasticarnaMedena: "slasticarna.medena@josvrijedi.ba",
 } as const;
 export const DEMO_EMAILS: readonly string[] = Object.values(DEMO_ACCOUNTS);
 
-// The accounts offered on the login page's demo card, in this order (not the second restaurant or
-// the branch logins).
+// The accounts offered on the login page's demo card, in this order (not the second restaurant, the
+// branch logins or the profile-only stores).
 export const DEMO_CARD_ACCOUNTS = [
   { role: "RESTAURANT", email: DEMO_ACCOUNTS.restaurant },
   { role: "STORE", email: DEMO_ACCOUNTS.store },

@@ -56,7 +56,7 @@ test("a store gives a product its own image and changes it after publishing", as
     await expect(toast(page, "Proizvod je uspješno ažuriran.")).toBeVisible();
 
     const updated = await productCard(page, name);
-    await expect(updated.getByRole("img", { name })).toHaveAttribute("src", /images\.unsplash\.com/);
+    await expect(updated.getByRole("img", { name })).toHaveAttribute("src", /^\/assets\/fish-[\w-]+\.webp$/);
   });
 });
 

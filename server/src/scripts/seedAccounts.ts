@@ -64,6 +64,7 @@ export const insertAdmin = async (db: Queryable, input: AdminInput) => {
 export interface CompanyInput {
   name: string;
   description?: string | null;
+  logoUrl?: string | null;
   hq: { firstName: string; lastName: string; email: string; phone: string };
   passwordHash: string;
   createdAt?: Date;
@@ -73,8 +74,8 @@ export interface CompanyInput {
 export const insertCompany = async (db: Queryable, input: CompanyInput) => {
   const createdAt = input.createdAt ?? new Date();
   const company = await db.query<{ id: number }>(
-    "INSERT INTO companies (name, description, created_at, updated_at) VALUES ($1, $2, $3, $3) RETURNING id",
-    [input.name, input.description ?? null, createdAt],
+    "INSERT INTO companies (name, description, logo_url, created_at, updated_at) VALUES ($1, $2, $3, $4, $4) RETURNING id",
+    [input.name, input.description ?? null, input.logoUrl ?? null, createdAt],
   );
   const companyId = company.rows[0]!.id;
   const hq = await db.query<{ id: number }>(

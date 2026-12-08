@@ -28,7 +28,9 @@ api.interceptors.response.use(
 export const apiErrorMessage = (err: unknown): string | null =>
   axios.isAxiosError(err) ? (err.response?.data?.error ?? null) : null;
 
-// Server-relative paths such as /uploads/logos/... become absolute URLs on the backend.
-export const assetUrl = (path: string) => `${API_ORIGIN}${path}`;
+// Server-relative paths such as /uploads/logos/... become absolute URLs on the backend. The demo
+// seed's images (/demo/products/..., /demo/logos/...) are the client's own files (public/demo/):
+// served from this origin, by Vite in development and by the one service in production.
+export const assetUrl = (path: string) => (path.startsWith("/demo/") ? path : `${API_ORIGIN}${path}`);
 
 export default api;

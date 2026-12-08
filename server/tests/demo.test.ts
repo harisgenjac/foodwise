@@ -8,6 +8,10 @@ import { removeAllFiles, resetDemo } from "../src/jobs/demoReset.js";
 import { findDailyJob, runDailyJob } from "../src/jobs/daily.js";
 import { envProblems } from "../src/config/env.js";
 import { listReportFiles, listStoredFiles, REPORTS_DIR, saveImage } from "../src/services/storage.js";
+import { DEMO_PRODUCT_IMAGES } from "../src/utils/productImages.js";
+
+// The demo's images are files of the client's build (client/public/demo/).
+const CLIENT_PUBLIC = path.resolve(import.meta.dirname, "../../client/public");
 
 // The demo is written in a transaction that is always rolled back, so it never stays in the test
 // database (and no other test depends on it).
@@ -29,7 +33,7 @@ describe("demo seed", () => {
   it("writes the demo accounts with data that follows the app's rules", async () => {
     await inRolledBackTransaction(async (client) => {
       const { counts, queuedReportIds } = await createDemoData(client, "not-a-real-hash");
-      expect(counts.users).toBe(8);
+      expect(counts.users).toBe(14);
       expect(queuedReportIds).toHaveLength(3);
 
       const emails = Object.values(DEMO_ACCOUNTS);
@@ -37,7 +41,7 @@ describe("demo seed", () => {
         "SELECT users.id, users.email, users.role, users.email_notifications FROM users WHERE users.email = ANY($1)",
         [emails],
       );
-      expect(users.rows).toHaveLength(8);
+      expect(users.rows).toHaveLength(14);
       expect(users.rows.every((user) => user.email_notifications === false)).toBe(true);
 
       // Every order status, both fulfilment methods.
@@ -75,10 +79,104 @@ describe("demo seed", () => {
         expect(balance.available).toBeGreaterThanOrEqual(0);
       }
 
-      // Written again, the demo replaces itself.
+      // Ten stores: the independent store, the three branches and six with a profile only (no
+      // products, orders or credits).
+      const stores = await client.query<{ business_name: string; logo_url: string | null; company_id: number | null }>(
+        "SELECT users.business_name, users.logo_url, users.company_id FROM users WHERE users.email = ANY($1) AND users.role = 'STORE' ORDER BY users.id",
+        [emails],
+      );
+      expect(stores.rows.map((row) => row.business_name)).toEqual([
+        "Bašta Fresh", "Zrno Market Visoko", "Zrno Market Kakanj", "Zrno Market Zenica", "Pekara Kora", "Mesnica Hrast",
+        "Mliječni kutak", "Voćarna Sunčica", "Ribarnica Plavo", "Slastičarna Medena",
+      ]);
+      const profileOnly = [
+        DEMO_ACCOUNTS.pekaraKora, DEMO_ACCOUNTS.mesnicaHrast, DEMO_ACCOUNTS.mlijecniKutak, DEMO_ACCOUNTS.vocarnaSuncica,
+        DEMO_ACCOUNTS.ribarnicaPlavo, DEMO_ACCOUNTS.slasticarnaMedena,
+      ];
+      for (const sql of [
+        "SELECT COUNT(*) AS count FROM products JOIN users ON users.id = products.store_id WHERE users.email = ANY($1)",
+        "SELECT COUNT(*) AS count FROM orders JOIN users ON users.id = orders.store_id WHERE users.email = ANY($1)",
+        "SELECT COUNT(*) AS count FROM credit_transactions JOIN users ON users.id = credit_transactions.user_id WHERE users.email = ANY($1)",
+      ]) {
+        expect(await count(client, sql, [profileOnly])).toBe(0);
+      }
+
+      // Every image is a file of the client's build: the logos (a branch shows its company's) and one
+      // photo per product, each used once.
+      const logos = await client.query<{ logo_url: string | null }>(
+        `SELECT users.logo_url FROM users
+         WHERE users.email = ANY($1) AND users.role IN ('STORE', 'RESTAURANT') AND users.company_id IS NULL
+         UNION ALL
+         SELECT companies.logo_url FROM companies JOIN users ON users.company_id = companies.id WHERE users.email = $2`,
+        [emails, DEMO_ACCOUNTS.company],
+      );
+      expect(logos.rows).toHaveLength(10);
+      for (const { logo_url } of logos.rows) {
+        expect(logo_url).toMatch(/^\/demo\/logos\/[a-z-]+\.svg$/);
+        expect(fs.existsSync(path.join(CLIENT_PUBLIC, logo_url!))).toBe(true);
+      }
+      expect(stores.rows.filter((row) => row.company_id !== null).every((row) => row.logo_url === null)).toBe(true);
+      const images = await client.query<{ image_url: string }>(
+        "SELECT products.image_url FROM products JOIN users ON users.id = products.store_id WHERE users.email = ANY($1)",
+        [emails],
+      );
+      expect(images.rows.map((row) => row.image_url).sort()).toEqual(
+        DEMO_PRODUCT_IMAGES.map((name) => `/demo/products/${name}.webp`).sort(),
+      );
+      for (const { image_url } of images.rows) expect(fs.existsSync(path.join(CLIENT_PUBLIC, image_url))).toBe(true);
+      const statusCounts = await client.query<{ status: string; count: string }>(
+        `SELECT products.status, COUNT(*) AS count FROM products JOIN users ON users.id = products.store_id
+         WHERE users.email = ANY($1) GROUP BY products.status ORDER BY products.status::text`,
+        [emails],
+      );
+      expect(statusCounts.rows).toEqual([
+        { status: "Available", count: "15" }, { status: "Expired", count: "3" }, { status: "Sold", count: "4" },
+      ]);
+
+      // Every branch has offers; no delivery goes from one city to another.
+      const branchOffers = await client.query<{ business_name: string; offers: string }>(
+        `SELECT users.business_name, COUNT(products.id) AS offers FROM users
+         LEFT JOIN products ON products.store_id = users.id AND products.status = 'Available'
+         WHERE users.email = ANY($1) GROUP BY users.id, users.business_name ORDER BY users.id`,
+        [[DEMO_ACCOUNTS.branchVisoko, DEMO_ACCOUNTS.branchKakanj, DEMO_ACCOUNTS.branchZenica]],
+      );
+      expect(branchOffers.rows).toEqual([
+        { business_name: "Zrno Market Visoko", offers: "4" },
+        { business_name: "Zrno Market Kakanj", offers: "1" },
+        { business_name: "Zrno Market Zenica", offers: "2" },
+      ]);
+      const deliveries = await client.query<{ store: string; restaurant: string; store_city: number; restaurant_city: number }>(
+        `SELECT stores.business_name AS store, restaurants.business_name AS restaurant, stores.city_id AS store_city,
+                restaurants.city_id AS restaurant_city
+         FROM orders
+         JOIN users AS stores ON stores.id = orders.store_id
+         JOIN users AS restaurants ON restaurants.id = orders.restaurant_id
+         WHERE orders.fulfilment_method = 'DELIVERY' AND stores.email = ANY($1)
+         ORDER BY orders.id`,
+        [emails],
+      );
+      expect(deliveries.rows.map((row) => [row.store, row.restaurant])).toEqual([
+        ["Bašta Fresh", "Restoran Ukus"],
+        ["Bašta Fresh", "Restoran Ukus"],
+        ["Zrno Market Visoko", "Bistro Lipa"],
+      ]);
+      expect(deliveries.rows.every((row) => row.store_city === row.restaurant_city)).toBe(true);
+
+      // Written again, the demo replaces itself with the same data.
+      const snapshot = async () =>
+        (
+          await client.query(
+            `SELECT users.email, users.business_name, users.logo_url, products.name, products.status, products.image_url
+             FROM users LEFT JOIN products ON products.store_id = users.id
+             WHERE users.email = ANY($1) ORDER BY users.email, products.name`,
+            [emails],
+          )
+        ).rows;
+      const before = await snapshot();
       const again = await createDemoData(client, "not-a-real-hash");
       expect(again.counts).toEqual(counts);
-      expect(await count(client, "SELECT COUNT(*) AS count FROM users WHERE users.email = ANY($1)", [emails])).toBe(8);
+      expect(await snapshot()).toEqual(before);
+      expect(await count(client, "SELECT COUNT(*) AS count FROM users WHERE users.email = ANY($1)", [emails])).toBe(14);
     });
   });
 

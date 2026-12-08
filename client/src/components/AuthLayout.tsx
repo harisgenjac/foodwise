@@ -4,6 +4,7 @@ import LanguageSwitcher from "./LanguageSwitcher.js";
 import Footer from "./Footer.js";
 import Logo from "./brand/Logo.js";
 import { BRAND_NAME } from "../utils/brand.js";
+import loginBackground from "../assets/login-background.webp";
 
 // The frame of the pages without a session (login, forgot password, set a password): the photo
 // panel on large screens, the language switch, one card with the title; the footer under it all.
@@ -14,10 +15,7 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: s
       <div className="min-h-dvh flex">
         <div
           className="relative hidden lg:flex lg:w-1/2 bg-cover bg-center"
-          style={{
-            backgroundImage:
-              "url('https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200')",
-          }}
+          style={{ backgroundImage: `url('${loginBackground}')` }}
         >
           <div className="absolute inset-0 bg-black/50" />
           <div className="relative z-10 flex flex-col justify-center px-16 text-white">

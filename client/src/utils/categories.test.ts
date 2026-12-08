@@ -15,7 +15,9 @@ const UNITS = Object.keys(bs.units);
 describe("category lookups", () => {
   it.each(CATEGORIES)("has an icon, an image and a label for %s", (category) => {
     expect(CATEGORY_ICONS[category]).toBeDefined();
-    expect(CATEGORY_IMAGES[category]).toMatch(/^https:\/\//);
+    // Bundled with the app, never from another host.
+    expect(CATEGORY_IMAGES[category]).toMatch(/\.webp$/);
+    expect(CATEGORY_IMAGES[category]).not.toMatch(/^https?:/);
     expect(CATEGORY_LABELS[category]).toBeDefined();
   });
 
