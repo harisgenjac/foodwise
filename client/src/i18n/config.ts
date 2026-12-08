@@ -17,4 +17,10 @@ i18n
     },
   });
 
+// The page's language (index.html starts with "bs") follows the interface language, for screen
+// readers and the browser's translate offer.
+i18n.on('languageChanged', (lng) => {
+  document.documentElement.lang = lng;
+});
+
 export default i18n;

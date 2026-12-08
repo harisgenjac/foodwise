@@ -85,7 +85,6 @@ interface UserFields {
   first_name: string;
   last_name: string;
   business_name: string;
-  logo_url?: string;
   address?: string;
   // An id from the cities list (a number, or a numeric string).
   city_id: unknown;
@@ -188,32 +187,31 @@ export const updateProfile = async (
     first_name,
     last_name,
     business_name,
-    logo_url,
     address,
     description,
     phone,
   } = body;
+  // logo_url is never taken from the body: the logo changes only through its upload endpoint, so a
+  // stored logo is always the user's own file (removing it deletes that file).
   const result = await db.query(
     `UPDATE users SET
        first_name = $1,
        last_name = $2,
        business_name = $3,
-       logo_url = COALESCE($4, logo_url),
-       address = $5,
-       city_id = $6,
-       description = COALESCE($7, description),
-       phone = $8,
-       opening_schedule = CASE WHEN $10::boolean THEN $11::jsonb ELSE opening_schedule END,
-       pickup_schedule = CASE WHEN $12::boolean THEN $13::jsonb ELSE pickup_schedule END,
-       latitude = CASE WHEN $14::boolean THEN $15::float8 ELSE latitude END,
-       longitude = CASE WHEN $14::boolean THEN $16::float8 ELSE longitude END
-     WHERE id = $9
+       address = $4,
+       city_id = $5,
+       description = COALESCE($6, description),
+       phone = $7,
+       opening_schedule = CASE WHEN $9::boolean THEN $10::jsonb ELSE opening_schedule END,
+       pickup_schedule = CASE WHEN $11::boolean THEN $12::jsonb ELSE pickup_schedule END,
+       latitude = CASE WHEN $13::boolean THEN $14::float8 ELSE latitude END,
+       longitude = CASE WHEN $13::boolean THEN $15::float8 ELSE longitude END
+     WHERE id = $8
      RETURNING ${PROFILE_COLUMNS}`,
     [
       first_name,
       last_name,
       business_name,
-      logo_url,
       address,
       cityId,
       description,

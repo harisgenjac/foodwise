@@ -65,7 +65,7 @@ export const CSP_DIRECTIVES = {
 app.use(
   helmet({
     contentSecurityPolicy: { useDefaults: false, directives: CSP_DIRECTIVES },
-    // The OpenStreetMap tiles and Unsplash photos are cross-origin images without CORP headers.
+    // The OpenStreetMap tiles and flag images are cross-origin images without CORP headers.
     crossOriginEmbedderPolicy: false,
     // same-site, not helmet's same-origin: in development and the e2e run the client is on another port
     // and loads /uploads from the API's (a port does not change the site). Other sites still cannot.

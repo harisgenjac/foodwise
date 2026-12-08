@@ -44,6 +44,8 @@ describe("envProblems", () => {
     [{ DEMO_MODE: "yes" }, 'DEMO_MODE must be "true" or "false", got "yes".'],
     [{ DEMO_PASSWORD: "" }, expect.stringMatching(/^DEMO_PASSWORD is missing or not valid/)],
     [{ PORT: "http" }, 'PORT must be a port number (1-65535), got "http".'],
+    [{ APP_URL: "https://josvrijedi.onrender.com/" }, 'APP_URL must not end with "/", got "https://josvrijedi.onrender.com/".'],
+    [{ DISABLE_RATE_LIMITS: "true" }, "DISABLE_RATE_LIMITS must not be true in production."],
   ])("explains a wrong value: %o", (override, problem) => {
     expect(envProblems({ ...PRODUCTION, ...override })).toEqual([problem]);
   });
@@ -51,6 +53,22 @@ describe("envProblems", () => {
   it("allows http only for a local production run", () => {
     expect(envProblems({ ...PRODUCTION, APP_URL: "http://localhost:3100" })).toEqual([]);
     expect(envProblems({ ...PRODUCTION, APP_URL: "http://127.0.0.1:3100" })).toEqual([]);
+  });
+
+  it("explains only the slash for a local URL ending with /", () => {
+    expect(envProblems({ ...PRODUCTION, APP_URL: "http://localhost:3100/" })).toEqual([
+      'APP_URL must not end with "/", got "http://localhost:3100/".',
+    ]);
+  });
+
+  it("refuses a development server on Render (NODE_ENV not production)", () => {
+    const local = { DATABASE_URL: "postgres://localhost/db", JWT_SECRET: "short" };
+    expect(envProblems({ ...local, RENDER: "true" })).toEqual(["NODE_ENV must be production on Render."]);
+    expect(envProblems({ ...PRODUCTION, RENDER: "true" })).toEqual([]);
+  });
+
+  it("allows DISABLE_RATE_LIMITS outside production (the e2e server)", () => {
+    expect(envProblems({ DATABASE_URL: "postgres://localhost/db", JWT_SECRET: "short", DISABLE_RATE_LIMITS: "true" })).toEqual([]);
   });
 
   it("only warns about another TZ: the database's times are read in Europe/Sarajevo anyway", () => {

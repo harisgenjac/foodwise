@@ -32,7 +32,9 @@ const pool = new Pool({
 // day and time. Set on connect (not as a startup option, which a pooler may refuse); a query sent
 // in this handler runs before any other query of the new connection.
 pool.on("connect", (client) => {
-  client.query(`SET TIME ZONE '${APP_TIMEZONE}'`).catch(() => {});
+  client.query(`SET TIME ZONE '${APP_TIMEZONE}'`).catch((error: Error) => {
+    console.error(`Database: setting the session time zone failed (${error.message}).`);
+  });
 });
 
 // An idle connection the database closed (Neon suspending its compute, a restart) is removed
@@ -56,16 +58,29 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const connectOnce = pool.connect.bind(pool) as () => Promise<PoolClient>;
 
+// The pool listens for errors only while a connection is idle. A checked-out connection the database
+// drops between two queries (e.g. while its holder waits on bcrypt or another connection) would emit
+// 'error' with no listener and crash the process. This listener only keeps it alive: the holder's
+// next query fails with the connection error, which it handles and logs, and the release destroys it.
+const guardedClients = new WeakSet<PoolClient>();
+const guard = (client: PoolClient): PoolClient => {
+  if (!guardedClients.has(client)) {
+    guardedClients.add(client);
+    client.on("error", () => {});
+  }
+  return client;
+};
+
 // pool.connect() with one retry: the first connection to a suspended Neon compute can fail while
 // it starts. Nothing ran yet, so trying again is always safe.
 export const connectWithRetry = async (): Promise<PoolClient> => {
   try {
-    return await connectOnce();
+    return guard(await connectOnce());
   } catch (error) {
     if (!isConnectionError(error)) throw error;
     console.error(`Database: connecting failed (${(error as Error).message}), retrying once.`);
     await wait(RETRY_DELAY_MS);
-    return connectOnce();
+    return guard(await connectOnce());
   }
 };
 

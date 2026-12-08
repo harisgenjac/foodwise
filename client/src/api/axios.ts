@@ -1,8 +1,13 @@
 import axios from 'axios';
 import { translateServerData } from '../i18n/serverMessages.js';
 
-// Backend origin, e.g. http://localhost:3000 locally; set VITE_API_URL for other environments.
-export const API_ORIGIN: string = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+// Backend origin. In production the one service serves the client and the API, so it is the page's
+// own origin (''). The dev server calls the backend on http://localhost:3000; VITE_API_URL overrides
+// both (the e2e build points it at the e2e server).
+export const apiOrigin = (env: { VITE_API_URL?: string; DEV: boolean }): string =>
+  env.VITE_API_URL ?? (env.DEV ? 'http://localhost:3000' : '');
+
+export const API_ORIGIN: string = apiOrigin(import.meta.env);
 
 const api = axios.create({
   baseURL: `${API_ORIGIN}/api`,

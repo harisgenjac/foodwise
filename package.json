@@ -1,6 +1,9 @@
 {
   "name": "food-saver-app",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "install:all": "npm install && npm install --prefix server && npm install --prefix client && npm install --prefix e2e",
     "install:prod": "npm ci --include=dev --prefix server && npm ci --include=dev --prefix client",

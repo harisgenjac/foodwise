@@ -926,7 +926,7 @@ export const updateUserProfile = async (req: Request, res: Response) => {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "User not found." });
     }
-    const { logo_url: _logo, order_settings: orderSettings, ...fields } = req.body;
+    const { order_settings: orderSettings, ...fields } = req.body;
     // A store's order settings come along as `order_settings` (other roles have none).
     let settingsInput: OrderSettingsInput | null = null;
     if (target.role === "STORE" && orderSettings !== undefined) {
