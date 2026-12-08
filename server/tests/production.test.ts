@@ -167,6 +167,8 @@ describe("security headers", () => {
     expect(response.headers["x-powered-by"]).toBeUndefined();
     // The client on another port (development, e2e) loads uploaded images from the API's.
     expect(response.headers["cross-origin-resource-policy"]).toBe("same-site");
+    // OpenStreetMap blocks tile requests without a Referer; other sites get only the origin.
+    expect(response.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   });
 
   it("refuses a JSON body over 100 kB", async () => {
