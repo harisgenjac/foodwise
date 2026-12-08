@@ -113,7 +113,7 @@ Also:
 - Run **Scheduled jobs** by hand with job `due`: green, and the log has one `[jobs] trigger due: …` line.
 - A trigger without the token answers 404: `curl -i -X POST https://<APP_URL>/internal/jobs/due`.
 
-Note: the mock courier's controls (advancing a delivery by hand) are a development tool and are off in production, so a demo delivery order stays at its first courier status.
+Note: the mock courier's controls (advancing a delivery by hand) are a development tool and are off in production. On the demo site (`DEMO_MODE=true`) the demo courier plays every delivery through on its own while the site is in use: a courier a minute after the acceptance, the pickup a minute after the store marks the order ready (or at the expected pickup), delivered 3 minutes later (`docs/backend.md`, Demo mode).
 
 ## 6. Running a job by hand
 

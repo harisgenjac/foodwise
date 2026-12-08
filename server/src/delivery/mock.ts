@@ -36,6 +36,9 @@ import {
 // phone, a vehicle and a placeholder photo from the client's public folder (/dev/couriers/) or
 // none; the tracking_url is the client's dev page /dev/tracking/:deliveryId. Courier ratings are
 // recorded (ratingsFor), and failNextRatings makes the next calls fail, as a provider that is down.
+// With `demo` (the public demo site, jobs/demoCourier.ts) the courier keeps to DEMO_TIMING, so a
+// delivery plays out in minutes, and its tracking page is the order's own page (the contract needs
+// one, and the dev tracking page is not in a production build).
 
 const MOCK_RULES = {
   baseCents: 300,
@@ -87,6 +90,17 @@ const TRANSITIONS: Record<DeliveryEventType, { to: DeliveryStatus | null; from: 
   "delivery.cancelled": { to: "CANCELLED", from: ["CREATED", "COURIER_ASSIGNED"] },
 };
 
+// The demo courier (MockProviderOptions.demo, jobs/demoCourier.ts): it is assigned a minute after the
+// delivery is created, reaches the store at the earliest 2 minutes after the assignment, takes the
+// goods a minute after the store marks the order ready (or at the expected pickup otherwise) and
+// needs 3 minutes to the restaurant. Quotes and a delivery's first estimates keep MOCK_RULES.
+export const DEMO_TIMING = {
+  assignAfterMinutes: 1,
+  pickupDelayMinutes: 2,
+  readyToPickupMinutes: 1,
+  travelMinutes: 3,
+} as const;
+
 interface StoredQuote {
   quote: Quote;
   priceCents: number;
@@ -99,6 +113,8 @@ interface MockProviderOptions {
   random?: () => number;
   // The client's origin, for the courier photos and the tracking page.
   publicBaseUrl?: string;
+  // The public demo site: the courier keeps to DEMO_TIMING and tracks on the order's page.
+  demo?: boolean;
 }
 
 export interface SimulateOptions {
@@ -123,6 +139,7 @@ export class MockProvider implements DeliveryProvider {
   private readonly now: () => Date;
   private readonly random: () => number;
   private readonly publicBaseUrl: string;
+  readonly demo: boolean;
   private readonly quotes = new Map<string, StoredQuote>();
   private readonly deliveries = new Map<string, Delivery>();
   private readonly byIdempotencyKey = new Map<string, string>();
@@ -136,6 +153,7 @@ export class MockProvider implements DeliveryProvider {
     this.now = options.now ?? (() => new Date());
     this.random = options.random ?? Math.random;
     this.publicBaseUrl = (options.publicBaseUrl ?? "http://localhost:5173").replace(/\/+$/, "");
+    this.demo = options.demo ?? false;
   }
 
   private pick<T>(values: readonly T[]): T {
@@ -344,6 +362,10 @@ export class MockProvider implements DeliveryProvider {
   private updateEstimates(delivery: Delivery, type: DeliveryEventType, now: Date, options: SimulateOptions) {
     const travel = (this.travelMinutes.get(delivery.delivery_id) ?? MOCK_RULES.handoverMinutes) * MINUTE;
     const at = (time: number) => new Date(time).toISOString();
+    if (this.demo && (type === "delivery.courier_assigned" || type === "delivery.picked_up")) {
+      this.updateDemoEstimates(delivery, type, now);
+      return;
+    }
     switch (type) {
       case "delivery.courier_assigned": {
         // The courier needs a few minutes to reach the store and waits for the goods to be ready.
@@ -380,6 +402,25 @@ export class MockProvider implements DeliveryProvider {
     }
   }
 
+  // The demo courier's estimates: the assignment keeps the expected pickup (a scheduled delivery
+  // keeps its time) unless the courier cannot be there that soon; the pickup sets the arrival to
+  // now + the demo route.
+  private updateDemoEstimates(delivery: Delivery, type: "delivery.courier_assigned" | "delivery.picked_up", now: Date) {
+    const travel = DEMO_TIMING.travelMinutes * MINUTE;
+    const at = (time: number) => new Date(time).toISOString();
+    if (type === "delivery.picked_up") {
+      delivery.estimated_pickup_at = at(now.getTime());
+      delivery.estimated_delivery_at = at(now.getTime() + travel);
+      return;
+    }
+    const pickup = Math.max(
+      new Date(delivery.estimated_pickup_at).getTime(),
+      now.getTime() + DEMO_TIMING.pickupDelayMinutes * MINUTE,
+    );
+    delivery.estimated_pickup_at = at(pickup);
+    delivery.estimated_delivery_at = at(Math.max(new Date(delivery.estimated_delivery_at).getTime(), pickup + travel));
+  }
+
   // Plays the courier: moves the delivery on and returns the signed webhook call for the event.
   simulate(deliveryId: string, type: DeliveryEventType, options: SimulateOptions = {}): SignedWebhook {
     const delivery = this.find(deliveryId);
@@ -393,7 +434,9 @@ export class MockProvider implements DeliveryProvider {
     if (type === "delivery.courier_assigned") {
       delivery.courier = options.courier ?? this.randomCourier(options.photo);
       delivery.courier_assigned_at = now.toISOString();
-      delivery.tracking_url = this.trackingUrl(delivery.delivery_id);
+      delivery.tracking_url = this.demo
+        ? `${this.publicBaseUrl}/orders/${delivery.external_order_id}`
+        : this.trackingUrl(delivery.delivery_id);
     }
     if (type === "delivery.failed" || type === "delivery.cancelled") {
       const code = type === "delivery.cancelled" ? "CANCELLED_BY_SERVICE" : (options.failureCode ?? "OTHER");

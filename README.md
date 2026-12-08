@@ -95,7 +95,8 @@ All of them use the password from `DEMO_PASSWORD`, which the card shows (it come
 - keeps the logins of all 14 seeded accounts (also `demo.bistro@`, the branch logins and the six profile-only stores) as they are: no password changes, reset links, blocking or deactivation (403 "Not available in the demo version."), and the UI shows these controls locked;
 - creates new accounts only with a temporary password (no invitations);
 - never emails a real inbox: emails are only logged (one line each) or go to a mail catcher with `EMAIL_PROVIDER=smtp`; `EMAIL_PROVIDER=resend` stops the server;
-- adds rate limits on login and on creating things, per IP and user (the numbers are in `docs/backend.md`, Request pipeline).
+- adds rate limits on login and on creating things, per IP and user (the numbers are in `docs/backend.md`, Request pipeline);
+- plays every delivery through with the mock courier while the site is in use: a courier a minute after the store accepts, the pickup a minute after the store marks the order ready in Priprema (or at the expected pickup time), delivered 3 minutes later, with the order pages of both sides updating live (`docs/backend.md`, Demo mode).
 
 Everything visitors create disappears at the nightly reset, uploaded files included.
 

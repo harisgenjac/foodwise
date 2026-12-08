@@ -4,6 +4,7 @@ import { autoRejectOrders, nextAutoRejectAt } from "./autoRejectOrders.js";
 import { retryCourierRatings } from "../services/courierRatings.js";
 import { cleanupReportRequests } from "./reportRequests.js";
 import { isActive, onWake } from "./activity.js";
+import { advanceDemoDeliveries, DEMO_COURIER_INTERVAL_MS, demoCourierEnabled } from "./demoCourier.js";
 
 // The frequent background work, which runs only while the site is in use (jobs/activity.ts), so an
 // idle site never queries the database and Neon can suspend:
@@ -11,7 +12,8 @@ import { isActive, onWake } from "./activity.js";
 //   (known from the last run), so an order is rejected on time and its notifications go out;
 // - the email queue: every 5 seconds; while idle a timer fires at the next retry, and every job run
 //   kicks it once (kickEmailWorker), so emails a job created are sent at once;
-// - courier rating retries: every 10 minutes; report cleanup: every hour (and daily at 04:00).
+// - courier rating retries: every 10 minutes; report cleanup: every hour (and daily at 04:00);
+// - the demo courier (jobs/demoCourier.ts, only with DEMO_MODE=true and the mock): every 30 seconds.
 // Every task also runs at startup (the catch-up) and the moment the site wakes up after being idle.
 // A task never runs twice at once; failures are logged and the next run tries again.
 
@@ -99,6 +101,18 @@ export const startFrequentJobs = (emailConfig: EmailConfig) => {
     }
     return null;
   });
+
+  // Only on the public demo site (DEMO_MODE=true with the mock): no deadline timer while idle.
+  if (demoCourierEnabled()) {
+    addTask("demo-courier", DEMO_COURIER_INTERVAL_MS, async () => {
+      const steps = await advanceDemoDeliveries();
+      if (steps > 0) {
+        console.log(`[jobs] demo-courier: ${steps} courier steps applied.`);
+        kickEmailWorker();
+      }
+      return null;
+    });
+  }
 
   const runAll = () => {
     for (const task of tasks.values()) void runTask(task);
