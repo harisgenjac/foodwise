@@ -134,7 +134,7 @@ jobs:
     # @playwright/test version in e2e/package-lock.json (a step checks it). In a container
     # the services are reached by their names (postgres, mailpit), not localhost.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --ipc=host
     env:
       TZ: Europe/Sarajevo
@@ -188,7 +188,7 @@ jobs:
         working-directory: e2e
         run: |
           locked=$(node -p "require('@playwright/test/package.json').version")
-          if [ "$locked" != "1.65.1" ]; then
+          if [ "$locked" != "1.65.2" ]; then
             echo "::error::e2e uses @playwright/test $locked; set the E2E container image to mcr.microsoft.com/playwright:v$locked-noble"
             exit 1
           fi
