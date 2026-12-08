@@ -62,7 +62,8 @@ describe("GET /api/stats/my-impact", () => {
     await pool.query("UPDATE products SET original_price = 12 WHERE id = $1", [product.id]);
     expect((await myImpact(restaurant)).savings).toBe(12);
 
-    await pool.query("UPDATE products SET original_price = 5 WHERE id = $1", [product.id]);
+    // Both prices lowered below what the restaurant paid (the discounted price never above the full one).
+    await pool.query("UPDATE products SET original_price = 5, discounted_price = 4 WHERE id = $1", [product.id]);
     expect((await myImpact(restaurant)).savings).toBe(0);
   });
 

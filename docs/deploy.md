@@ -10,7 +10,7 @@ What the free plans mean for the site:
 ## 1. Neon (database)
 
 1. Create a Neon account and a project. Region: **AWS Europe (Frankfurt)** (`eu-central-1`), the same region as the Render service. Postgres 16 or newer.
-2. In the project's **Connection details**, turn **Connection pooling off** and copy the **direct** connection string (host without `-pooler`). It looks like `postgresql://<user>:<password>@ep-xxx.eu-central-1.aws.neon.tech/<db>?sslmode=require`. Keep `sslmode=require`. Use this one string for everything: the app uses LISTEN/NOTIFY and session advisory locks, which Neon's pooler (PgBouncer in transaction mode) does not support.
+2. In the project's **Connection details**, turn **Connection pooling off** and copy the **direct** connection string (host without `-pooler`). It looks like `postgresql://<user>:<password>@ep-xxx.eu-central-1.aws.neon.tech/<db>?sslmode=require`. Change `sslmode=require` to `sslmode=verify-full` (leave any other parameter, such as `channel_binding=require`, as it is). The `pg` driver treats `require` as `verify-full` anyway, so the connection is the same; with `require` it only adds a `SECURITY WARNING` to the log at every start. Use this one string for everything: the app uses LISTEN/NOTIFY and session advisory locks, which Neon's pooler (PgBouncer in transaction mode) does not support.
 3. Open the **SQL Editor** and set the database's time zone (replace `neondb` with your database name):
    ```sql
    ALTER DATABASE neondb SET timezone = 'Europe/Sarajevo';
@@ -30,7 +30,7 @@ Nothing else: the first start of the service creates the tables and the data.
    | Region | Frankfurt (EU Central) |
    | Instance type | Free |
    | Root directory | empty (the repository root) |
-   | Runtime | Node |
+   | Runtime | Node (the version comes from `engines` in the root `package.json`: 24.x, the same as CI; `.nvmrc` says the same for local use) |
    | Build command | `npm run install:prod && npm run build` |
    | Start command | `npm start` |
    | Health check path | `/healthz` (Settings → Health Checks) |
@@ -47,7 +47,7 @@ Nothing else: the first start of the service creates the tables and the data.
    | `JWT_SECRET` | a new random secret (at least 32 characters) |
    | `JOBS_TOKEN` | a new random secret (at least 32 characters); the same value goes into GitHub (step 3) |
    | `DELIVERY_WEBHOOK_SECRET` | a new random secret (at least 16 characters) |
-   | `APP_URL` | the service's URL, e.g. `https://josvrijedi.onrender.com` (no trailing slash; Render shows it at the top of the service page). Also used at build time for the link-preview tags. |
+   | `APP_URL` | the service's URL, e.g. `https://josvrijedi.onrender.com` (no trailing slash, the start refuses one; Render shows it at the top of the service page). Also used at build time for the link-preview tags. |
    | `TZ` | `Europe/Sarajevo` |
    | `DEMO_MODE` | `true` |
    | `DEMO_PASSWORD` | the password of every demo account (at least 8 characters). It is shown on the login page's demo card, so do not reuse a real password. |
@@ -78,7 +78,7 @@ Good to know:
 In Render's **Logs**, roughly in this order:
 
 ```
-[release] Migrations: ran 1796509990934_initial-schema, 1796659360420_job-runs.
+[release] Migrations: ran 1796509990934_initial-schema, 1796659360420_job-runs, 1796746880181_quantity-price-checks.
 [release] Base seed: 23 cities, 3 plans, 3 top-up packages.
 [release] Demo seed: 14 accounts, 22 products, 15 orders.
 [release] Done in … ms.
@@ -128,7 +128,7 @@ Note: the mock courier's controls (advancing a delivery by hand) are a developme
 | Symptom | Cause and fix |
 |---|---|
 | The first page load takes about a minute | Render's free service was asleep (cold start). Check that the Keep alive workflow runs every 10 minutes and that the `APP_URL` variable is set. |
-| `/readyz` answers 503 `Database not reachable.` | Neon is waking up (try again in a few seconds), or `DATABASE_URL` is wrong. Check it is the **direct** string with `sslmode=require`, and that the Neon project is not over its monthly compute hours (Neon console → Billing/Usage). |
+| `/readyz` answers 503 `Database not reachable.` | Neon is waking up (try again in a few seconds), or `DATABASE_URL` is wrong. Check it is the **direct** string with `sslmode=verify-full`, and that the Neon project is not over its monthly compute hours (Neon console → Billing/Usage). |
 | The deploy fails with `Environment not valid:` | A variable is missing or invalid; the log lists each one. |
 | The deploy fails in `[release]` | The log line says why (usually the database URL or a migration). Nothing was changed if a migration failed: each runs in a transaction. |
 | Daily jobs did not run (expired products still listed, no reminders) | Check the Scheduled jobs runs on GitHub (disabled after 60 days without commits? token mismatch shows as a failed run with 404). Run it by hand with `due`. The server also catches up while it is awake. |

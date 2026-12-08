@@ -15,6 +15,7 @@ describe("LanguageSwitcher", () => {
     await user.click(screen.getByRole("button", { name: /English/ }));
 
     expect(i18n.language).toBe("en");
+    expect(document.documentElement.lang).toBe("en");
     expect(screen.getByRole("button", { name: /EN/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Bosanski/ })).not.toBeInTheDocument();
   });

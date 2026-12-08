@@ -21,6 +21,12 @@ try {
   throw error;
 }
 
+// A promise someone forgot to await or catch is logged, not fatal: Node would otherwise stop the
+// whole site over one failed background step. A thrown exception still stops it (Render restarts it).
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
+
 const PORT = process.env.PORT || 3000;
 
 // A wrong email setting stops the server before it listens (e.g. Resend outside production

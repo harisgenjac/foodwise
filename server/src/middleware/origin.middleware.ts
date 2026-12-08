@@ -5,7 +5,7 @@ import type { Request, Response, NextFunction } from "express";
 // comma-separated (local development: the Vite dev server, the default).
 export const allowedOrigins = (process.env.CLIENT_ORIGIN || process.env.APP_URL || "http://localhost:5173")
   .split(",")
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);

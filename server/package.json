@@ -7,7 +7,7 @@
     "migrate:create": "node-pg-migrate create --migration-file-language ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "start:prod": "node dist/scripts/release.js && node dist/server.js",
+    "start:prod": "node dist/scripts/release.js && exec node dist/server.js",
     "dev": "concurrently \"tsc --watch\" \"node --watch dist/server.js\"",
     "test": "dotenv run -q -f .env.test -- vitest run",
     "seed:base": "npm run build && node dist/scripts/seedBase.js",

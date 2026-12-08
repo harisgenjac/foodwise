@@ -523,5 +523,23 @@ describe("Users routes", () => {
       expect(response.status).toBe(400);
       expect(response.body.error).toBe("The image can be at most 5MB.");
     });
+
+    it("ignores logo_url on PUT /users/me, so removing a logo never deletes another user's file", async () => {
+      const owner = await registerAndLogin(STORE, "STORE");
+      const upload = await owner
+        .post("/api/users/me/logo")
+        .attach("logo", PNG, { filename: "logo.png", contentType: "image/png" });
+      const ownersLogo: string = upload.body.logo_url;
+      uploaded.push(ownersLogo);
+
+      const other = await registerAndLogin(STORE_2, "STORE");
+      const update = await other.put("/api/users/me").send({ ...PROFILE, logo_url: ownersLogo });
+      expect(update.status).toBe(200);
+      expect(update.body.user.logo_url).toBeNull();
+
+      const removed = await other.delete("/api/users/me/logo");
+      expect(removed.status).toBe(200);
+      expect(fs.existsSync(path.join(UPLOADS_DIR, "logos", path.basename(ownersLogo)))).toBe(true);
+    });
   });
 });

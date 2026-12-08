@@ -59,6 +59,9 @@ export const envProblems = (env: NodeJS.ProcessEnv = process.env): string[] => {
   const appUrl = read(env, "APP_URL");
   if (appUrl !== null && !isHttpUrl(appUrl)) {
     problems.push(`APP_URL must be the site's origin, e.g. https://example.onrender.com (no path), got "${appUrl}".`);
+  } else if (appUrl !== null && appUrl.endsWith("/")) {
+    // The browser's Origin header never ends in "/": with one, every write request would be refused.
+    problems.push(`APP_URL must not end with "/", got "${appUrl}".`);
   }
 
   const jobsToken = read(env, "JOBS_TOKEN");
@@ -66,10 +69,16 @@ export const envProblems = (env: NodeJS.ProcessEnv = process.env): string[] => {
     problems.push(`JOBS_TOKEN must be at least ${MIN_JOBS_TOKEN_LENGTH} characters long.`);
   }
 
+  // Render sets RENDER on its services. Without NODE_ENV=production the server would run there as a
+  // development server (no secure cookie, no client build served, the mock courier's dev routes).
+  if (read(env, "RENDER") && !production) problems.push("NODE_ENV must be production on Render.");
+
   if (production) {
+    // Every rate limit off (login and password included) is for the e2e tests only.
+    if (read(env, "DISABLE_RATE_LIMITS") === "true") problems.push("DISABLE_RATE_LIMITS must not be true in production.");
     if (!port) problems.push("PORT is required in production.");
     if (!appUrl) problems.push("APP_URL is required in production (the site's public origin, e.g. https://example.onrender.com).");
-    else if (!appUrl.startsWith("https://") && !isLocalUrl(appUrl)) problems.push("APP_URL must use https in production.");
+    else if (!appUrl.startsWith("https://") && !isLocalUrl(appUrl.replace(/\/+$/, ""))) problems.push("APP_URL must use https in production.");
     if (demoMode === null) problems.push('DEMO_MODE is required in production ("true" on the public demo site, otherwise "false").');
     if (!jobsToken) problems.push("JOBS_TOKEN is required in production (the bearer token of POST /internal/jobs/:name).");
     // Node reads TZ for every Date it formats or builds from local parts: set to the business time
