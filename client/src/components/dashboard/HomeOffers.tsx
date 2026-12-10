@@ -53,7 +53,9 @@ function StoreRow({ store, onAdd }: { store: HomeStore; onAdd: (product: Product
       // store after the first.
       className="flex flex-col gap-4 border-t border-neutral-200 pt-8 first-of-type:border-t-0 first-of-type:pt-0"
     >
-      <header className="flex flex-wrap items-center gap-3.5">
+      {/* On phones one line: the logo and the name block on the left, "All (N)" on the right (from sm
+          up it wraps under the name when the name block needs its 200 px). */}
+      <header className="flex items-center gap-3 sm:flex-wrap sm:gap-3.5">
         <StoreAvatar
           store={{ business_name: store.business_name, logo_url: store.logo_url ?? undefined }}
           decorative
@@ -61,7 +63,7 @@ function StoreRow({ store, onAdd }: { store: HomeStore; onAdd: (product: Product
           style={{ backgroundColor: storeTone(store.id).strong }}
           className="h-[52px] w-[52px] rounded-[14px] text-lg"
         />
-        <div className="min-w-0 flex-[1_1_200px] leading-[1.35]">
+        <div className="min-w-0 flex-1 leading-[1.35] sm:flex-[1_1_200px]">
           <h3 id={titleId} className="text-lg font-extrabold">
             {store.business_name}
           </h3>
@@ -74,7 +76,7 @@ function StoreRow({ store, onAdd }: { store: HomeStore; onAdd: (product: Product
         <Link
           to={`/stores/${store.id}`}
           aria-label={t("restaurantHome.offers.allLabel", { store: store.business_name, count: store.offer_count })}
-          className="inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] font-bold text-brand-800 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-[15px] font-bold text-brand-800 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800"
         >
           {t("restaurantHome.offers.all", { count: store.offer_count })}
           <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />

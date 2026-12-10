@@ -514,7 +514,7 @@ test.describe("restaurant", () => {
     await expect(page.getByTestId("active-filter").filter({ hasText: "Ističe danas" })).toBeVisible();
   });
 
-  test("the home page shows a full-screen hero without the chef, the stats in one row, sliders that scroll inside themselves, and nothing scrolls the page sideways", async ({ page }) => {
+  test("the home page shows a full-screen hero without the chef, the stats in one row, sliders that scroll inside themselves, How it works in one row, and nothing scrolls the page sideways", async ({ page }) => {
     await expectPhoneLayout(page, "/dashboard");
     // The header has the search instead of the menu button and the logo ("Više" opens the drawer).
     await expect(page.getByRole("searchbox", { name: "Pretraži proizvode ili prodavnice" })).toBeVisible();
@@ -567,7 +567,15 @@ test.describe("restaurant", () => {
     expect(await page.evaluate(() => window.scrollX)).toBe(0);
 
     // Each store's offers are one row of 200 px cards that scrolls sideways, without arrows.
-    const row = page.getByTestId("home-store-row").first().getByRole("region", { name: / – ponude$/ });
+    // The store line: the logo and name on the left, "Sve (N)" on the right of the same line.
+    const storeRow = page.getByTestId("home-store-row").first();
+    await storeRow.scrollIntoViewIfNeeded();
+    const all = (await storeRow.getByRole("link", { name: /^Sve ponude/ }).boundingBox())!;
+    const heading = (await storeRow.getByRole("heading", { level: 3 }).boundingBox())!;
+    expect(all.x).toBeGreaterThan(heading.x + heading.width - 1);
+    expect(all.y).toBeLessThan(heading.y + heading.height + 20);
+    expect(Math.round(all.x + all.width)).toBeGreaterThan(WIDTH - 40);
+    const row = storeRow.getByRole("region", { name: / – ponude$/ });
     const offers = row.getByTestId("home-offer");
     await offers.first().scrollIntoViewIfNeeded();
     expect(Math.round((await offers.first().boundingBox())!.width)).toBe(200);
@@ -587,9 +595,16 @@ test.describe("restaurant", () => {
     expect(Math.round(sponsor.y)).toBe(Math.round(give.y));
     expect(sponsor.x).toBeGreaterThan(give.x + give.width - 1);
 
-    const steps = page.getByRole("region", { name: "Od police do vaše kuhinje" }).getByRole("listitem");
-    await steps.nth(1).scrollIntoViewIfNeeded();
-    expect((await steps.nth(1).boundingBox())!.y).toBeGreaterThan((await steps.nth(0).boundingBox())!.y + 100);
+    // How it works: the three steps in one row with one sentence under it, the section about 370 px high.
+    const how = page.getByRole("region", { name: "Od police do vaše kuhinje" });
+    const steps = how.getByRole("listitem");
+    await how.scrollIntoViewIfNeeded();
+    const stepBoxes = await Promise.all([0, 1, 2].map(async (i) => (await steps.nth(i).boundingBox())!));
+    expect(Math.round(stepBoxes[1]!.y)).toBe(Math.round(stepBoxes[0]!.y));
+    expect(Math.round(stepBoxes[2]!.y)).toBe(Math.round(stepBoxes[0]!.y));
+    expect(stepBoxes[2]!.x + stepBoxes[2]!.width).toBeLessThanOrEqual(WIDTH);
+    await expect(how.getByTestId("how-it-works-summary")).toBeInViewport();
+    expect((await how.boundingBox())!.height).toBeLessThan(430);
     const footer = page.getByRole("contentinfo");
     await footer.scrollIntoViewIfNeeded();
     const logo = (await footer.getByRole("button", { name: "Na vrh stranice" }).boundingBox())!;
