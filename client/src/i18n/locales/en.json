@@ -94,6 +94,7 @@
     "accountBlocked": "Your account is blocked.",
     "registrationClosed": "Store and restaurant accounts are created by the platform administrator. Contact us to get your login details.",
     "accountByAdmin": "No account yet? Store and restaurant accounts are created by the platform administrator.",
+    "consent": "By signing in you accept the <terms>Terms of use</terms> and the <privacy>Privacy policy</privacy>.",
     "companyRole": "Company HQ",
     "forgot": {
       "link": "Forgot password?",

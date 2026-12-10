@@ -96,6 +96,7 @@
     "accountBlocked": "Vaš nalog je blokiran.",
     "registrationClosed": "Naloge za prodavnice i restorane kreira administrator platforme. Obratite nam se da dobijete pristupne podatke.",
     "accountByAdmin": "Nemate nalog? Nalog za prodavnicu ili restoran kreira administrator platforme.",
+    "consent": "Prijavom prihvatate <terms>Uslove korištenja</terms> i <privacy>Politiku privatnosti</privacy>.",
     "companyRole": "Centrala",
     "forgot": {
       "link": "Zaboravili ste lozinku?",

@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext.js";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { CircleCheck, Info, Lock, Mail } from "lucide-react";
 import AuthLayout from "../components/AuthLayout.js";
 import FormField, { inputStyle } from "../components/form/FormField.js";
@@ -13,6 +13,18 @@ import { isBlank, REQUIRED } from "../utils/validation.js";
 import { BUTTON_PRIMARY } from "../components/common/buttonStyles.js";
 import DemoAccountsCard from "../components/login/DemoAccountsCard.js";
 import { useAppConfig } from "../hooks/useAppConfig.js";
+import { FOOTER_LEGAL_LINKS, stayHere } from "../components/Footer.js";
+
+// A legal page of the footer as a link in a sentence (the same address; one that does not exist yet
+// stays on the page).
+function LegalLink({ linkKey, children }: { linkKey: string; children?: React.ReactNode }) {
+  const href = FOOTER_LEGAL_LINKS.find(({ key }) => key === linkKey)?.href;
+  return (
+    <a href={href ?? "#"} onClick={stayHere(href)} className="font-medium text-brand-800 underline hover:text-brand-900">
+      {children}
+    </a>
+  );
+}
 
 // What another page can pass to the login page in the navigation state.
 export interface LoginState {
@@ -128,6 +140,13 @@ function LoginPage() {
         >
           {t("auth.loginButton")}
         </button>
+        {/* Phones only (the footer's legal bar is hidden there): signing in accepts the terms. */}
+        <p data-testid="login-consent" className="-mt-2 text-center text-xs leading-relaxed text-neutral-500 sm:hidden">
+          <Trans
+            i18nKey="auth.consent"
+            components={{ terms: <LegalLink linkKey="terms" />, privacy: <LegalLink linkKey="privacy" /> }}
+          />
+        </p>
         <RequiredHint className="text-center" />
       </form>
 
