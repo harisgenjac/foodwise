@@ -66,3 +66,15 @@ describe("OrderReceivingSwitch", () => {
     expect(theSwitch()).toHaveAttribute("aria-checked", "false");
   });
 });
+
+describe("OrderReceivingSwitch on a phone", () => {
+  it("shows the short label and keeps the switch's name in both states", async () => {
+    renderSwitch({ orders_paused: true, orders_paused_until: null });
+    await waitFor(() => expect(theSwitch()).toBeEnabled());
+    // The phone pill says only "Narudžbe" (the colours tell the state); the switch keeps its full name.
+    expect(screen.getByText(t("storeHome.hero.ordersShort"))).toHaveClass("sm:hidden");
+    expect(screen.getByText(t("storeHome.hero.paused"))).toHaveClass("hidden", "sm:inline");
+    expect(theSwitch()).toHaveAttribute("aria-label", "Primam narudžbe");
+    expect(theSwitch()).toHaveAttribute("aria-checked", "false");
+  });
+});

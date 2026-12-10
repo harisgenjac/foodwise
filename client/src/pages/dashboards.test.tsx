@@ -8,6 +8,7 @@ import { apiMock, makeProduct, makeUser, renderWithProviders, t } from "../test/
 
 const paramsOf = (url: string) => apiMock.get.mock.calls.find(([called]) => called === url)?.[1]?.params;
 const statValues = () => screen.getAllByTestId("home-stat-value").map((node) => node.textContent);
+const compactValues = () => screen.getAllByTestId("home-stat-compact").map((node) => node.textContent);
 
 describe("StoreDashboardPage", () => {
   const IMPACT = { impact: { food_kg: 412.6, co2_kg: 1031.5, revenue: 2318.4 } };

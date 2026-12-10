@@ -1,9 +1,11 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import InfoTooltip from "../common/InfoTooltip.js";
 import { HeroDoodles } from "./HomeIllustrations.js";
 import { BRAND_NAME } from "../../utils/brand.js";
+import { formatCompactStat, formatNumber, type StatUnit } from "../../utils/numbers.js";
 
 // The speech bubble shows its next message after this long.
 export const BUBBLE_INTERVAL_MS = 3000;
@@ -51,8 +53,11 @@ export interface HeroStat {
   // The tooltip's text and the info button's name.
   tip: string;
   infoLabel: string;
-  // The formatted value; null while loading (a pulse bar).
-  value: string | null;
+  // The value in `unit`, shown with `decimals` decimals (shortened on phones, see formatCompactStat);
+  // null while loading (a pulse bar).
+  amount: number | null;
+  unit: StatUnit;
+  decimals: number;
 }
 
 // A pill button of the hero: `primary` is filled lime, `outline` has a lime border. `to` makes it
@@ -67,11 +72,13 @@ export interface HeroAction {
   onClick?: () => void;
 }
 
+// On phones the buttons fill the two equal columns of the row (centred, tighter padding and gap,
+// 15 px text, one line); from sm up they keep their own width.
 const ACTION_CLASSES: Record<HeroAction["variant"], string> = {
   primary:
-    "inline-flex h-[50px] items-center gap-2 rounded-full bg-lime px-[26px] text-base font-extrabold text-brand-900 transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime",
+    "inline-flex h-[50px] min-w-0 items-center justify-center gap-1.5 rounded-full bg-lime px-2 text-[15px] font-extrabold text-brand-900 transition max-sm:whitespace-nowrap hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime sm:justify-start sm:gap-2 sm:px-[26px] sm:text-base",
   outline:
-    "inline-flex h-[50px] cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-lime bg-transparent px-6 text-base font-bold text-white transition hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime",
+    "inline-flex h-[50px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border-[1.5px] border-lime bg-transparent px-2 text-[15px] font-bold text-white transition max-sm:whitespace-nowrap hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime sm:justify-start sm:gap-2 sm:px-6 sm:text-base",
 };
 
 function HeroActionButton({ label, icon, iconAfter = false, variant, to, onClick }: HeroAction) {
@@ -98,32 +105,59 @@ function HeroActionButton({ label, icon, iconAfter = false, variant, to, onClick
 }
 
 // The numbers at the bottom of the hero, under a thin line, each with an InfoTooltip. Pulse bars
-// while loading.
+// while loading. On phones (below sm) one row of three centred columns (icon, value, label) split by
+// thin lines, with the shortened value (formatCompactStat) and no info buttons; from sm up the full
+// value with the label and its info button next to the icon.
 function HeroStats({ stats, label }: { stats: HeroStat[]; label: string }) {
+  const { i18n } = useTranslation();
+  const language = i18n.language;
   return (
     <div
       role="group"
       aria-label={label}
-      aria-busy={stats.some((stat) => stat.value === null)}
+      aria-busy={stats.some((stat) => stat.amount === null)}
       data-testid="home-stats"
-      className="relative mx-6 grid basis-full grid-cols-1 gap-5 border-t border-[#1F6B3D] pt-[26px] pb-16 sm:mx-10 sm:grid-cols-3 sm:gap-4 sm:pb-[70px]"
+      className="relative mx-6 grid basis-full grid-cols-[1fr_auto_1fr_auto_1fr] border-t border-white/14 pt-5 pb-7 sm:mx-10 sm:grid-cols-3 sm:gap-4 sm:border-[#1F6B3D] sm:pt-[26px] sm:pb-[70px]"
     >
-      {stats.map(({ key, icon: Icon, label: statLabel, tip, infoLabel, value }) => (
-        <div key={key} className="relative flex items-center gap-3.5 sm:justify-center">
-          <Icon className="h-9 w-9 shrink-0 text-brand-300 sm:h-[42px] sm:w-[42px]" strokeWidth={1.6} aria-hidden="true" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1 text-[15px] text-brand-100">
-              <span>{statLabel}</span>
-              <InfoTooltip icon={Icon} title={statLabel} text={tip} label={infoLabel} />
+      {stats.map(({ key, icon: Icon, label: statLabel, tip, infoLabel, amount, unit, decimals }, index) => {
+        const compact = amount === null ? null : formatCompactStat(amount, unit, language, decimals);
+        return (
+          <Fragment key={key}>
+            {index > 0 && <span aria-hidden="true" className="w-px self-stretch bg-white/14 sm:hidden" />}
+            <div className="relative flex min-w-0 flex-col items-center gap-1.5 px-1 text-center sm:flex-row sm:justify-center sm:gap-3.5 sm:px-0 sm:text-left">
+              <Icon className="h-[26px] w-[26px] shrink-0 text-brand-300 sm:h-[42px] sm:w-[42px]" strokeWidth={1.6} aria-hidden="true" />
+              <div className="flex min-w-0 flex-col items-center sm:block">
+                <div className="order-2 flex items-center gap-1 text-xs leading-tight text-brand-100 sm:order-none sm:text-[15px] sm:leading-normal">
+                  <span>{statLabel}</span>
+                  <span className="hidden sm:inline-flex">
+                    <InfoTooltip icon={Icon} title={statLabel} text={tip} label={infoLabel} />
+                  </span>
+                </div>
+                <p
+                  data-testid="home-stat-compact"
+                  className="order-1 mb-0.5 text-[19px] leading-tight font-extrabold whitespace-nowrap text-white sm:hidden"
+                >
+                  {compact ? (
+                    <>
+                      {compact.value}
+                      <span className="text-[13px] font-bold"> {compact.unit}</span>
+                    </>
+                  ) : (
+                    <span className="inline-block h-[1em] w-14 animate-pulse rounded bg-white/20 align-middle" aria-hidden="true" />
+                  )}
+                </p>
+                <p data-testid="home-stat-value" className="hidden text-[32px] leading-[1.1] font-extrabold text-white sm:block">
+                  {amount === null ? (
+                    <span className="inline-block h-[1em] w-28 animate-pulse rounded bg-white/20 align-middle" aria-hidden="true" />
+                  ) : (
+                    `${formatNumber(amount, language, decimals)} ${unit}`
+                  )}
+                </p>
+              </div>
             </div>
-            <p data-testid="home-stat-value" className="text-[26px] leading-[1.1] font-extrabold text-white sm:text-[32px]">
-              {value ?? (
-                <span className="inline-block h-[1em] w-28 animate-pulse rounded bg-white/20 align-middle" aria-hidden="true" />
-              )}
-            </p>
-          </div>
-        </div>
-      ))}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
@@ -146,7 +180,8 @@ interface HomeHeroProps {
 // The top of the restaurant and store home pages (design/restaurant-home/home.dc.html,
 // design/store-home/store.dc.html): a dark green band with faint food drawings, the brand as the
 // page's h1 ("vrijedi" in lime), the role's text and pill buttons, its illustration with a speech
-// bubble on the right, the stats at the bottom, and a soft curve into the beige section band.
+// bubble on the right, the stats at the bottom, and a soft curve into the beige section band. Phones
+// (below sm) get the text, the actions in two columns and the stats in one row, with a straight edge.
 function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, statsFailed = false, afterActions }: HomeHeroProps) {
   const titleId = useId();
   const [firstWord, ...rest] = BRAND_NAME.split(" ");
@@ -167,7 +202,8 @@ function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, stat
             {firstWord} <span className="text-lime">{rest.join(" ")}</span>
           </h1>
           <p className="max-w-[470px] text-base leading-[1.6] text-brand-100 sm:text-lg">{text}</p>
-          <div className="mt-2 flex flex-wrap gap-3">
+          {/* Two equal columns on phones. */}
+          <div className="mt-2 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
             {actions.map((action) => (
               <HeroActionButton key={action.label} {...action} />
             ))}
@@ -175,19 +211,21 @@ function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, stat
           </div>
         </div>
 
-        <div className="relative flex min-h-[300px] flex-[1_1_380px] items-end justify-center px-6 sm:min-h-[360px] sm:px-0">
+        {/* Phones leave out the illustration and its bubble. */}
+        <div className="relative hidden min-h-[300px] flex-[1_1_380px] items-end justify-center px-6 sm:flex sm:min-h-[360px] sm:px-0">
           <SpeechBubble messages={bubble} />
           {illustration}
         </div>
 
-        {statsFailed ? <div className="basis-full pb-12" /> : <HeroStats stats={stats} label={statsLabel} />}
+        {statsFailed ? <div className="basis-full pb-6 sm:pb-12" /> : <HeroStats stats={stats} label={statsLabel} />}
       </div>
 
       <svg
         viewBox="0 0 1100 48"
         preserveAspectRatio="none"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -bottom-px block h-12 w-full"
+        // Phones end the hero with a straight edge.
+        className="pointer-events-none absolute inset-x-0 -bottom-px hidden h-12 w-full sm:block"
       >
         <path d="M0 48V26C300 -4 800 -4 1100 26V48z" className="fill-sand" />
       </svg>

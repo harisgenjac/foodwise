@@ -2714,6 +2714,7 @@
         "Every kilogram counts!"
       ],
       "receiving": "Taking orders",
+      "ordersShort": "Orders",
       "receivingError": "The change was not saved. Please try again.",
       "paused": "Orders paused"
     },

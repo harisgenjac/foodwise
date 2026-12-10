@@ -2760,6 +2760,7 @@
         "Svaki kilogram se računa!"
       ],
       "receiving": "Primam narudžbe",
+      "ordersShort": "Narudžbe",
       "receivingError": "Promjena nije sačuvana. Pokušajte ponovo.",
       "paused": "Narudžbe pauzirane"
     },

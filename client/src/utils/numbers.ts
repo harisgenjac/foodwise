@@ -29,3 +29,18 @@ export const parseDecimal = (text: string, maxDecimals?: number): number | null 
   if (maxDecimals !== undefined && decimals.length > maxDecimals) return null;
   return Number(normalized);
 };
+
+// The units of the home heroes' stats.
+export type StatUnit = "kg" | "KM";
+
+// A home hero stat as a phone shows it (below sm), so it fits a third of a 360 px screen: from 1.000
+// up without decimals ("1.000,40 KM" → "1.000 KM"), and a weight from 10.000 kg up in tonnes with one
+// decimal ("12.480 kg" → "12,5 t"); below 1.000 with the usual `decimals`. Display only: the desktop
+// keeps the full value. The thresholds apply to the value as shown, so 999,996 KM is "1.000 KM".
+export const formatCompactStat = (value: number, unit: StatUnit, language: string, decimals: number) => {
+  if (unit === "kg" && Math.round(value) >= 10000) {
+    return { value: formatNumber(value / 1000, language, 1), unit: "t" };
+  }
+  if (Number(value.toFixed(decimals)) >= 1000) return { value: formatNumber(value, language, 0), unit };
+  return { value: formatNumber(value, language, decimals), unit };
+};
