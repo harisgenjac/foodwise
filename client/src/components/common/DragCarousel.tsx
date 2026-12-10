@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { prefersReducedMotion } from "../../hooks/usePhoneWidth.js";
 
 // A pointer that moves more than this many px is a drag: the click that ends it opens nothing.
 export const DRAG_THRESHOLD = 5;
@@ -33,7 +34,13 @@ interface DragCarouselProps {
   trackTestId?: string;
   // Also show the next arrow on a phone (below sm), where nothing shows that the row moves on.
   phoneNextArrow?: boolean;
+  // On a phone the track reaches the screen edges and its first item lines up with the content.
+  phoneBleed?: boolean;
 }
+
+// The bleed below sm: -mx-4/px-4 cancel the page gutter, scroll-px-4 snaps the items to the content's
+// edge; from sm up the track's usual 2 px.
+const PHONE_BLEED = "-mx-4 scroll-px-4 px-4 sm:mx-0 sm:scroll-px-0.5 sm:px-0.5";
 
 // A horizontal track of items (no library): native swipe with scroll snap on touch screens,
 // trackpad and shift+wheel as usual, mouse drag (grab cursor, the track follows the pointer, snap
@@ -49,6 +56,7 @@ function DragCarousel({
   busy = false,
   trackTestId,
   phoneNextArrow = false,
+  phoneBleed = false,
 }: DragCarouselProps) {
   const trackId = useId();
   const trackRef = useRef<HTMLUListElement>(null);
@@ -87,7 +95,7 @@ function DragCarousel({
   const scrollByItems = (direction: 1 | -1) => {
     const track = trackRef.current;
     if (!track) return;
-    track.scrollBy({ left: direction * ITEMS_PER_STEP * itemStep(track), behavior: "smooth" });
+    track.scrollBy({ left: direction * ITEMS_PER_STEP * itemStep(track), behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   const onPointerDown = (event: PointerEvent<HTMLUListElement>) => {
@@ -127,7 +135,7 @@ function DragCarousel({
     // Settle on the nearest item, as scroll snap would.
     const track = event.currentTarget;
     const step = itemStep(track);
-    if (step > 0) track.scrollTo({ left: Math.round(track.scrollLeft / step) * step, behavior: "smooth" });
+    if (step > 0) track.scrollTo({ left: Math.round(track.scrollLeft / step) * step, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   // The click at the end of a drag opens nothing (capture phase, before the item's link sees it).
@@ -186,7 +194,7 @@ function DragCarousel({
         onFocusCapture={onFocusCapture}
         // Images and links are not natively draggable inside the track.
         onDragStart={(event) => event.preventDefault()}
-        className={`flex scroll-px-0.5 overflow-x-auto px-0.5 pt-1 pb-3 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${gapClassName} ${
+        className={`flex overflow-x-auto pt-1 pb-3 ${phoneBleed ? PHONE_BLEED : "scroll-px-0.5 px-0.5"} select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${gapClassName} ${
           dragging ? "cursor-grabbing snap-none" : "cursor-grab snap-x snap-mandatory"
         }`}
       >

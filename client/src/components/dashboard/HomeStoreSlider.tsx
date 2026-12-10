@@ -32,6 +32,7 @@ function HomeStoreSlider({ stores }: HomeStoreSliderProps) {
         busy={!stores}
         trackTestId="store-slider-track"
         phoneNextArrow
+        phoneBleed
       >
         {stores === null
           ? Array.from({ length: SKELETON_CARDS }, (_, index) => (
