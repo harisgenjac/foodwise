@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, Plus } from "lucide-react";
 import AddToCartModal from "../cart/AddToCartModal.js";
 import OfferCard from "./OfferCard.js";
+import PhoneSlider from "../common/PhoneSlider.js";
 import StoreAvatar from "../store/StoreAvatar.js";
 import ChainLabel from "../store/ChainLabel.js";
 import StoreAvailabilityChip from "../store/StoreAvailabilityChip.js";
@@ -12,6 +13,9 @@ import { serverOpenState, storeUnavailable } from "../../utils/storeHours.js";
 import { formatNumber } from "../../utils/numbers.js";
 import { storeTone } from "../../utils/storeTone.js";
 import type { HomeStore, Product } from "../../types/index.js";
+
+// The offer cards' images: lower in the phone slider.
+const OFFER_IMAGE = "h-[130px] sm:h-[176px]";
 
 // The restaurant's action on an offer: a round "+" that opens the quantity dialog.
 function AddButton({ product, onAdd }: { product: Product; onAdd: () => void }) {
@@ -76,19 +80,32 @@ function StoreRow({ store, onAdd }: { store: HomeStore; onAdd: (product: Product
           <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
         </Link>
       </header>
-      {/* Four columns where they fit (220 px or more each), two on narrow screens, one on phones. */}
+      {/* Four columns where they fit (220 px or more each), two on narrow screens, one from sm up below
+          that; on phones a row of 200 px cards that scrolls sideways, with the next arrow. */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-[18px] @min-[460px]:grid-cols-2 @min-[940px]:grid-cols-4">
+        <PhoneSlider
+          label={t("restaurantHome.offers.sliderLabel", { store: store.business_name })}
+          nextLabel={t("restaurantHome.offers.next", { store: store.business_name })}
+          // The middle of the 130 px images (the row's 8 px top padding included).
+          arrowPositionClassName="top-[51px]"
+          itemWidthClassName="auto-cols-[200px]"
+          gridClassName="sm:grid-cols-1 sm:@min-[460px]:grid-cols-2 sm:@min-[940px]:grid-cols-4"
+        >
           {store.products.map((product) =>
             unavailable ? (
               <div key={product.id} className="h-full grayscale" data-unavailable>
-                <OfferCard product={product} action={<UnavailableAddButton name={product.name} />} />
+                <OfferCard product={product} imageClassName={OFFER_IMAGE} action={<UnavailableAddButton name={product.name} />} />
               </div>
             ) : (
-              <OfferCard key={product.id} product={product} action={<AddButton product={product} onAdd={() => onAdd(product)} />} />
+              <OfferCard
+                key={product.id}
+                product={product}
+                imageClassName={OFFER_IMAGE}
+                action={<AddButton product={product} onAdd={() => onAdd(product)} />}
+              />
             ),
           )}
-        </div>
+        </PhoneSlider>
       </div>
     </article>
   );

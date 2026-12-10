@@ -31,6 +31,8 @@ interface DragCarouselProps {
   // aria-busy while the items are skeletons.
   busy?: boolean;
   trackTestId?: string;
+  // Also show the next arrow on a phone (below sm), where nothing shows that the row moves on.
+  phoneNextArrow?: boolean;
 }
 
 // A horizontal track of items (no library): native swipe with scroll snap on touch screens,
@@ -46,6 +48,7 @@ function DragCarousel({
   gapClassName = "gap-4",
   busy = false,
   trackTestId,
+  phoneNextArrow = false,
 }: DragCarouselProps) {
   const trackId = useId();
   const trackRef = useRef<HTMLUListElement>(null);
@@ -163,7 +166,7 @@ function DragCarousel({
         aria-controls={trackId}
         hidden={!canScroll.forward}
         onClick={() => scrollByItems(1)}
-        className={`${arrow} right-0`}
+        className={`${arrow} right-0 ${phoneNextArrow ? "max-sm:flex" : ""}`}
       >
         <ChevronRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
       </button>

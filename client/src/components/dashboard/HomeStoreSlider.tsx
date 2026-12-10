@@ -31,6 +31,7 @@ function HomeStoreSlider({ stores }: HomeStoreSliderProps) {
         nextLabel={t("restaurantHome.stores.next")}
         busy={!stores}
         trackTestId="store-slider-track"
+        phoneNextArrow
       >
         {stores === null
           ? Array.from({ length: SKELETON_CARDS }, (_, index) => (

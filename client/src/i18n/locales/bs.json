@@ -2725,7 +2725,9 @@
       "title": "Naruči sada po nižoj cijeni",
       "distance": "{{km}} km",
       "all": "Sve ({{count}})",
-      "allLabel": "Sve ponude prodavnice {{store}} ({{count}})"
+      "allLabel": "Sve ponude prodavnice {{store}} ({{count}})",
+      "sliderLabel": "{{store}} – ponude",
+      "next": "Sljedeće ponude: {{store}}"
     },
     "howItWorks": {
       "title": "Od police do vaše kuhinje",
