@@ -29,7 +29,8 @@ describe("Footer", () => {
     expect(within(social).getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(
       FOOTER_SOCIAL_LINKS.map(({ name }) => name),
     );
-    expect(screen.getByText(`© ${NOW.getFullYear()} Još vrijedi. Sva prava zadržana.`)).toBeInTheDocument();
+    // Twice: in the legal bar, and under the social icons for phones (each hidden on the other size).
+    expect(screen.getAllByText(`© ${NOW.getFullYear()} Još vrijedi. Sva prava zadržana.`)).toHaveLength(2);
     // The footer asks the server for nothing.
     expect(apiMock.get.mock.calls.map(([url]) => url).filter((url) => url !== "/users/me" && url !== "/cities" && url !== "/cart")).toEqual([]);
   });
@@ -88,6 +89,22 @@ describe("Footer", () => {
     });
   });
 
+  it("on a phone leaves out the legal bar, puts the copyright under the social icons and keeps room for the bottom bar", () => {
+    renderFooter({ bottomNavSpace: true });
+    // Below sm the dark legal bar is hidden (its links are in the menu drawer); from sm up it is as before.
+    expect(screen.getByTestId("footer-legal-bar")).toHaveClass("hidden", "sm:flex");
+    const copyright = screen.getByTestId("footer-copyright-phone");
+    expect(copyright).toHaveClass("sm:hidden");
+    expect(copyright).toHaveTextContent(`© ${NOW.getFullYear()} Još vrijedi. Sva prava zadržana.`);
+    // Right after the social icons.
+    expect(screen.getByRole("list", { name: t("footer.socialLabel") }).nextElementSibling).toBe(copyright);
+    // The fixed bottom bar (56 px and its border) and the safe area never cover it.
+    expect(copyright.closest("footer")!.firstElementChild!.nextElementSibling!.nextElementSibling).toHaveClass(
+      "pb-[calc(3.5rem+1px+1.5rem+env(safe-area-inset-bottom))]",
+      "sm:pb-10",
+    );
+  });
+
   it("keeps room above itself for the arch, except where the page ends in a band (flush)", () => {
     const { container, unmount } = renderFooter();
     expect(container.querySelector("footer")).toHaveClass("mt-14");
@@ -103,6 +120,6 @@ describe("Footer", () => {
     renderFooter();
     expect(screen.getByRole("link", { name: "About us" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "How we calculate impact" })).toBeInTheDocument();
-    expect(screen.getByText(`© ${NOW.getFullYear()} Još vrijedi. All rights reserved.`)).toBeInTheDocument();
+    expect(screen.getAllByText(`© ${NOW.getFullYear()} Još vrijedi. All rights reserved.`)).toHaveLength(2);
   });
 });

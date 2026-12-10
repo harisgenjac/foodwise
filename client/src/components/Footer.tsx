@@ -143,7 +143,9 @@ interface FooterProps {
 // The footer of every page (design/restaurant-home/home.dc.html), in Plus Jakarta Sans: dark green
 // with faint food drawings and a top edge that rises in a soft arch; the logo with the name, the
 // uppercase information links (Barlow Condensed) and the social icons, then a darker bar with the
-// legal links and the copyright. Side by side from md up, stacked and centred on phones.
+// legal links and the copyright. Side by side from md up, stacked and centred on phones. A phone
+// (below sm) has no legal bar (its links are under "Pomoć i pravno" in the menu drawer): the copyright
+// follows the social icons, and with the bottom bar the footer keeps its height free under it.
 function Footer({ flush = false, bottomNavSpace = false }: FooterProps) {
   const { t } = useTranslation();
   const [firstWord, ...rest] = BRAND_NAME.split(" ");
@@ -161,7 +163,11 @@ function Footer({ flush = false, bottomNavSpace = false }: FooterProps) {
       </svg>
       <FooterDoodles />
 
-      <div className="relative grid grid-cols-1 items-center justify-items-center gap-6 px-6 pt-7 pb-10 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-12">
+      <div
+        className={`relative grid grid-cols-1 items-center justify-items-center gap-6 px-6 pt-7 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-12 ${
+          bottomNavSpace ? "pb-[calc(3.5rem+1px+1.5rem+env(safe-area-inset-bottom))] sm:pb-10" : "pb-10"
+        }`}
+      >
         <button
           type="button"
           onClick={scrollToTop}
@@ -208,12 +214,16 @@ function Footer({ flush = false, bottomNavSpace = false }: FooterProps) {
               </li>
             ))}
           </ul>
+          <p data-testid="footer-copyright-phone" className="text-[13px] text-brand-200 sm:hidden">
+            {t("footer.copyright", { year: new Date().getFullYear() })}
+          </p>
         </div>
         <div aria-hidden="true" className="hidden md:block" />
       </div>
 
       <div
-        className={`relative flex flex-col items-center gap-3.5 bg-[#0F4423] px-6 pt-[22px] md:px-12 ${
+        data-testid="footer-legal-bar"
+        className={`relative hidden flex-col items-center gap-3.5 bg-[#0F4423] sm:flex px-6 pt-[22px] md:px-12 ${
           bottomNavSpace ? "pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-[26px]" : "pb-[26px]"
         }`}
       >
