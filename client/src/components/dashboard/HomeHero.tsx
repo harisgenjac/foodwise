@@ -117,7 +117,7 @@ function HeroStats({ stats, label }: { stats: HeroStat[]; label: string }) {
       aria-label={label}
       aria-busy={stats.some((stat) => stat.amount === null)}
       data-testid="home-stats"
-      className="relative mx-6 grid basis-full grid-cols-[1fr_auto_1fr_auto_1fr] border-t border-white/14 pt-5 pb-7 sm:mx-10 sm:grid-cols-3 sm:gap-4 sm:border-[#1F6B3D] sm:pt-[26px] sm:pb-[70px]"
+      className="relative mx-5 grid basis-full max-sm:basis-auto grid-cols-[1fr_auto_1fr_auto_1fr] border-t border-white/14 pt-5 pb-7 sm:mx-10 sm:grid-cols-3 sm:gap-4 sm:border-[#1F6B3D] sm:pt-[26px] sm:pb-[70px]"
     >
       {stats.map(({ key, icon: Icon, label: statLabel, tip, infoLabel, amount, unit, decimals }, index) => {
         const compact = amount === null ? null : formatCompactStat(amount, unit, language, decimals);
@@ -129,7 +129,7 @@ function HeroStats({ stats, label }: { stats: HeroStat[]; label: string }) {
               <div className="flex min-w-0 flex-col items-center sm:block">
                 <div className="order-2 flex items-center gap-1 text-xs leading-tight text-brand-100 sm:order-none sm:text-[15px] sm:leading-normal">
                   <span>{statLabel}</span>
-                  <span className="hidden sm:inline-flex">
+                  <span className="hidden sm:contents">
                     <InfoTooltip icon={Icon} title={statLabel} text={tip} label={infoLabel} />
                   </span>
                 </div>
@@ -191,13 +191,15 @@ function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, stat
       aria-labelledby={titleId}
       data-testid="home-hero"
       // Edge to edge across the content area, like the footer (it cancels the layout's side padding).
-      className="relative -mx-4 overflow-hidden bg-brand-900 text-white sm:-mx-6"
+      // On phones at least the screen between the header (64 px) and the bottom bar (57 px and the safe
+      // area), so it fills the first view: the text in the middle of it, the stats at its bottom.
+      className="relative -mx-4 overflow-hidden bg-brand-900 text-white max-sm:flex max-sm:min-h-[calc(100svh-121px-env(safe-area-inset-bottom))] max-sm:flex-col sm:-mx-6"
     >
       <HeroDoodles />
 
       {/* The content at the sections' width; the green and the drawings reach the edges. */}
-      <div className="relative mx-auto flex max-w-[1280px] flex-wrap">
-        <div className="relative flex flex-[1_1_460px] flex-col justify-center gap-[18px] px-6 pt-10 pb-4 sm:px-10 md:pt-14 md:pr-6 md:pb-[72px] md:pl-14">
+      <div className="relative mx-auto flex max-w-[1280px] flex-wrap max-sm:w-full max-sm:flex-1 max-sm:flex-col max-sm:flex-nowrap">
+        <div className="relative flex flex-[1_1_460px] flex-col justify-center gap-[18px] px-5 pt-10 pb-4 max-sm:flex-1 sm:px-10 md:pt-14 md:pr-6 md:pb-[72px] md:pl-14">
           <h1 id={titleId} className="text-[40px] leading-[1.05] font-extrabold tracking-[-1.5px] sm:text-[56px]">
             {firstWord} <span className="text-lime">{rest.join(" ")}</span>
           </h1>
@@ -217,7 +219,7 @@ function HomeHero({ text, actions, illustration, bubble, stats, statsLabel, stat
           {illustration}
         </div>
 
-        {statsFailed ? <div className="basis-full pb-6 sm:pb-12" /> : <HeroStats stats={stats} label={statsLabel} />}
+        {statsFailed ? <div className="basis-full pb-6 max-sm:basis-auto sm:pb-12" /> : <HeroStats stats={stats} label={statsLabel} />}
       </div>
 
       <svg

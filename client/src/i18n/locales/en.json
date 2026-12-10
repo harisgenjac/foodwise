@@ -2682,8 +2682,7 @@
       "distance": "{{km}} km",
       "all": "All ({{count}})",
       "allLabel": "All offers of {{store}} ({{count}})",
-      "sliderLabel": "{{store}} – offers",
-      "next": "Next offers: {{store}}"
+      "sliderLabel": "{{store}} – offers"
     },
     "howItWorks": {
       "title": "From the shelf to your kitchen",

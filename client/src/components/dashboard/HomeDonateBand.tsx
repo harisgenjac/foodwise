@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Heart, Star } from "lucide-react";
 
+// On phones (below sm) the two buttons share one row in equal columns: centred, tighter, 15 px text
+// on one line, 18 px icons.
 const BUTTON =
-  "inline-flex h-[52px] items-center gap-2.5 rounded-full bg-brand-800 px-7 text-base font-bold text-white transition-colors hover:bg-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800";
+  "inline-flex h-[52px] min-w-0 items-center justify-center gap-2 rounded-full bg-brand-800 px-2 text-[15px] font-bold whitespace-nowrap text-white transition-colors hover:bg-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 sm:justify-start sm:gap-2.5 sm:px-7 sm:text-base sm:whitespace-normal [&>svg]:h-[18px] [&>svg]:w-[18px] sm:[&>svg]:h-5 sm:[&>svg]:w-5";
 
 interface HomeDonateBandProps {
   title: string;
@@ -34,7 +36,7 @@ function HomeDonateBand({ title, text, donateLabel }: HomeDonateBandProps) {
         {title}
       </h2>
       <p className="max-w-[560px] text-[17px] leading-[1.6] text-neutral-700">{text}</p>
-      <div className="mt-[18px] flex flex-wrap justify-center gap-4">
+      <div className="mt-[18px] grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:justify-center sm:gap-4">
         <Link to="/donate-food" className={BUTTON}>
           <Heart className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
           {donateLabel}

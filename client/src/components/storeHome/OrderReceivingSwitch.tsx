@@ -54,7 +54,7 @@ function OrderReceivingSwitch() {
       data-testid="hero-orders"
       // On phones it fills its column of the hero's button row: "Narudžbe" on the left, the switch on
       // the right (the colours say whether orders come in).
-      className={`inline-flex h-[50px] min-w-0 items-center justify-between gap-2 rounded-full border pr-2 pl-4 text-base font-bold text-white transition-colors sm:justify-start sm:gap-3 sm:pr-2.5 sm:pl-5 ${
+      className={`inline-flex h-[50px] min-w-0 items-center justify-between gap-1.5 rounded-full border pr-1.5 pl-3.5 text-[15px] font-bold text-white transition-colors sm:justify-start sm:gap-3 sm:pr-2.5 sm:pl-5 sm:text-base ${
         on ? "border-[rgba(190,242,100,0.5)] bg-[rgba(190,242,100,0.14)]" : "border-[rgba(252,165,165,0.6)] bg-[rgba(252,165,165,0.14)]"
       }`}
     >

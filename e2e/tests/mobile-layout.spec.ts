@@ -514,54 +514,79 @@ test.describe("restaurant", () => {
     await expect(page.getByTestId("active-filter").filter({ hasText: "Ističe danas" })).toBeVisible();
   });
 
-  test("the home page stacks the hero text, the chef and the stats, the slider scrolls inside itself, the offer rows, steps and footer stack, and nothing scrolls the page sideways", async ({ page }) => {
+  test("the home page shows a full-screen hero without the chef, the stats in one row, sliders that scroll inside themselves, and nothing scrolls the page sideways", async ({ page }) => {
     await expectPhoneLayout(page, "/dashboard");
-    const hero = page.getByTestId("home-hero");
-    const title = (await hero.getByRole("heading", { level: 1, name: "Još vrijedi" }).boundingBox())!;
-    const chef = (await hero.getByRole("img", { name: "Kuhar drži papirnu kesu punu povrća" }).boundingBox())!;
-    expect(chef.y).toBeGreaterThan(title.y + title.height);
-    expect(chef.x + chef.width).toBeLessThanOrEqual(WIDTH);
-    const bubble = (await hero.getByTestId("home-bubble").boundingBox())!;
-    expect(bubble.x).toBeGreaterThanOrEqual(0);
-    expect(bubble.x + bubble.width).toBeLessThanOrEqual(WIDTH);
+    // The header has the search instead of the menu button and the logo ("Više" opens the drawer).
+    await expect(page.getByRole("searchbox", { name: "Pretraži proizvode ili prodavnice" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Otvori meni" })).toBeHidden();
 
-    // The three stats stacked, and a tapped tooltip stays inside the screen.
+    const hero = page.getByTestId("home-hero");
+    await expect(hero.getByRole("heading", { level: 1, name: "Još vrijedi" })).toBeVisible();
+    await expect(hero.getByRole("img", { name: "Kuhar drži papirnu kesu punu povrća" })).toBeHidden();
+    await expect(hero.getByTestId("home-bubble")).toBeHidden();
+    // The two actions side by side, in equal columns.
+    const shop = (await hero.getByRole("link", { name: "Kupi sada" }).boundingBox())!;
+    const track = (await hero.getByRole("button", { name: "Prati dostavu" }).boundingBox())!;
+    expect(Math.round(track.y)).toBe(Math.round(shop.y));
+    expect(Math.abs(track.width - shop.width)).toBeLessThan(2);
+    // The hero fills the first view: it ends where the bottom bar starts (the demo banner aside).
+    const heroBox = (await hero.boundingBox())!;
+    const barTop = (await bottomBar(page).boundingBox())!.y;
+    expect(heroBox.height).toBeGreaterThanOrEqual(barTop - 64 - 1);
+
+    // The three stats in one row, without info buttons, the last one in KM.
     const stats = page.getByRole("group", { name: "Vaš uticaj" });
-    const values = stats.getByTestId("home-stat-value");
+    const values = stats.getByTestId("home-stat-compact");
     await expect(values).toHaveCount(3);
     await expect(values.last()).toHaveText(/KM$/);
-    const firstValue = (await values.nth(0).boundingBox())!;
-    expect((await values.nth(1).boundingBox())!.y).toBeGreaterThan(firstValue.y + firstValue.height);
-    await stats.getByRole("button", { name: "Kako se računa ušteda" }).click();
-    const tooltip = page.getByRole("tooltip").filter({ hasText: "Razlika između pune cijene" });
-    await expect(tooltip).toBeVisible();
-    const box = (await tooltip.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(WIDTH);
+    const boxes = await values.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as DOMRect));
+    expect(boxes[1]!.top).toBe(boxes[0]!.top);
+    expect(boxes[2]!.left).toBeGreaterThan(boxes[1]!.right);
+    expect(boxes[2]!.right).toBeLessThanOrEqual(WIDTH);
+    await expect(stats.getByRole("button", { name: "Kako se računa ušteda" })).toBeHidden();
 
-    // The slider is wider than the screen and scrolls inside itself; its arrows are hidden (swipe).
+    // The store slider is wider than the screen, scrolls inside itself, and shows its arrows: next at
+    // the start, previous only once it has moved.
     const slider = page.getByRole("region", { name: "Prodavnice u blizini" });
-    const track = slider.getByTestId("store-slider-track");
+    const storeTrack = slider.getByTestId("store-slider-track");
     await expect(slider.getByTestId("store-card").first()).toBeVisible();
-    const { scrollWidth, clientWidth } = await track.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+    // Logos without a card, the name on one line no wider than the logo.
+    const name = slider.getByTestId("store-card-name").first();
+    expect(Math.round((await name.boundingBox())!.width)).toBeLessThanOrEqual(64);
+    expect(await name.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("nowrap");
+    expect(await slider.getByTestId("store-card").first().evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
+    const { scrollWidth, clientWidth } = await storeTrack.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
     expect(scrollWidth).toBeGreaterThan(clientWidth);
-    await expect(slider.getByRole("button", { name: "Sljedeće prodavnice" })).toBeHidden();
-    await track.scrollIntoViewIfNeeded();
-    await track.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+    await expect(slider.getByRole("button", { name: "Sljedeće prodavnice" })).toBeVisible();
+    await expect(slider.getByRole("button", { name: "Prethodne prodavnice" })).toBeHidden();
+    await storeTrack.scrollIntoViewIfNeeded();
+    await storeTrack.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
     await expect(slider.getByTestId("store-card").last()).toBeInViewport({ ratio: 1 });
+    await expect(slider.getByRole("button", { name: "Prethodne prodavnice" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(WIDTH);
     expect(await page.evaluate(() => window.scrollX)).toBe(0);
 
-    // The offer rows wrap to one column, How it works stacks, the footer stacks: nothing is wider
-    // than the screen.
-    const offers = page.getByTestId("home-offer");
+    // Each store's offers are one row of 200 px cards that scrolls sideways, without arrows.
+    const row = page.getByTestId("home-store-row").first().getByRole("region", { name: / – ponude$/ });
+    const offers = row.getByTestId("home-offer");
+    await offers.first().scrollIntoViewIfNeeded();
+    expect(Math.round((await offers.first().boundingBox())!.width)).toBe(200);
+    await expect(page.getByRole("button", { name: /^Sljedeće ponude/ })).toHaveCount(0);
     if ((await offers.count()) > 1) {
-      await offers.nth(1).scrollIntoViewIfNeeded();
       const one = (await offers.nth(0).boundingBox())!;
       const two = (await offers.nth(1).boundingBox())!;
-      expect(two.y).toBeGreaterThan(one.y + one.height - 1);
-      expect(one.x + one.width).toBeLessThanOrEqual(WIDTH);
+      expect(Math.round(two.y)).toBe(Math.round(one.y));
+      expect(two.x).toBeGreaterThan(one.x + one.width - 1);
     }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(WIDTH);
+
+    // The donation band's two buttons side by side.
+    const donate = page.getByTestId("home-donate");
+    const give = (await donate.getByRole("link", { name: "Doniraj hranu" }).boundingBox())!;
+    const sponsor = (await donate.getByRole("link", { name: "Budi sponzor" }).boundingBox())!;
+    expect(Math.round(sponsor.y)).toBe(Math.round(give.y));
+    expect(sponsor.x).toBeGreaterThan(give.x + give.width - 1);
+
     const steps = page.getByRole("region", { name: "Od police do vaše kuhinje" }).getByRole("listitem");
     await steps.nth(1).scrollIntoViewIfNeeded();
     expect((await steps.nth(1).boundingBox())!.y).toBeGreaterThan((await steps.nth(0).boundingBox())!.y + 100);
@@ -570,6 +595,10 @@ test.describe("restaurant", () => {
     const logo = (await footer.getByRole("button", { name: "Na vrh stranice" }).boundingBox())!;
     const info = (await footer.getByRole("navigation", { name: "Informacije", exact: true }).boundingBox())!;
     expect(info.y).toBeGreaterThan(logo.y + logo.height - 1);
+    await expect(footer.getByRole("navigation", { name: "Pravne informacije" })).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const copyright = (await footer.getByTestId("footer-copyright-phone").boundingBox())!;
+    expect(copyright.y + copyright.height).toBeLessThanOrEqual((await bottomBar(page).boundingBox())!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(WIDTH);
     expect(await page.evaluate(() => window.scrollX)).toBe(0);
   });

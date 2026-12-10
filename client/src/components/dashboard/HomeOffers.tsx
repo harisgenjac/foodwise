@@ -81,13 +81,10 @@ function StoreRow({ store, onAdd }: { store: HomeStore; onAdd: (product: Product
         </Link>
       </header>
       {/* Four columns where they fit (220 px or more each), two on narrow screens, one from sm up below
-          that; on phones a row of 200 px cards that scrolls sideways, with the next arrow. */}
+          that; on phones a row of 200 px cards that scrolls sideways (no arrows). */}
       <div className="@container">
         <PhoneSlider
           label={t("restaurantHome.offers.sliderLabel", { store: store.business_name })}
-          nextLabel={t("restaurantHome.offers.next", { store: store.business_name })}
-          // The middle of the 130 px images (the row's 8 px top padding included).
-          arrowPositionClassName="top-[51px]"
           itemWidthClassName="auto-cols-[200px]"
           gridClassName="sm:grid-cols-1 sm:@min-[460px]:grid-cols-2 sm:@min-[940px]:grid-cols-4"
         >

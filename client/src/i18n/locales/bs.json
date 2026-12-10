@@ -2728,8 +2728,7 @@
       "distance": "{{km}} km",
       "all": "Sve ({{count}})",
       "allLabel": "Sve ponude prodavnice {{store}} ({{count}})",
-      "sliderLabel": "{{store}} – ponude",
-      "next": "Sljedeće ponude: {{store}}"
+      "sliderLabel": "{{store}} – ponude"
     },
     "howItWorks": {
       "title": "Od police do vaše kuhinje",
