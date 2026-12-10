@@ -182,7 +182,10 @@ test("the footer shows on another page, below the content and with links that st
   await expect(contact).toHaveAttribute("href", "https://www.linkedin.com/in/haris-genjac");
   await expect(contact).toHaveAttribute("target", "_blank");
   await expect(footer.getByRole("navigation", { name: "Pravne informacije" }).getByRole("link")).toHaveCount(5);
-  await expect(footer.getByText(`© ${new Date().getFullYear()} Još vrijedi. Sva prava zadržana.`)).toBeVisible();
+  // On a computer the copyright is in the legal bar; its phone copy under the social icons is hidden.
+  const copyright = `© ${new Date().getFullYear()} Još vrijedi. Sva prava zadržana.`;
+  await expect(footer.getByTestId("footer-legal-bar").getByText(copyright)).toBeVisible();
+  await expect(footer.getByTestId("footer-copyright-phone")).toBeHidden();
   await footer.getByRole("link", { name: "O nama" }).click();
   await expect(page).toHaveURL(/\/my-orders$/);
 });
