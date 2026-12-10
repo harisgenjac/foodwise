@@ -7,9 +7,11 @@ import type { User } from "../../types/index.js";
 
 const SKELETON_CARDS = 8;
 
-const ITEM = "flex w-[140px] flex-none snap-start";
+// On phones (below sm) no card: the logo with the name under it on one line, as wide as the logo
+// (cut with "…" when longer).
+const ITEM = "flex w-16 flex-none snap-start sm:w-[140px]";
 const CARD =
-  "flex w-full flex-col items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-2.5 pt-[18px] pb-3.5 shadow-[0_2px_8px_rgba(28,25,23,0.04)]";
+  "flex w-full flex-col items-center gap-3 rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:px-2.5 sm:pt-[18px] sm:pb-3.5 sm:shadow-[0_2px_8px_rgba(28,25,23,0.04)]";
 
 interface HomeStoreSliderProps {
   // The nearest stores (GET /users/stores?radius=all&limit=20); null while loading.
@@ -31,13 +33,15 @@ function HomeStoreSlider({ stores }: HomeStoreSliderProps) {
         nextLabel={t("restaurantHome.stores.next")}
         busy={!stores}
         trackTestId="store-slider-track"
+        phoneArrows
+        phoneBleed
       >
         {stores === null
           ? Array.from({ length: SKELETON_CARDS }, (_, index) => (
               <li key={index} aria-hidden="true" data-testid="store-card-skeleton" className={ITEM}>
                 <span className={CARD}>
                   <span className="h-16 w-16 animate-pulse rounded-2xl bg-neutral-100" />
-                  <span className="h-3.5 w-20 animate-pulse rounded bg-neutral-200" />
+                  <span className="h-3 w-12 animate-pulse rounded bg-neutral-200 sm:h-3.5 sm:w-20" />
                 </span>
               </li>
             ))
@@ -58,7 +62,7 @@ function HomeStoreSlider({ stores }: HomeStoreSliderProps) {
                       style={{ backgroundColor: tone.soft, color: tone.strong }}
                       className="h-16 w-16 rounded-2xl text-xl"
                     />
-                    <span data-testid="store-card-name" className="line-clamp-2 text-center text-sm leading-[1.3] font-bold">
+                    <span data-testid="store-card-name" className="w-full truncate text-center text-[10px] leading-[1.3] font-semibold max-sm:-mt-1.5 sm:font-bold sm:line-clamp-2 sm:text-sm sm:whitespace-normal">
                       {store.business_name}
                     </span>
                   </Link>

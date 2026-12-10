@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { prefersReducedMotion } from "../../hooks/usePhoneWidth.js";
 
 // A pointer that moves more than this many px is a drag: the click that ends it opens nothing.
 export const DRAG_THRESHOLD = 5;
@@ -31,7 +32,21 @@ interface DragCarouselProps {
   // aria-busy while the items are skeletons.
   busy?: boolean;
   trackTestId?: string;
+  // Also show the arrows on a phone (below sm), where nothing else shows that the row moves: each
+  // only while the track can move that way (so no previous arrow at the start).
+  phoneArrows?: boolean;
+  // On a phone the track reaches the screen edges and its first item lines up with the content.
+  phoneBleed?: boolean;
 }
+
+// The bleed below sm: -mx-4/px-4 cancel the page gutter, scroll-px-4 snaps the items to the content's
+// edge; from sm up the track's usual 2 px.
+// The arrows on a phone: smaller (32 px) white circles with a thin border, a soft shadow and a green
+// chevron, on the middle of the 64 px logos, at the edges of the content.
+const PHONE_ARROW =
+  "max-sm:flex max-sm:top-5 max-sm:h-8 max-sm:w-8 max-sm:translate-y-0 max-sm:border max-sm:border-neutral-200 max-sm:bg-white/95 max-sm:text-brand-800 max-sm:shadow-[0_2px_8px_rgba(28,25,23,0.15)] max-sm:backdrop-blur max-sm:[&>svg]:h-4 max-sm:[&>svg]:w-4";
+
+const PHONE_BLEED = "-mx-4 scroll-px-4 px-4 sm:mx-0 sm:scroll-px-0.5 sm:px-0.5";
 
 // A horizontal track of items (no library): native swipe with scroll snap on touch screens,
 // trackpad and shift+wheel as usual, mouse drag (grab cursor, the track follows the pointer, snap
@@ -46,6 +61,8 @@ function DragCarousel({
   gapClassName = "gap-4",
   busy = false,
   trackTestId,
+  phoneArrows = false,
+  phoneBleed = false,
 }: DragCarouselProps) {
   const trackId = useId();
   const trackRef = useRef<HTMLUListElement>(null);
@@ -84,7 +101,7 @@ function DragCarousel({
   const scrollByItems = (direction: 1 | -1) => {
     const track = trackRef.current;
     if (!track) return;
-    track.scrollBy({ left: direction * ITEMS_PER_STEP * itemStep(track), behavior: "smooth" });
+    track.scrollBy({ left: direction * ITEMS_PER_STEP * itemStep(track), behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   const onPointerDown = (event: PointerEvent<HTMLUListElement>) => {
@@ -124,7 +141,7 @@ function DragCarousel({
     // Settle on the nearest item, as scroll snap would.
     const track = event.currentTarget;
     const step = itemStep(track);
-    if (step > 0) track.scrollTo({ left: Math.round(track.scrollLeft / step) * step, behavior: "smooth" });
+    if (step > 0) track.scrollTo({ left: Math.round(track.scrollLeft / step) * step, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   // The click at the end of a drag opens nothing (capture phase, before the item's link sees it).
@@ -153,7 +170,7 @@ function DragCarousel({
         aria-controls={trackId}
         hidden={!canScroll.back}
         onClick={() => scrollByItems(-1)}
-        className={`${arrow} left-0`}
+        className={`${arrow} left-0 ${phoneArrows ? PHONE_ARROW : ""}`}
       >
         <ChevronLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
       </button>
@@ -163,7 +180,7 @@ function DragCarousel({
         aria-controls={trackId}
         hidden={!canScroll.forward}
         onClick={() => scrollByItems(1)}
-        className={`${arrow} right-0`}
+        className={`${arrow} right-0 ${phoneArrows ? PHONE_ARROW : ""}`}
       >
         <ChevronRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
       </button>
@@ -183,7 +200,7 @@ function DragCarousel({
         onFocusCapture={onFocusCapture}
         // Images and links are not natively draggable inside the track.
         onDragStart={(event) => event.preventDefault()}
-        className={`flex scroll-px-0.5 overflow-x-auto px-0.5 pt-1 pb-3 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${gapClassName} ${
+        className={`flex overflow-x-auto pt-1 pb-3 ${phoneBleed ? PHONE_BLEED : "scroll-px-0.5 px-0.5"} select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${gapClassName} ${
           dragging ? "cursor-grabbing snap-none" : "cursor-grab snap-x snap-mandatory"
         }`}
       >

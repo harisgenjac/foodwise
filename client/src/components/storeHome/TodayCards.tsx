@@ -8,6 +8,7 @@ import { SUBSCRIPTION_SECTION, usageBarColor, usagePercent } from "../../utils/c
 import { dayAndTime } from "../../utils/storeHome.js";
 import type { StoreHomeToday } from "../../types/index.js";
 import { formatTime } from "../../utils/format.js";
+import { usePhoneWidth } from "../../hooks/usePhoneWidth.js";
 
 // The tones of the card icons (design/store-home/store.dc.html).
 const TONES = {
@@ -70,24 +71,6 @@ const timeOf = (value: string) => formatTime(value);
 // From sm up it is the grid as before (two columns on a tablet, five on desktop).
 const ROW =
   "-mx-4 -my-2 grid scroll-px-4 auto-cols-[min(260px,72vw)] grid-flow-col gap-4 overflow-x-auto px-4 py-2 snap-x snap-mandatory [scrollbar-width:none] motion-safe:scroll-smooth focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 *:snap-start [&::-webkit-scrollbar]:hidden sm:mx-0 sm:my-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-2 sm:overflow-visible sm:p-0 lg:grid-cols-5";
-
-const PHONE_QUERY = "(max-width: 639.98px)";
-
-// True below Tailwind's sm breakpoint; the row is a keyboard-scrollable region only there.
-function usePhoneWidth() {
-  const [phone, setPhone] = useState(() => window.matchMedia?.(PHONE_QUERY).matches === true);
-  useEffect(() => {
-    const query = window.matchMedia?.(PHONE_QUERY);
-    if (!query) return;
-    const update = () => setPhone(query.matches === true);
-    update();
-    // Safari before 14 has only addListener; without either the first answer stays.
-    if (typeof query.addEventListener !== "function") return;
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return phone;
-}
 
 interface TodayCardsProps {
   today: StoreHomeToday | null;

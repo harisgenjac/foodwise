@@ -52,11 +52,18 @@ function OrderReceivingSwitch() {
   return (
     <div
       data-testid="hero-orders"
-      className={`inline-flex h-[50px] items-center gap-3 rounded-full border pr-2.5 pl-5 text-base font-bold text-white transition-colors ${
+      // On phones it fills its column of the hero's button row: "Narudžbe" on the left, the switch on
+      // the right (the colours say whether orders come in).
+      className={`inline-flex h-[50px] min-w-0 items-center justify-between gap-1.5 rounded-full border pr-1.5 pl-3.5 text-[15px] font-bold text-white transition-colors sm:justify-start sm:gap-3 sm:pr-2.5 sm:pl-5 sm:text-base ${
         on ? "border-[rgba(190,242,100,0.5)] bg-[rgba(190,242,100,0.14)]" : "border-[rgba(252,165,165,0.6)] bg-[rgba(252,165,165,0.14)]"
       }`}
     >
-      <span aria-hidden="true">{on || pause === null ? t("storeHome.hero.receiving") : t("storeHome.hero.paused")}</span>
+      <span aria-hidden="true" className="hidden sm:inline">
+        {on || pause === null ? t("storeHome.hero.receiving") : t("storeHome.hero.paused")}
+      </span>
+      <span aria-hidden="true" className="truncate sm:hidden">
+        {t("storeHome.hero.ordersShort")}
+      </span>
       {/* How long the pause lasts, for screen readers (the pill only says it is paused). */}
       <span id={statusId} className="sr-only">
         {pause === null ? "" : paused ? t("profile.orders.pausedChip", { until }) : t("profile.orders.active")}

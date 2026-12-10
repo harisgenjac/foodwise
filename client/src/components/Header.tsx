@@ -24,11 +24,14 @@ import UserAvatar from "./common/UserAvatar.js";
 import { userIdentity } from "../utils/userIdentity.js";
 import NotificationItem from "./notifications/NotificationItem.js";
 import { MOBILE_DRAWER_ID } from "./navigation/MobileDrawer.js";
+import { hasBottomNav } from "./navigation/bottomNavItems.js";
 
 const DROPDOWN_LIMIT = 8;
 
-// The search field (md and up) of a restaurant (the marketplace) and a store (its own products):
-// Enter opens `path`?q=<text>, whose name filter it fills, and clears the field. No suggestions yet.
+// The search field of a restaurant (the marketplace) and a store (its own products): Enter opens
+// `path`?q=<text>, whose name filter it fills, and clears the field. No suggestions yet. On phones
+// (below sm) it fills the header up to the icons, 40 px high and fully rounded, with 16 px text (iOS
+// does not zoom into it); from md up the 46 px field. A tablet (sm to md) has no room for it.
 const SEARCH = {
   RESTAURANT: { path: "/search", label: "header.search" },
   STORE: { path: "/my-products", label: "header.searchStore" },
@@ -48,8 +51,8 @@ function HeaderSearch({ role }: { role: keyof typeof SEARCH }) {
   };
 
   return (
-    <form role="search" onSubmit={onSubmit} className="mx-4 hidden max-w-[560px] flex-1 md:block">
-      <label className="flex h-[46px] items-center gap-2.5 rounded-xl bg-neutral-100 px-4 text-neutral-600 focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-300">
+    <form role="search" onSubmit={onSubmit} className="min-w-0 flex-1 max-md:mr-1 sm:hidden md:mx-4 md:block md:max-w-[560px]">
+      <label className="flex h-10 items-center gap-2 rounded-full bg-neutral-100 px-3.5 text-neutral-600 md:h-[46px] md:gap-2.5 md:rounded-xl md:px-4 focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brand-300">
         <Search className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
         <span className="sr-only">{t(label)}</span>
         <input
@@ -57,7 +60,7 @@ function HeaderSearch({ role }: { role: keyof typeof SEARCH }) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder={t(label)}
-          className="min-w-0 flex-1 bg-transparent text-[15px] text-neutral-900 outline-none placeholder:text-neutral-600"
+          className="min-w-0 flex-1 bg-transparent text-base text-ellipsis text-neutral-900 outline-none placeholder:text-neutral-600 md:text-[15px]"
         />
       </label>
     </form>
@@ -149,8 +152,11 @@ function Header({ isSidebarOpen, onToggleSidebar, isMenuOpen = false, onOpenMenu
 
   return (
     <header className="sticky top-0 z-50 flex items-center justify-between h-16 px-4 bg-white/90 backdrop-blur border-b border-neutral-200">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        {/* Phones open the drawer (also while locked: its bottom block holds My profile and the
+      {/* A store or restaurant phone (below sm) has neither the menu button nor the logo: "Više" in the
+          bottom bar opens the drawer and the search takes the room. Roles without the bottom bar
+          (admins, headquarters) keep both. */}
+      <div className={`min-w-0 items-center gap-2 sm:gap-3 ${hasBottomNav(user?.role) ? "hidden sm:flex" : "flex"}`}>
+        {/* Below md the drawer (also while locked: its bottom block holds My profile and the
             language); from md up the same place collapses the rail. */}
         <button
           type="button"

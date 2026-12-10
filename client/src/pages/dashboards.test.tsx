@@ -8,6 +8,7 @@ import { apiMock, makeProduct, makeUser, renderWithProviders, t } from "../test/
 
 const paramsOf = (url: string) => apiMock.get.mock.calls.find(([called]) => called === url)?.[1]?.params;
 const statValues = () => screen.getAllByTestId("home-stat-value").map((node) => node.textContent);
+const compactValues = () => screen.getAllByTestId("home-stat-compact").map((node) => node.textContent);
 
 describe("StoreDashboardPage", () => {
   const IMPACT = { impact: { food_kg: 412.6, co2_kg: 1031.5, revenue: 2318.4 } };
@@ -132,6 +133,13 @@ describe("StoreDashboardPage", () => {
       "prihvatite ili odbijete u par klikova",
       "preuzme lično ili je odnese kurir",
     ]);
+    // Phones: one row of three, the step texts only for screen readers, one sentence under the row.
+    expect(within(how).getByRole("list")).toHaveClass("grid-cols-3", "gap-2", "sm:grid-cols-1", "md:grid-cols-3");
+    expect(within(how).getByText("Jedna objava košta 1 kredit").closest("p")).toHaveClass("sr-only", "sm:not-sr-only");
+    expect(within(how).getByTestId("how-it-works-summary")).toHaveTextContent(
+      "Jedna objava košta 1 kredit. Restoran robu preuzme lično ili je odnese kurir.",
+    );
+    expect(within(how).getByTestId("how-it-works-summary")).toHaveClass("sm:hidden");
 
     const band = screen.getByRole("region", { name: t("home.donate.title") });
     expect(within(band).getByText(t("storeHome.donate.text"))).toBeInTheDocument();
@@ -435,6 +443,10 @@ describe("RestaurantDashboardPage", () => {
       "lično u prodavnici ili je primite dostavom",
       "spremna za vašu kuhinju",
     ]);
+    expect(within(how).getByTestId("how-it-works-summary")).toHaveTextContent(
+      "Hrana je po nižoj cijeni, a narudžbu preuzmete lično ili je primite dostavom.",
+    );
+    expect(within(how).getByText("po nižoj cijeni").closest("p")).toHaveClass("sr-only", "sm:not-sr-only");
 
     const band = screen.getByRole("region", { name: t("home.donate.title") });
     expect(within(band).getByRole("link", { name: "Doniraj hranu" })).toHaveAttribute("href", "/donate-food");

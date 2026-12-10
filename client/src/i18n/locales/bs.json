@@ -27,6 +27,7 @@
     "companyReports": "Izvještaji",
     "menu": "Meni",
     "closeMenu": "Zatvori meni",
+    "helpLegal": "Pomoć i pravno",
     "orders": "Narudžbe",
     "myOrders": "Moje narudžbe",
     "search": "Pretraga",
@@ -95,6 +96,7 @@
     "accountBlocked": "Vaš nalog je blokiran.",
     "registrationClosed": "Naloge za prodavnice i restorane kreira administrator platforme. Obratite nam se da dobijete pristupne podatke.",
     "accountByAdmin": "Nemate nalog? Nalog za prodavnicu ili restoran kreira administrator platforme.",
+    "consent": "Prijavom prihvatate <terms>Uslove korištenja</terms> i <privacy>Politiku privatnosti</privacy>.",
     "companyRole": "Centrala",
     "forgot": {
       "link": "Zaboravili ste lozinku?",
@@ -1603,6 +1605,7 @@
   "announcements": {
     "label": "Obavještenje platforme",
     "dismiss": "Zatvori obavještenje",
+    "close": "Zatvori obavijest",
     "dismissError": "Obavještenje nije zatvoreno. Pojavit će se ponovo nakon osvježavanja.",
     "showMore": "Prikaži cijelo",
     "showLess": "Prikaži manje"
@@ -2725,11 +2728,13 @@
       "title": "Naruči sada po nižoj cijeni",
       "distance": "{{km}} km",
       "all": "Sve ({{count}})",
-      "allLabel": "Sve ponude prodavnice {{store}} ({{count}})"
+      "allLabel": "Sve ponude prodavnice {{store}} ({{count}})",
+      "sliderLabel": "{{store}} – ponude"
     },
     "howItWorks": {
       "title": "Od police do vaše kuhinje",
       "subtitle": "Tri koraka do jeftinije nabavke",
+      "summary": "Hrana je po nižoj cijeni, a narudžbu preuzmete lično ili je primite dostavom.",
       "find": {
         "title": "Pronađite ponudu",
         "text": "Pretražite hranu kojoj uskoro ističe rok i u korpu dodajte ono što vam treba iz jedne prodavnice, <hl>po nižoj cijeni</hl>."
@@ -2760,6 +2765,7 @@
         "Svaki kilogram se računa!"
       ],
       "receiving": "Primam narudžbe",
+      "ordersShort": "Narudžbe",
       "receivingError": "Promjena nije sačuvana. Pokušajte ponovo.",
       "paused": "Narudžbe pauzirane"
     },
@@ -2772,6 +2778,7 @@
     "howItWorks": {
       "title": "Od police do restorana",
       "subtitle": "Tri koraka do prodaje umjesto bacanja",
+      "summary": "Jedna objava košta 1 kredit. Restoran robu preuzme lično ili je odnese kurir.",
       "publish": {
         "title": "Objavite ponudu",
         "text": "Dodajte proizvod kojem uskoro ističe rok, sa sniženom cijenom i količinom. <hl>Jedna objava košta 1 kredit</hl>."

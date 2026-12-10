@@ -3,7 +3,8 @@ import { Trans } from "react-i18next";
 
 // The steps' drawings (design/restaurant-home/home.dc.html, design/store-home/store.dc.html),
 // copied as they are: dark green line art with white fills over a light green blob. Decorative.
-const SVG = "block h-[138px] w-[170px]";
+// 92×75 px on phones, where the three steps share one row.
+const SVG = "block h-[75px] w-[92px] sm:h-[138px] sm:w-[170px]";
 const BLOB = "#BBF7D0";
 const LINE = {
   fill: "none",
@@ -124,12 +125,17 @@ interface HomeHowItWorksProps {
   title: string;
   subtitle: string;
   steps: HowItWorksStep[];
+  // On phones the one sentence under the row, in place of the steps' texts.
+  phoneSummary: string;
 }
 
 // "How it works" on the home pages: a light green band across the content area with the title, the subtitle and the
-// numbered steps with their drawings (three columns from md up, stacked below). Each step's text
-// is one translated sentence with its key phrase highlighted.
-function HomeHowItWorks({ title, subtitle, steps }: HomeHowItWorksProps) {
+// numbered steps with their drawings (three columns from md up, stacked from sm to md). Each step's
+// text is one translated sentence with its key phrase highlighted. On phones (below sm) the steps
+// share one row of three narrow columns (a small drawing, the number and the title) and their texts
+// are left to screen readers (sr-only, so the list still reads in full); one short sentence under
+// the row (`phoneSummary`) says the rest.
+function HomeHowItWorks({ title, subtitle, steps, phoneSummary }: HomeHowItWorksProps) {
   const titleId = useId();
 
   return (
@@ -138,32 +144,35 @@ function HomeHowItWorks({ title, subtitle, steps }: HomeHowItWorksProps) {
       data-testid="home-how-it-works"
       // Edge to edge across the content area, like the donation band and the footer (it cancels the
       // layout's side padding); the content stays centred at the sections' width.
-      className="-mx-4 border-y border-brand-100 bg-brand-50 px-5 pt-12 pb-14 text-center sm:-mx-6 sm:px-10 sm:pt-14 sm:pb-16"
+      className="-mx-4 border-y border-brand-100 bg-brand-50 px-4 pt-10 pb-11 text-center sm:-mx-6 sm:px-10 sm:pt-14 sm:pb-16"
     >
-      <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-10">
+      <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-5 sm:gap-10">
         <div className="flex flex-col items-center gap-2">
           <h2 id={titleId} className="text-[28px] leading-tight font-extrabold tracking-[-0.5px] sm:text-[34px]">
             {title}
           </h2>
           <p className="text-[17px] text-neutral-600">{subtitle}</p>
         </div>
-        <ol className="grid w-full grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
+        <ol className="grid w-full grid-cols-3 gap-2 sm:grid-cols-1 sm:gap-10 md:grid-cols-3 md:gap-8">
           {steps.map(({ key, illustration: Illustration, title: stepTitle, textKey }, index) => (
-            <li key={key} className="flex flex-col items-center gap-2.5">
+            <li key={key} className="flex min-w-0 flex-col items-center gap-1.5 sm:gap-2.5">
               <Illustration />
               <span
                 aria-hidden="true"
-                className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-brand-800 text-sm font-extrabold text-white"
+                className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-brand-800 text-xs font-extrabold text-white sm:h-[30px] sm:w-[30px] sm:text-sm"
               >
                 {index + 1}
               </span>
-              <h3 className="mt-1 text-xl font-extrabold">{stepTitle}</h3>
-              <p className="max-w-[300px] text-base leading-[1.75] text-neutral-700">
+              <h3 className="text-sm leading-tight font-extrabold max-sm:text-balance sm:mt-1 sm:text-xl sm:leading-[calc(1.75/1.25)]">{stepTitle}</h3>
+              <p className="sr-only max-w-[300px] text-base leading-[1.75] text-neutral-700 sm:not-sr-only">
                 <Trans i18nKey={textKey} components={{ hl: <Highlight /> }} />
               </p>
             </li>
           ))}
         </ol>
+        <p data-testid="how-it-works-summary" className="-mt-1 max-w-[340px] text-sm leading-normal text-neutral-700 sm:hidden">
+          {phoneSummary}
+        </p>
       </div>
     </section>
   );

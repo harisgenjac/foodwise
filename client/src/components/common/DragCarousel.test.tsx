@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import DragCarousel from "./DragCarousel.js";
 import { renderWithProviders } from "../../test/utils.js";
 
-const renderCarousel = () =>
+const renderCarousel = ({ phoneArrows = false } = {}) =>
   renderWithProviders(
-    <DragCarousel previousLabel="Previous" nextLabel="Next" trackTestId="track">
+    <DragCarousel previousLabel="Previous" nextLabel="Next" trackTestId="track" phoneArrows={phoneArrows}>
       {[1, 2, 3, 4].map((id) => (
         <li key={id} className="w-[200px] flex-none">
           <Link to={`/items/${id}`}>Item {id}</Link>
@@ -95,6 +95,27 @@ describe("DragCarousel", () => {
     setTrack(track, { scrollLeft: 360 });
     expect(previous).not.toHaveAttribute("hidden");
     expect(next).toHaveAttribute("hidden");
+  });
+
+  it("shows the arrows on a phone too only with phoneArrows, each only when the track can move that way", () => {
+    const { unmount } = renderCarousel();
+    // From md up only, by default.
+    expect(document.querySelector('[aria-label="Previous"]')).not.toHaveClass("max-sm:flex");
+    expect(document.querySelector('[aria-label="Next"]')).not.toHaveClass("max-sm:flex");
+    unmount();
+
+    renderCarousel({ phoneArrows: true });
+    const track = screen.getByTestId("track");
+    const previous = document.querySelector('[aria-label="Previous"]')!;
+    const next = document.querySelector('[aria-label="Next"]')!;
+    expect(previous).toHaveClass("max-sm:flex", "md:flex");
+    expect(next).toHaveClass("max-sm:flex", "md:flex");
+    // At the start no previous arrow; once moved, both.
+    setTrack(track, { scrollLeft: 0 });
+    expect(previous).toHaveAttribute("hidden");
+    expect(next).not.toHaveAttribute("hidden");
+    setTrack(track, { scrollLeft: 180 });
+    expect(previous).not.toHaveAttribute("hidden");
   });
 
   it("scrolls by about two items with the arrows, which control the track", () => {

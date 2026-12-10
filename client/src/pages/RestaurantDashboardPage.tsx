@@ -14,7 +14,6 @@ import HomeHowItWorks, {
 } from "../components/dashboard/HomeHowItWorks.js";
 import HomeDonateBand from "../components/dashboard/HomeDonateBand.js";
 import LocationReminder from "../components/profile/LocationReminder.js";
-import { formatNumber } from "../utils/numbers.js";
 import type { HomeStore, RestaurantImpact, User } from "../types/index.js";
 
 // The slider's stores: the store list's visibility rules, nearest first, from all cities.
@@ -27,7 +26,7 @@ const SLIDER_STORES = { radius: "all", limit: 20 };
 // the whole content area, which the footer's arch overlaps (Layout renders that footer flush). The
 // requests are independent: a failed one only hides its own part (the stats, the slider, the rows).
 const RestaurantDashboardPage = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // null while loading.
   const [impact, setImpact] = useState<RestaurantImpact | null>(null);
   const [impactFailed, setImpactFailed] = useState(false);
@@ -71,7 +70,6 @@ const RestaurantDashboardPage = () => {
     fetchOffers();
   }, []);
 
-  const lang = i18n.language;
   // The hero: food saved (kg), CO₂ avoided (kg) and money saved (KM), each with its tooltip.
   const stats: HeroStat[] = [
     {
@@ -80,7 +78,9 @@ const RestaurantDashboardPage = () => {
       label: t("home.stats.foodSaved"),
       tip: t("restaurantHome.stats.foodSavedTip"),
       infoLabel: t("home.stats.foodSavedInfo"),
-      value: impact && `${formatNumber(impact.food_kg, lang, 1)} kg`,
+      amount: impact?.food_kg ?? null,
+      unit: "kg",
+      decimals: 1,
     },
     {
       key: "co2",
@@ -88,7 +88,9 @@ const RestaurantDashboardPage = () => {
       label: t("home.stats.co2"),
       tip: t("home.stats.co2Tip"),
       infoLabel: t("home.stats.co2Info"),
-      value: impact && `${formatNumber(impact.co2_kg, lang, 1)} kg`,
+      amount: impact?.co2_kg ?? null,
+      unit: "kg",
+      decimals: 1,
     },
     {
       key: "saved",
@@ -96,7 +98,9 @@ const RestaurantDashboardPage = () => {
       label: t("restaurantHome.stats.saved"),
       tip: t("restaurantHome.stats.savedTip"),
       infoLabel: t("restaurantHome.stats.savedInfo"),
-      value: impact && `${formatNumber(impact.savings, lang, 2)} KM`,
+      amount: impact?.savings ?? null,
+      unit: "KM",
+      decimals: 2,
     },
   ];
 
@@ -141,6 +145,7 @@ const RestaurantDashboardPage = () => {
         <HomeHowItWorks
           title={t("restaurantHome.howItWorks.title")}
           subtitle={t("restaurantHome.howItWorks.subtitle")}
+          phoneSummary={t("restaurantHome.howItWorks.summary")}
           steps={[
             { key: "find", illustration: FindOfferIllustration, title: t("restaurantHome.howItWorks.find.title"), textKey: "restaurantHome.howItWorks.find.text" },
             { key: "choose", illustration: ChooseDeliveryIllustration, title: t("restaurantHome.howItWorks.choose.title"), textKey: "restaurantHome.howItWorks.choose.text" },

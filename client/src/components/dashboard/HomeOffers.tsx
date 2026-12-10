@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, Plus } from "lucide-react";
 import AddToCartModal from "../cart/AddToCartModal.js";
 import OfferCard from "./OfferCard.js";
+import PhoneSlider from "../common/PhoneSlider.js";
 import StoreAvatar from "../store/StoreAvatar.js";
 import ChainLabel from "../store/ChainLabel.js";
 import StoreAvailabilityChip from "../store/StoreAvailabilityChip.js";
@@ -12,6 +13,9 @@ import { serverOpenState, storeUnavailable } from "../../utils/storeHours.js";
 import { formatNumber } from "../../utils/numbers.js";
 import { storeTone } from "../../utils/storeTone.js";
 import type { HomeStore, Product } from "../../types/index.js";
+
+// The offer cards' images: lower in the phone slider.
+const OFFER_IMAGE = "h-[130px] sm:h-[176px]";
 
 // The restaurant's action on an offer: a round "+" that opens the quantity dialog.
 function AddButton({ product, onAdd }: { product: Product; onAdd: () => void }) {
@@ -49,7 +53,9 @@ function StoreRow({ store, onAdd }: { store: HomeStore; onAdd: (product: Product
       // store after the first.
       className="flex flex-col gap-4 border-t border-neutral-200 pt-8 first-of-type:border-t-0 first-of-type:pt-0"
     >
-      <header className="flex flex-wrap items-center gap-3.5">
+      {/* On phones one line: the logo and the name block on the left, "All (N)" on the right (from sm
+          up it wraps under the name when the name block needs its 200 px). */}
+      <header className="flex items-center gap-3 sm:flex-wrap sm:gap-3.5">
         <StoreAvatar
           store={{ business_name: store.business_name, logo_url: store.logo_url ?? undefined }}
           decorative
@@ -57,7 +63,7 @@ function StoreRow({ store, onAdd }: { store: HomeStore; onAdd: (product: Product
           style={{ backgroundColor: storeTone(store.id).strong }}
           className="h-[52px] w-[52px] rounded-[14px] text-lg"
         />
-        <div className="min-w-0 flex-[1_1_200px] leading-[1.35]">
+        <div className="min-w-0 flex-1 leading-[1.35] sm:flex-[1_1_200px]">
           <h3 id={titleId} className="text-lg font-extrabold">
             {store.business_name}
           </h3>
@@ -70,25 +76,35 @@ function StoreRow({ store, onAdd }: { store: HomeStore; onAdd: (product: Product
         <Link
           to={`/stores/${store.id}`}
           aria-label={t("restaurantHome.offers.allLabel", { store: store.business_name, count: store.offer_count })}
-          className="inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] font-bold text-brand-800 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-[15px] font-bold text-brand-800 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800"
         >
           {t("restaurantHome.offers.all", { count: store.offer_count })}
           <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
         </Link>
       </header>
-      {/* Four columns where they fit (220 px or more each), two on narrow screens, one on phones. */}
+      {/* Four columns where they fit (220 px or more each), two on narrow screens, one from sm up below
+          that; on phones a row of 200 px cards that scrolls sideways (no arrows). */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-[18px] @min-[460px]:grid-cols-2 @min-[940px]:grid-cols-4">
+        <PhoneSlider
+          label={t("restaurantHome.offers.sliderLabel", { store: store.business_name })}
+          itemWidthClassName="auto-cols-[200px]"
+          gridClassName="sm:grid-cols-1 sm:@min-[460px]:grid-cols-2 sm:@min-[940px]:grid-cols-4"
+        >
           {store.products.map((product) =>
             unavailable ? (
               <div key={product.id} className="h-full grayscale" data-unavailable>
-                <OfferCard product={product} action={<UnavailableAddButton name={product.name} />} />
+                <OfferCard product={product} imageClassName={OFFER_IMAGE} action={<UnavailableAddButton name={product.name} />} />
               </div>
             ) : (
-              <OfferCard key={product.id} product={product} action={<AddButton product={product} onAdd={() => onAdd(product)} />} />
+              <OfferCard
+                key={product.id}
+                product={product}
+                imageClassName={OFFER_IMAGE}
+                action={<AddButton product={product} onAdd={() => onAdd(product)} />}
+              />
             ),
           )}
-        </div>
+        </PhoneSlider>
       </div>
     </article>
   );

@@ -16,7 +16,6 @@ import OrderReceivingSwitch from "../components/storeHome/OrderReceivingSwitch.j
 import StoreHomeOrders from "../components/storeHome/StoreHomeOrders.js";
 import StoreHomeProducts from "../components/storeHome/StoreHomeProducts.js";
 import { useLiveOrderRefresh } from "../context/LiveEventsContext.js";
-import { formatNumber } from "../utils/numbers.js";
 import type { StoreHomeData, StoreImpact } from "../types/index.js";
 
 // The store's home page (design/store-home/store.dc.html), for every STORE account, branches
@@ -25,7 +24,7 @@ import type { StoreHomeData, StoreImpact } from "../types/index.js";
 // content, then the sections centred at most 1280 px wide, and last the donation band across the
 // whole content area, which the footer's arch overlaps (Layout renders that footer flush).
 function StoreDashboardPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // null while loading.
   const [impact, setImpact] = useState<StoreImpact | null>(null);
   const [impactFailed, setImpactFailed] = useState(false);
@@ -56,7 +55,6 @@ function StoreDashboardPage() {
       });
   }, []);
 
-  const lang = i18n.language;
   // What restaurants picked up from the store: food (kg), CO₂ avoided (kg) and money back in the
   // till (KM), each with its tooltip.
   const stats: HeroStat[] = [
@@ -66,7 +64,9 @@ function StoreDashboardPage() {
       label: t("home.stats.foodSaved"),
       tip: t("storeHome.stats.foodSavedTip"),
       infoLabel: t("home.stats.foodSavedInfo"),
-      value: impact && `${formatNumber(impact.food_kg, lang, 1)} kg`,
+      amount: impact?.food_kg ?? null,
+      unit: "kg",
+      decimals: 1,
     },
     {
       key: "co2",
@@ -74,7 +74,9 @@ function StoreDashboardPage() {
       label: t("home.stats.co2"),
       tip: t("home.stats.co2Tip"),
       infoLabel: t("home.stats.co2Info"),
-      value: impact && `${formatNumber(impact.co2_kg, lang, 1)} kg`,
+      amount: impact?.co2_kg ?? null,
+      unit: "kg",
+      decimals: 1,
     },
     {
       key: "revenue",
@@ -82,7 +84,9 @@ function StoreDashboardPage() {
       label: t("storeHome.stats.revenue"),
       tip: t("storeHome.stats.revenueTip"),
       infoLabel: t("storeHome.stats.revenueInfo"),
-      value: impact && `${formatNumber(impact.revenue, lang, 2)} KM`,
+      amount: impact?.revenue ?? null,
+      unit: "KM",
+      decimals: 2,
     },
   ];
 
@@ -121,6 +125,7 @@ function StoreDashboardPage() {
         <HomeHowItWorks
           title={t("storeHome.howItWorks.title")}
           subtitle={t("storeHome.howItWorks.subtitle")}
+          phoneSummary={t("storeHome.howItWorks.summary")}
           steps={[
             {
               key: "publish",

@@ -27,6 +27,7 @@
     "companyReports": "Reports",
     "menu": "Menu",
     "closeMenu": "Close menu",
+    "helpLegal": "Help and legal",
     "orders": "Orders",
     "myOrders": "My orders",
     "search": "Search",
@@ -93,6 +94,7 @@
     "accountBlocked": "Your account is blocked.",
     "registrationClosed": "Store and restaurant accounts are created by the platform administrator. Contact us to get your login details.",
     "accountByAdmin": "No account yet? Store and restaurant accounts are created by the platform administrator.",
+    "consent": "By signing in you accept the <terms>Terms of use</terms> and the <privacy>Privacy policy</privacy>.",
     "companyRole": "Company HQ",
     "forgot": {
       "link": "Forgot password?",
@@ -1570,6 +1572,7 @@
   "announcements": {
     "label": "Platform announcement",
     "dismiss": "Dismiss announcement",
+    "close": "Close notice",
     "dismissError": "The announcement was not dismissed. It will show again after a refresh.",
     "showMore": "Show all",
     "showLess": "Show less"
@@ -2679,11 +2682,13 @@
       "title": "Order now for less",
       "distance": "{{km}} km",
       "all": "All ({{count}})",
-      "allLabel": "All offers of {{store}} ({{count}})"
+      "allLabel": "All offers of {{store}} ({{count}})",
+      "sliderLabel": "{{store}} – offers"
     },
     "howItWorks": {
       "title": "From the shelf to your kitchen",
       "subtitle": "Three steps to cheaper supplies",
+      "summary": "The food costs less, and you pick the order up yourself or have it delivered.",
       "find": {
         "title": "Find an offer",
         "text": "Search for food close to its expiry date and add what you need from one store to your cart, <hl>at a lower price</hl>."
@@ -2714,6 +2719,7 @@
         "Every kilogram counts!"
       ],
       "receiving": "Taking orders",
+      "ordersShort": "Orders",
       "receivingError": "The change was not saved. Please try again.",
       "paused": "Orders paused"
     },
@@ -2726,6 +2732,7 @@
     "howItWorks": {
       "title": "From the shelf to the restaurant",
       "subtitle": "Three steps to selling instead of throwing away",
+      "summary": "One listing costs 1 credit. The restaurant picks the goods up itself or a courier takes them.",
       "publish": {
         "title": "Publish an offer",
         "text": "Add a product that is about to expire, with a reduced price and the quantity. <hl>One listing costs 1 credit</hl>."

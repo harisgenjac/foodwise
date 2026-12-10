@@ -31,6 +31,8 @@ interface OfferCardProps {
   // The name's link covers the whole card (the home pages). The store page turns it off, so a tap
   // next to "+" or the stepper does not open the product; only the name is a link there.
   stretchedLink?: boolean;
+  // The image's height classes (the home pages' phone sliders use a lower one).
+  imageClassName?: string;
 }
 
 // One offer of the home pages and the store page: the image with the discount, the name (a link to
@@ -45,6 +47,7 @@ function OfferCard({
   selected = false,
   fromStore = false,
   stretchedLink = true,
+  imageClassName = "h-[176px]",
 }: OfferCardProps) {
   const { t, i18n } = useTranslation();
   const original = Number(product.original_price);
@@ -65,7 +68,7 @@ function OfferCard({
           : ""
       } ${selected ? "border-brand-300" : "border-neutral-200"}`}
     >
-      <div className="relative h-[176px] bg-neutral-100">
+      <div className={`relative bg-neutral-100 ${imageClassName}`}>
         <ProductImage imageUrl={product.image_url} alt="" className="h-full w-full object-cover" />
         {discount > 0 && (
           <span

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
 import OfferCard from "../dashboard/OfferCard.js";
 import PriceEditor from "./PriceEditor.js";
+import PhoneSlider from "../common/PhoneSlider.js";
 import { formatNumber } from "../../utils/numbers.js";
 import type { StoreHomeProduct } from "../../types/index.js";
 
@@ -38,7 +39,13 @@ function StoreHomeProducts({ products }: StoreHomeProductsProps) {
           <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
         </Link>
       </div>
-      <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
+      {/* On phones a row of 240 px cards that scrolls sideways. */}
+      <PhoneSlider
+        label={t("storeHome.products.title")}
+        itemWidthClassName="auto-cols-[240px]"
+        gridClassName="sm:grid-cols-2 xl:grid-cols-4"
+        testId="store-home-products-row"
+      >
         {products.map((original) => {
           const product = saved[original.id] ?? original;
           const reserved = parseFloat(product.reserved_quantity);
@@ -47,6 +54,7 @@ function StoreHomeProducts({ products }: StoreHomeProductsProps) {
               key={product.id}
               testId="store-home-product"
               product={product}
+              imageClassName="h-[140px] sm:h-[176px]"
               details={
                 <p className="text-sm text-neutral-600">
                   {reserved > 0
@@ -65,7 +73,7 @@ function StoreHomeProducts({ products }: StoreHomeProductsProps) {
             />
           );
         })}
-      </div>
+      </PhoneSlider>
     </section>
   );
 }

@@ -34,6 +34,19 @@ describe("LoginPage", () => {
     expect(screen.getByRole("link", { name: t("footer.privacy") })).toBeInTheDocument();
   });
 
+  it("says under the button, on phones, that signing in accepts the terms and the privacy policy", () => {
+    renderLogin();
+    const consent = screen.getByTestId("login-consent");
+    expect(consent).toHaveTextContent("Prijavom prihvatate Uslove korištenja i Politiku privatnosti.");
+    expect(consent).toHaveClass("sm:hidden", "text-center");
+    // Right under Prijavi se.
+    expect(screen.getByRole("button", { name: t("auth.loginButton") }).nextElementSibling).toBe(consent);
+    // Both names link to the footer's pages (the same addresses).
+    const links = within(consent).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Uslove korištenja", "Politiku privatnosti"]);
+    for (const link of links) expect(link).toHaveAttribute("href", "#");
+  });
+
   it("logs in and goes to the dashboard", async () => {
     apiMock.post.mockResolvedValue({ data: { user: makeUser() } });
     renderLogin();
