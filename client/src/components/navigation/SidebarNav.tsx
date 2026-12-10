@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import SidebarAccount from "./SidebarAccount.js";
+import HelpLegalMenu from "./HelpLegalMenu.js";
 import { prefetchPath } from "../../routes/prefetch.js";
 
 interface SidebarLink {
@@ -56,11 +57,13 @@ interface SidebarNavProps {
   // The links replace the current history entry. The drawer passes it: that entry is the drawer's
   // own (useOverlay), so Back after following a link goes to the page before, not the same page.
   replace?: boolean;
+  // "Pomoć i pravno" after the last link (the phone drawer, below sm; see HelpLegalMenu).
+  helpLegal?: boolean;
 }
 
 // The role's links as one flat list, shared by the desktop rail (Sidebar) and the phone drawer
 // (MobileDrawer), with SidebarAccount (My profile and the language) at the bottom.
-function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: SidebarNavProps) {
+function SidebarNav({ expanded, locked = false, onNavigate, replace = false, helpLegal = false }: SidebarNavProps) {
   const { user } = useAuth();
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -244,7 +247,10 @@ function SidebarNav({ expanded, locked = false, onNavigate, replace = false }: S
         inert={locked}
         className={`px-3 py-4 ${locked ? "pointer-events-none select-none opacity-50" : ""}`}
       >
-        <ul className="space-y-1">{links.map(renderLink)}</ul>
+        <ul className="space-y-1">
+          {links.map(renderLink)}
+          {helpLegal && <HelpLegalMenu onNavigate={onNavigate} />}
+        </ul>
       </nav>
       {/* The collapsed rail's names: fixed, so the rail's scroll box does not clip them. */}
       {tip && !expanded && (

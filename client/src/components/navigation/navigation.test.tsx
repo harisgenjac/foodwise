@@ -156,6 +156,40 @@ describe("MobileDrawer", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/my-profile");
   });
 
+  it("ends the links with Pomoć i pravno, closed until tapped, with the footer's legal links", async () => {
+    renderLayout(restaurant);
+    await userEvent.click(await menuButton());
+    const drawer = screen.getByRole("dialog", { name: t("sidebar.menu") });
+    const toggle = within(drawer).getByRole("button", { name: "Pomoć i pravno" });
+    // After the last link (Budi sponzor), before My profile and the language.
+    const items = within(drawer).getAllByRole("listitem");
+    expect(items.at(-1)).toContainElement(toggle);
+    expect(items.at(-1)!.previousElementSibling).toHaveTextContent(t("sidebar.sponsor"));
+    expect(toggle.closest("li")).toHaveClass("sm:hidden");
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const list = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(list).not.toBeVisible();
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(list).toBeVisible();
+    expect(within(list).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Pomoć",
+      "Kako računamo uticaj",
+      "Uslovi korištenja",
+      "Politika privatnosti",
+      "Politika kolačića",
+    ]);
+    // The same addresses as the footer's legal links (pages that do not exist yet stay put).
+    for (const link of within(list).getAllByRole("link")) expect(link).toHaveAttribute("href", "#");
+    expect(within(drawer).getByRole("link", { name: t("sidebar.myProfile") })).toBeInTheDocument();
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(list).not.toBeVisible();
+  });
+
   it("gives admins their links in the drawer", async () => {
     renderLayout(makeUser({ role: "ADMIN" }), "/admin");
     await userEvent.click(await menuButton());

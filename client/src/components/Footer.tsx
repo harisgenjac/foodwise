@@ -87,7 +87,7 @@ export const FOOTER_SOCIAL_LINKS: { name: string; href?: string; icon: ReactNode
 ];
 
 // A link whose page does not exist yet stays on the page.
-const stayHere = (href: string | undefined) => (event: MouseEvent<HTMLAnchorElement>) => {
+export const stayHere = (href: string | undefined) => (event: MouseEvent<HTMLAnchorElement>) => {
   if (!href) event.preventDefault();
 };
 

@@ -270,6 +270,29 @@ describe("Header search", () => {
     expect(screen.queryByRole("link", { name: new RegExp(t("header.cartLabel")) })).not.toBeInTheDocument();
   });
 
+  it("fills a phone's header (no menu button, no logo) for stores and restaurants, rounded and 40 px high", async () => {
+    for (const role of ["RESTAURANT", "STORE"] as const) {
+      const { unmount } = renderAs(role);
+      const search = await screen.findByRole("search");
+      // Below sm the field is shown; between sm and md (a tablet) it is hidden as before; from md up again.
+      expect(search).toHaveClass("flex-1", "sm:hidden", "md:block");
+      expect(within(search).getByText((_, element) => element?.tagName === "LABEL")).toHaveClass("h-10", "rounded-full", "md:h-[46px]", "md:rounded-xl");
+      // "Više" in the bottom bar opens the drawer on a phone: the menu button and the logo are hidden there.
+      expect(screen.getByRole("button", { name: t("header.openMenu") }).parentElement).toHaveClass("hidden", "sm:flex");
+      unmount();
+    }
+  });
+
+  it("keeps the menu button and the logo on a phone for roles without the bottom bar", async () => {
+    for (const role of ["COMPANY", "ADMIN"] as const) {
+      const { unmount } = renderAs(role);
+      const menu = await screen.findByRole("button", { name: t("header.openMenu") });
+      expect(menu.parentElement).toHaveClass("flex");
+      expect(menu.parentElement).not.toHaveClass("hidden");
+      unmount();
+    }
+  });
+
   it("is not shown to companies and admins", async () => {
     for (const role of ["COMPANY", "ADMIN"] as const) {
       const { unmount } = renderAs(role);

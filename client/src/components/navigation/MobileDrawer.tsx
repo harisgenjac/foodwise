@@ -77,7 +77,7 @@ function MobileDrawer({ onClose, locked = false }: { onClose: () => void; locked
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
-          <SidebarNav expanded locked={locked} onNavigate={onClose} replace />
+          <SidebarNav expanded locked={locked} onNavigate={onClose} replace helpLegal />
         </div>
       </div>
     </div>
