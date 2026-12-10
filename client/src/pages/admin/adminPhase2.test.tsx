@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import AdminUserDetailsPage from "./AdminUserDetailsPage.js";
@@ -307,6 +307,46 @@ describe("AnnouncementBanner", () => {
     renderBanner([announcement]);
     await screen.findByText("Održavanje");
     expect(screen.queryByRole("button", { name: t("announcements.showMore") })).not.toBeInTheDocument();
+  });
+
+  describe("on the demo site", () => {
+    const renderDemo = (role: "STORE" | "COMPANY" = "STORE") =>
+      renderWithProviders(<AnnouncementBanner />, {
+        user: makeUser({ role }),
+        get: { "/announcements/active": { announcements: [announcement] }, "/config": { config: { demoMode: true } } },
+      });
+
+    it("floats the notice as a card above the bottom bar, without moving the page", async () => {
+      renderDemo();
+      const card = await screen.findByRole("status");
+      expect(within(card).getByText("Održavanje")).toHaveClass("font-extrabold", "text-brand-900");
+      expect(within(card).getByText("Večeras od 22h.")).toHaveClass("text-[13px]", "text-neutral-700");
+      const float = screen.getByTestId("announcement-float");
+      expect(float).toHaveClass("fixed", "inset-x-4", "bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom)+12px)]");
+      expect(float).toHaveClass("sm:w-[360px]", "md:right-6", "md:bottom-6");
+      const close = within(card).getByRole("button", { name: "Zatvori obavijest" });
+      expect(close).toHaveClass("h-11", "w-11");
+      // A status never takes focus.
+      expect(card).not.toContainElement(document.activeElement as HTMLElement);
+    });
+
+    it("sits 16 px from the bottom for a role without a bottom bar", async () => {
+      renderDemo("COMPANY");
+      await screen.findByRole("status");
+      expect(screen.getByTestId("announcement-float")).toHaveClass("bottom-[calc(1rem+env(safe-area-inset-bottom))]");
+    });
+
+    it("hides the card on close, tells the server, and keeps it hidden after a re-render", async () => {
+      apiMock.post.mockResolvedValue({ data: {} });
+      renderDemo();
+      await userEvent.click(await screen.findByRole("button", { name: "Zatvori obavijest" }));
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(apiMock.post).toHaveBeenCalledWith("/announcements/8/dismiss");
+      // A language switch renders it again: still hidden, in either language.
+      await act(() => i18n.changeLanguage("en"));
+      expect(screen.queryByText("Maintenance")).not.toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
   });
 
   it("does not load announcements for an admin", async () => {

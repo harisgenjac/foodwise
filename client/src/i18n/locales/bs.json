@@ -1605,6 +1605,7 @@
   "announcements": {
     "label": "Obavještenje platforme",
     "dismiss": "Zatvori obavještenje",
+    "close": "Zatvori obavijest",
     "dismissError": "Obavještenje nije zatvoreno. Pojavit će se ponovo nakon osvježavanja.",
     "showMore": "Prikaži cijelo",
     "showLess": "Prikaži manje"

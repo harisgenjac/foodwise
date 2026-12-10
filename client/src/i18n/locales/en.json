@@ -1572,6 +1572,7 @@
   "announcements": {
     "label": "Platform announcement",
     "dismiss": "Dismiss announcement",
+    "close": "Close notice",
     "dismissError": "The announcement was not dismissed. It will show again after a refresh.",
     "showMore": "Show all",
     "showLess": "Show less"
