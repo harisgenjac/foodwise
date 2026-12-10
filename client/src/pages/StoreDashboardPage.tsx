@@ -125,6 +125,7 @@ function StoreDashboardPage() {
         <HomeHowItWorks
           title={t("storeHome.howItWorks.title")}
           subtitle={t("storeHome.howItWorks.subtitle")}
+          phoneSummary={t("storeHome.howItWorks.summary")}
           steps={[
             {
               key: "publish",

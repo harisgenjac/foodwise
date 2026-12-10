@@ -145,6 +145,7 @@ const RestaurantDashboardPage = () => {
         <HomeHowItWorks
           title={t("restaurantHome.howItWorks.title")}
           subtitle={t("restaurantHome.howItWorks.subtitle")}
+          phoneSummary={t("restaurantHome.howItWorks.summary")}
           steps={[
             { key: "find", illustration: FindOfferIllustration, title: t("restaurantHome.howItWorks.find.title"), textKey: "restaurantHome.howItWorks.find.text" },
             { key: "choose", illustration: ChooseDeliveryIllustration, title: t("restaurantHome.howItWorks.choose.title"), textKey: "restaurantHome.howItWorks.choose.text" },

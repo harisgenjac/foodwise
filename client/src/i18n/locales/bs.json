@@ -2734,6 +2734,7 @@
     "howItWorks": {
       "title": "Od police do vaše kuhinje",
       "subtitle": "Tri koraka do jeftinije nabavke",
+      "summary": "Hrana je po nižoj cijeni, a narudžbu preuzmete lično ili je primite dostavom.",
       "find": {
         "title": "Pronađite ponudu",
         "text": "Pretražite hranu kojoj uskoro ističe rok i u korpu dodajte ono što vam treba iz jedne prodavnice, <hl>po nižoj cijeni</hl>."
@@ -2777,6 +2778,7 @@
     "howItWorks": {
       "title": "Od police do restorana",
       "subtitle": "Tri koraka do prodaje umjesto bacanja",
+      "summary": "Jedna objava košta 1 kredit. Restoran robu preuzme lično ili je odnese kurir.",
       "publish": {
         "title": "Objavite ponudu",
         "text": "Dodajte proizvod kojem uskoro ističe rok, sa sniženom cijenom i količinom. <hl>Jedna objava košta 1 kredit</hl>."
