@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, Clock } from "lucide-react";
 import StoreAvatar from "../store/StoreAvatar.js";
 import OrderDecisionModal from "../order/OrderDecisionModal.js";
+import PhoneSlider from "../common/PhoneSlider.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { formatAmount, formatOrderCode } from "../../utils/orders.js";
 import { formatNumber } from "../../utils/numbers.js";
@@ -189,7 +190,13 @@ function StoreHomeOrders({ orders, onDecided }: StoreHomeOrdersProps) {
           {t("storeHome.orders.empty")}
         </p>
       ) : (
-        <div className="grid grid-cols-1 items-stretch gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
+        // On phones a row of 290 px cards that scrolls sideways.
+        <PhoneSlider
+          label={t("storeHome.orders.title")}
+          itemWidthClassName="auto-cols-[290px]"
+          gridClassName="items-stretch sm:grid-cols-2 xl:grid-cols-4"
+          testId="store-home-orders-row"
+        >
           {orders.map((order) => (
             <StoreHomeOrderCard
               key={order.id}
@@ -199,7 +206,7 @@ function StoreHomeOrders({ orders, onDecided }: StoreHomeOrdersProps) {
               onReject={() => setDeciding({ order, step: "reject" })}
             />
           ))}
-        </div>
+        </PhoneSlider>
       )}
 
       {deciding && (
