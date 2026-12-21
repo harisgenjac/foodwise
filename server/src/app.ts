@@ -45,15 +45,16 @@ app.disable("x-powered-by");
 
 // Security headers (helmet). The Content Security Policy allows only what the client really loads:
 // its own files (every photo and logo ships with the build or is an upload), the flag icons of the
-// language switcher and the OpenStreetMap tiles of the location map. 'unsafe-inline' styles:
-// react-hot-toast injects a <style>.
+// language switcher, the OpenStreetMap tiles of the location map and the Cloudflare Web Analytics
+// beacon (its script, and the page views it sends). 'unsafe-inline' styles: react-hot-toast injects
+// a <style>.
 export const CSP_DIRECTIVES = {
   defaultSrc: ["'self'"],
-  scriptSrc: ["'self'"],
+  scriptSrc: ["'self'", "https://static.cloudflareinsights.com"],
   styleSrc: ["'self'", "'unsafe-inline'"],
   imgSrc: ["'self'", "data:", "blob:", "https://flagcdn.com", "https://tile.openstreetmap.org"],
   fontSrc: ["'self'", "data:"],
-  connectSrc: ["'self'"],
+  connectSrc: ["'self'", "https://cloudflareinsights.com"],
   manifestSrc: ["'self'"],
   objectSrc: ["'none'"],
   baseUri: ["'self'"],
